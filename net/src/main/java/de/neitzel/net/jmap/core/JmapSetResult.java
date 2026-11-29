@@ -66,13 +66,18 @@ public final class JmapSetResult {
                 || !notUpdated.isEmpty() || !notDestroyed.isEmpty()) return;
         String activate = call.arguments().get("onSuccessActivateScript") instanceof String ref ? resolve(ref) : null;
         if (activate == null && !Boolean.TRUE.equals(call.arguments().get("onSuccessDeactivateScript"))) return;
+        var activated = activate == null ? null : updated.get(activate);
+        boolean mayReportDeactivation = Boolean.TRUE.equals(call.arguments().get("onSuccessDeactivateScript"))
+                || activated != null && Boolean.TRUE.equals(activated.get("isActive"))
+                || created.values().stream().anyMatch(row -> java.util.Objects.equals(activate,row.get("id"))
+                        && Boolean.TRUE.equals(row.get("isActive")));
         boolean deactivated = false;
         for (var entry : updated.entrySet()) {
             if (expected.contains(resolve(entry.getKey()))) continue;
             Object active = entry.getValue() == null ? null : entry.getValue().get("isActive");
             if (Boolean.TRUE.equals(active) && entry.getKey().equals(activate)) {
                 expected.add(entry.getKey());
-            } else if (Boolean.FALSE.equals(active) && !deactivated) {
+            } else if (Boolean.FALSE.equals(active) && !deactivated && mayReportDeactivation) {
                 expected.add(entry.getKey());
                 deactivated = true;
             }

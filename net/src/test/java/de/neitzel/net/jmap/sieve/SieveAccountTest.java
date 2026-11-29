@@ -138,8 +138,19 @@ class SieveAccountTest {
         }
     }
 
+    @Test void activationWithoutAPositiveTargetChangeRequiresSeparateReadback() throws Exception {
+        try(var wire=new Server()) {
+            wire.missingTarget=true;
+            var result=wire.account().activate("candidate",null).join();
+            assertEquals(SieveActivation.Reply.UNKNOWN,result.reply());
+            assertNotNull(result.readback());
+            assertEquals(List.of("set","get"),wire.methods);
+        }
+    }
+
     /** A standard-only, account-scoped wire server, independent of the library's decoder. */
     private static final class Server implements AutoCloseable {
+        volatile boolean missingTarget;
         final HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         final URI base = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
         final JmapClient client = new JmapClient(base, Duration.ofSeconds(3), Map.of());
@@ -225,7 +236,8 @@ class SieveAccountTest {
                                             }
                                             if (args.has("onSuccessDeactivateScript")) {
                                                 active = null;
-                                                if (extraUpdate)
+                                                if (missingTarget) yield "{'accountId':'a','newState':'s2','updated':{'previous':{'isActive':false}}}";
+                                            if (extraUpdate)
                                                     yield "{'accountId':'a','newState':'s2','updated':{'previous':{'isActive':false},'unrelated':{'name':'other'}}}";
                                                 yield "{'accountId':'a','oldState':'s1','newState':'s2','updated':{'previous':{'isActive':false}}}";
                                             }
