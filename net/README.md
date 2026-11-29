@@ -201,3 +201,25 @@ per-object result when removing the own draft with `draft.destroy()` or its own 
 history entry with `submission.destroy()`. Servers may expire submission history or forbid
 client removal. An inconclusive write requires reconciliation before any new send.
 [Standard JMAP Mail and Submission](https://www.rfc-editor.org/rfc/rfc8621.html)
+
+### Incremental synchronization
+
+For Standard JMAP types, `JmapDeltaSync` reconciles a collection with
+`Type/changes` or an ordered query with `Type/queryChanges` (RFC 8620).
+For example, a mail account can keep its mailbox index as follows:
+
+```java
+var sync = new JmapDeltaSync(client, session, accountId, "urn:ietf:params:jmap:mail", "Mailbox");
+var baseline = sync.objects(null, store::saveAtomically).join();
+var subscription = sync.watch(baseline, Duration.ofSeconds(5), store::saveAtomically);
+// Stop observing when the account view closes.
+subscription.cancel(true);
+```
+
+Here `store` is the caller's checkpoint store. Commit each page with its ID index
+and state together. On restart pass the last committed checkpoint. A changed
+account, identity, type or query causes a full reload. Reopening the SSE stream
+reconciles from the last accepted state. Stalwart registry types use a fresh
+read. The callback runs off the UI thread and can use `updated()` to refresh
+projected records. A query checkpoint stores ordered membership and does not
+track updates that leave the query's ordered membership unchanged.

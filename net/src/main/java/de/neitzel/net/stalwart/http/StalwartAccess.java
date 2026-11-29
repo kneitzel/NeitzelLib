@@ -262,8 +262,8 @@ public final class StalwartAccess implements AutoCloseable {
         if (target.isBlank() || target.chars().anyMatch(c -> Character.isWhitespace(c)
                 || Character.isISOControl(c) || c == '<' || c == '>')) throw new IllegalArgumentException("Invalid target");
         String path = "/api/live/delivery/" + URLEncoder.encode(target, StandardCharsets.UTF_8).replace("+","%20");
-        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), timeout,
-                (name,data,stopped) -> {
+        return de.neitzel.net.http.ServerSentEvents.receive(http, authorized(path,"text/event-stream").GET().build(), timeout,
+                status -> new StalwartHttpException(status, ""), () -> { }, (name,data,stopped) -> {
                     if (!name.equals("event")) return false;
                     com.google.gson.JsonArray batch;
                     try {
@@ -331,8 +331,8 @@ public final class StalwartAccess implements AutoCloseable {
 
     private CompletableFuture<Void> live(String path, String event, java.util.function.Consumer<String> frames) {
         Objects.requireNonNull(frames);
-        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), null,
-                (name,data,stopped) -> {
+        return de.neitzel.net.http.ServerSentEvents.receive(http, authorized(path,"text/event-stream").GET().build(), null,
+                status -> new StalwartHttpException(status, ""), () -> { }, (name,data,stopped) -> {
                     if (event.equals(name) && !stopped.getAsBoolean()) frames.accept(data);
                     return false;
                 });

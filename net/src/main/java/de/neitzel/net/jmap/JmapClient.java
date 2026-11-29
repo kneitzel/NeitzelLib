@@ -206,6 +206,44 @@ public final class JmapClient implements AutoCloseable {
         return async(() -> requestBody(send(endpoint, json)));
     }
 
+    /**
+     * Opens the Standard JMAP Core Session's eventSourceUrl (RFC 8620 §§7.1, 7.3).
+     * Credentials follow the expanded endpoint origin. StateChange invalidates a
+     * local revision; callers fetch actual changes from their saved checkpoint.
+     * @param session discovered Session publishing the SSE template
+     * @param type selected JMAP data type for the wire types variable
+     * @param opened callback after successful SSE headers, for catch-up after reconnect
+     * @param changed receives each changed account ID and the opaque state for type
+     * @return cancellable subscription future; EOF signals a gap requiring reconciliation
+     */
+    public CompletableFuture<Void> stateEvents(JmapSession session, String type, Runnable opened,
+            java.util.function.BiConsumer<String,String> changed) {
+        String encoded = java.net.URLEncoder.encode(type, StandardCharsets.UTF_8).replace("+","%20");
+        URI target = URI.create(session.eventSourceUrl().replace("{types}",encoded)
+                .replace("{closeafter}","no").replace("{ping}","30"));
+        var request = authorized(target).header("Accept","text/event-stream")
+                .timeout(Duration.ofNanos(timeoutNanos)).GET().build();
+        return de.neitzel.net.http.ServerSentEvents.receive(http,request,null,JmapHttpException::new,opened,
+                (name,data,stopped) -> {
+                    if (!name.equals("state")) return false;
+                    com.google.gson.JsonObject changes;
+                    try {
+                        var event = JmapJson.CODEC.fromJson(data,com.google.gson.JsonObject.class);
+                        if (!"StateChange".equals(JmapJson.string(event.get("@type")))) throw new IllegalArgumentException();
+                        changes = event.getAsJsonObject("changed");
+                        if (changes == null) throw new IllegalArgumentException();
+                        for (var entry: changes.entrySet()) {
+                            if (stopped.getAsBoolean()) return true;
+                            var value=entry.getValue().getAsJsonObject().get(type);
+                            if (value!=null) changed.accept(entry.getKey(),JmapJson.string(value));
+                        }
+                    } catch (IllegalArgumentException | IllegalStateException invalid) {
+                        throw new IOException("Invalid JMAP StateChange event");
+                    }
+                    return false;
+                });
+    }
+
     private HttpRequest.Builder authorized(URI target) {
         var builder = HttpRequest.newBuilder(target);
         var supplier = credentials.get(originOf(target));
