@@ -1,0 +1,260 @@
+package de.neitzel.net.stalwart.http;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Asynchronous access to Stalwart 1.2.1 HTTP management endpoints under one
+ * trusted origin. A Java credential supplier may provide an OAuth bearer token,
+ * Stalwart API key, or another Authorization header accepted by that origin.
+ * See the <a href="https://stalw.art/docs/server/http/api/">HTTP API reference</a>.
+ * Owns its HTTP client and does not follow redirects automatically.
+ */
+public final class StalwartAccess implements AutoCloseable {
+    /** Stalwart 1.2.1 OAuth scope for administrative access, still bounded by account rights. */
+    public static final String FULL_SCOPE = "urn:stalwart:oauth:scope:full";
+
+    private static final Set<String> OAUTH_ERRORS = Set.of("invalid_grant", "invalid_client", "invalid_scope",
+            "invalid_request", "unauthorized_client", "unsupported_grant_type", "access_denied",
+            "server_error", "temporarily_unavailable");
+    private static final int MAX_METADATA_BYTES = 1024 * 1024;
+    private static final int MAX_SCHEMA_BYTES = 16 * 1024 * 1024;
+    private static final String SCHEMA_PATH = "/api/schema/";
+    private volatile StalwartSchema cachedSchema;
+    private final URI origin;
+    private final HttpClient http;
+    private final Duration timeout;
+    private final Supplier<String> authorization;
+
+    /**
+     * Creates an HTTP adapter for one server profile.
+     * @param origin HTTPS origin, or HTTP on a numeric loopback address for local testing
+     * @param timeout positive timeout per HTTP request
+     * @param authorization fresh Authorization header value for an authenticated request
+     * @throws IllegalArgumentException if the origin or timeout is invalid
+     */
+    public StalwartAccess(URI origin, Duration timeout, Supplier<String> authorization) {
+        String scheme = origin.getScheme();
+        boolean loopback = "127.0.0.1".equals(origin.getHost()) || "[::1]".equals(origin.getHost());
+        if (origin.getHost() == null || origin.getUserInfo() != null || origin.getFragment() != null
+                || origin.getQuery() != null || origin.getPort() > 65535
+                || !(origin.getPath().isEmpty() || origin.getPath().equals("/"))
+                || !("https".equalsIgnoreCase(scheme) || loopback && "http".equalsIgnoreCase(scheme))) {
+            throw new IllegalArgumentException("Expected a trusted HTTPS origin or local HTTP origin");
+        }
+        if (!timeout.isPositive()) throw new IllegalArgumentException("Expected a positive timeout");
+        this.origin = origin;
+        this.timeout = timeout;
+        this.authorization = Objects.requireNonNull(authorization);
+        this.http = HttpClient.newBuilder().connectTimeout(timeout).followRedirects(HttpClient.Redirect.NEVER).build();
+    }
+
+    /**
+     * Reads identity metadata and effective permissions using authenticated
+     * Stalwart HTTP GET /api/account (1.2.1, all editions).
+     * @return future containing the effective account metadata
+     */
+    public CompletableFuture<StalwartAccountInfo> account() {
+        return get("/api/account", MAX_METADATA_BYTES).thenApply(response -> {
+            JsonObject object = json(success(response));
+            try {
+                var permissions = new LinkedHashSet<String>();
+                object.getAsJsonArray("permissions").forEach(item -> permissions.add(item.getAsString()));
+                return new StalwartAccountInfo(permissions, object.get("edition").getAsString(),
+                        object.get("locale").getAsString());
+            } catch (RuntimeException invalid) {
+                throw malformed("Invalid Stalwart account metadata");
+            }
+        });
+    }
+
+    /**
+     * Revalidates the authenticated Stalwart HTTP GET /api/schema redirect and
+     * retrieves GET /api/schema/{hash} when its revision changes (1.2.1).
+     * A cache hit still requires a successful authenticated redirect.
+     * @return future containing a digest-verified immutable schema
+     */
+    public CompletableFuture<StalwartSchema> schema() {
+        return readSchema(0);
+    }
+
+    private CompletableFuture<StalwartSchema> readSchema(int retries) {
+        return get("/api/schema", MAX_METADATA_BYTES).thenCompose(response -> {
+            if (!isRedirect(response)) {
+                success(response);
+                throw malformed("Expected a schema redirect");
+            }
+            String hash = schemaHash(response);
+            StalwartSchema existing = cachedSchema;
+            if (existing != null && existing.hash().equals(hash)) {
+                return CompletableFuture.completedFuture(existing);
+            }
+            return get(SCHEMA_PATH + hash, MAX_SCHEMA_BYTES).thenCompose(payload -> {
+                if (isRedirect(payload) && retries < 2) return readSchema(retries + 1);
+                byte[] compressed = success(payload);
+                try {
+                    String actual = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                            MessageDigest.getInstance("SHA-256").digest(compressed));
+                    if (!actual.equals(hash)) throw malformed("Unexpected schema digest");
+                    try (var gzip = new GZIPInputStream(new ByteArrayInputStream(compressed))) {
+                        byte[] decoded = gzip.readNBytes(MAX_SCHEMA_BYTES + 1);
+                        if (decoded.length > MAX_SCHEMA_BYTES) throw malformed("Schema exceeds size limit");
+                        json(decoded);
+                        var schema = new StalwartSchema(hash, new String(decoded, StandardCharsets.UTF_8));
+                        cachedSchema = schema;
+                        return CompletableFuture.completedFuture(schema);
+                    }
+                } catch (IOException | NoSuchAlgorithmException ex) {
+                    throw malformed("Unable to decode Stalwart schema");
+                }
+            });
+        });
+    }
+
+    private static boolean isRedirect(HttpResponse<?> response) {
+        return switch (response.statusCode()) {
+            case 301, 302, 303, 307, 308 -> true;
+            default -> false;
+        };
+    }
+
+    private String schemaHash(HttpResponse<?> response) {
+        URI target;
+        try {
+            target = origin.resolve(response.headers().firstValue("Location")
+                    .orElseThrow(() -> malformed("Missing schema location")));
+        } catch (IllegalArgumentException invalid) {
+            throw malformed("Invalid schema location");
+        }
+        String path = target.getRawPath();
+        if (path == null || !path.startsWith(SCHEMA_PATH) || !target.equals(origin.resolve(path))) {
+            throw malformed("Untrusted schema location");
+        }
+        String hash = path.substring(SCHEMA_PATH.length());
+        if (!hash.matches("[A-Za-z0-9_-]{43}")) throw malformed("Invalid schema revision");
+        return hash;
+    }
+
+    private static CompletionException malformed(String message) {
+        return new CompletionException(new IOException(message));
+    }
+
+    /**
+     * Exchanges a native client's authorization code at Stalwart HTTP POST /auth/token
+     * (1.2.1, RFC 6749 §4.1.3 and RFC 7636 §4.5). The caller first matches the
+     * callback state and uses the same redirect URI as the authorization request.
+     * @param clientId registered public desktop client ID
+     * @param redirectUri redirect URI bound to the original request
+     * @param code single-use authorization code
+     * @param verifier original PKCE verifier for the S256 challenge
+     * @return granted tokens or an exceptional future with a redacted HTTP error
+     */
+    public CompletableFuture<StalwartTokens> exchangeCode(String clientId, URI redirectUri,
+                                                          String code, String verifier) {
+        return tokens(Map.of("grant_type", "authorization_code", "client_id", clientId,
+                "redirect_uri", redirectUri.toASCIIString(), "code", code, "code_verifier", verifier));
+    }
+
+    /**
+     * Renews a grant at Stalwart HTTP POST /auth/token (1.2.1, RFC 6749 §6).
+     * The caller replaces rotated credentials only after a successful exchange.
+     * @param clientId registered public desktop client ID
+     * @param refreshToken current secret refresh token
+     * @return new tokens, or an exceptional future indicating reauthentication on invalid_grant
+     */
+    public CompletableFuture<StalwartTokens> refresh(String clientId, String refreshToken) {
+        return tokens(Map.of("grant_type", "refresh_token", "client_id", clientId, "refresh_token", refreshToken));
+    }
+
+    private CompletableFuture<StalwartTokens> tokens(Map<String, String> fields) {
+        String form = fields.entrySet().stream().map(entry -> entry.getKey() + "="
+                + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8)).collect(Collectors.joining("&"));
+        var request = HttpRequest.newBuilder(origin.resolve("/auth/token")).timeout(timeout)
+                .header("Content-Type", "application/x-www-form-urlencoded").header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(form)).build();
+        return http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_METADATA_BYTES)).thenApply(response -> {
+            if (response.statusCode() != 200) {
+                String error = "";
+                try {
+                    var parsed = json(response.body());
+                    if (parsed.has("error") && OAUTH_ERRORS.contains(parsed.get("error").getAsString())) {
+                        error = parsed.get("error").getAsString();
+                    }
+                } catch (RuntimeException ignored) {
+                    // A non-JSON proxy or unknown error body still carries an HTTP status.
+                }
+                throw new CompletionException(new StalwartHttpException(response.statusCode(), error));
+            }
+            try {
+                var object = json(response.body());
+                String token = object.get("access_token").getAsString();
+                if (!"bearer".equalsIgnoreCase(object.get("token_type").getAsString()) || token.isBlank()) {
+                    throw malformed("Invalid OAuth token response");
+                }
+                var scopes = Arrays.stream(object.get("scope").getAsString().split(" "))
+                        .filter(scope -> !scope.isEmpty()).collect(Collectors.toSet());
+                return new StalwartTokens(token, object.has("refresh_token")
+                        ? object.get("refresh_token").getAsString() : null,
+                        object.get("expires_in").getAsLong(), scopes);
+            } catch (RuntimeException invalid) {
+                throw malformed("Invalid OAuth token response");
+            }
+        });
+    }
+
+    private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {
+        var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout)
+                .header("Accept", "application/json");
+        String header = authorization.get();
+        if (header != null) {
+            try {
+                request.header("Authorization", header);
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException("Invalid Stalwart authorization header");
+            }
+        }
+        return http.sendAsync(request.GET().build(), HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), limit));
+    }
+
+    private static byte[] success(HttpResponse<byte[]> response) {
+        if (response.statusCode() != 200) throw new CompletionException(new StalwartHttpException(response.statusCode(), ""));
+        return response.body();
+    }
+
+    private static JsonObject json(byte[] bytes) {
+        try {
+            return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException ex) {
+            throw new CompletionException(new IOException("Malformed Stalwart HTTP document"));
+        }
+    }
+
+    /** Releases this Java adapter's underlying HTTP exchanges and connections. */
+    @Override
+    public void close() {
+        http.shutdownNow();
+        http.close();
+    }
+}

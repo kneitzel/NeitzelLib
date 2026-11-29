@@ -74,3 +74,5 @@ request fails. Each response has its own Session state and optional creation-ID
 map. No completed part is replayed automatically. A structured whole-request
 rejection raises `JmapRequestException`. Method errors arrive as invocations
 named `error`, alongside other successful and implicit responses.
+
+See also [Stalwart management access](STALWART.md) for API keys, OAuth and schema qualification.
