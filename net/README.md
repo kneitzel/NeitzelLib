@@ -1,5 +1,19 @@
 # Network utilities
 
+## Package guide
+
+| Packages under `de.neitzel.net` | Protocol and entry points |
+| --- | --- |
+| `jmap`, `jmap.core` | Standard JMAP Core (RFC 8620). Start with `JmapClient` and its discovered `JmapSession`. These packages supply batching, query/get, set, changes, events and blob transfer. |
+| `jmap.mail`, `jmap.submission` | Standard Mail and Submission (RFC 8621). Mailbox selection, exact receipt verification, MIME import and thread reads use the mail capability. Sending requires the submission capability and a permitted identity. |
+| `jmap.quota`, `jmap.sharing`, `jmap.contacts`, `jmap.sieve` | Optional standard extensions for Quota (RFC 9425), Principals and sharing notifications (RFC 9670), Contacts (RFC 9610) and Sieve (RFC 9661). Discover support for the selected account before use. |
+| `jmap.stalwart.directory`, `jmap.stalwart.management` | Stalwart registry objects under `urn:stalwart:jmap`. `StalwartDirectory` reads domain relationships. `StalwartManagement`, `RegistryWriter` and `StalwartTelemetry` expose operations with their own rights, schema constraints and outcomes. |
+| `stalwart.http` | Stalwart HTTP endpoints for native sign-in, identity and grants, schema, health and server-side MX diagnostics. `StalwartAccess` selects the corresponding HTTP operation. |
+| `http` | Shared HTTP infrastructure such as the event-stream parser. |
+
+The JavaDoc identifies the protocol origin and applicable capability on the API types.
+The Stalwart adapter was qualified against the 1.2.1 Community schema. Read coverage, write qualification, edition and effective account permissions are checked separately. Session acquisition and server-side diagnostics also use Stalwart HTTP endpoints outside the JMAP registry.
+
 ## Connect to a JMAP server
 
 Use Java 25 and the `de.neitzel.lib:net` artifact. A server origin, a

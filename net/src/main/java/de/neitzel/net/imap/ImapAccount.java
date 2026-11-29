@@ -1,8 +1,6 @@
 package de.neitzel.net.imap;
 
 import java.util.Objects;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * Represents an IMAP account with server configuration, user credentials, and protocol details.
@@ -10,8 +8,6 @@ import lombok.Setter;
  * representation, equality checks, and hashing.
  */
 @SuppressWarnings("unused")
-@Getter
-@Setter
 public class ImapAccount {
 
     /**
@@ -95,5 +91,69 @@ public class ImapAccount {
                 user,
                 (password == null || password.isEmpty()) ? "''" : "########",
                 protocol);
+    }
+
+    /**
+     * Returns the IMAP server address.
+     * @return the IMAP server address
+     */
+    public String getServer() {
+        return server;
+    }
+
+    /**
+     * Sets the IMAP server address.
+     * @param server the IMAP server address
+     */
+    public void setServer(String server) {
+        this.server = server;
+    }
+
+    /**
+     * Returns the authentication username.
+     * @return the authentication username
+     */
+    public String getUser() {
+        return user;
+    }
+
+    /**
+     * Sets the authentication username.
+     * @param user the authentication username
+     */
+    public void setUser(String user) {
+        this.user = user;
+    }
+
+    /**
+     * Returns the authentication password.
+     * @return the authentication password
+     */
+    public String getPassword() {
+        return password;
+    }
+
+    /**
+     * Sets the authentication password.
+     * @param password the authentication password
+     */
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    /**
+     * Returns the mail transport protocol.
+     * @return the mail transport protocol
+     */
+    public String getProtocol() {
+        return protocol;
+    }
+
+    /**
+     * Sets the mail transport protocol.
+     * @param protocol the mail transport protocol
+     */
+    public void setProtocol(String protocol) {
+        this.protocol = protocol;
     }
 }

@@ -1,8 +1,5 @@
 package de.neitzel.net.imap;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import javax.mail.Message;
 import java.util.EventObject;
 
@@ -18,8 +15,6 @@ public class NewEmailEvent extends EventObject {
      * This field encapsulates the content and metadata of the email
      * received, allowing event listeners to process the message details.
      */
-    @Getter
-    @Setter
     protected Message message;
 
     /**
@@ -28,8 +23,6 @@ public class NewEmailEvent extends EventObject {
      * processing is required. It is used to prevent multiple handling
      * of the same event.
      */
-    @Getter
-    @Setter
     protected boolean handled = false;
 
     /**
@@ -44,5 +37,37 @@ public class NewEmailEvent extends EventObject {
     public NewEmailEvent(Object source, Message message) {
         super(source);
         this.message = message;
+    }
+
+    /**
+     * Returns the received mail message.
+     * @return the received mail message
+     */
+    public Message getMessage() {
+        return message;
+    }
+
+    /**
+     * Sets the received mail message.
+     * @param message the received mail message
+     */
+    public void setMessage(Message message) {
+        this.message = message;
+    }
+
+    /**
+     * Returns whether a listener has handled the event.
+     * @return whether a listener has handled the event
+     */
+    public boolean isHandled() {
+        return handled;
+    }
+
+    /**
+     * Sets whether a listener has handled the event.
+     * @param handled whether a listener has handled the event
+     */
+    public void setHandled(boolean handled) {
+        this.handled = handled;
     }
 }
