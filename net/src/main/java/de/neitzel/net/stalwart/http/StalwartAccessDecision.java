@@ -19,6 +19,8 @@ public enum StalwartAccessDecision {
     INSUFFICIENT_SCOPE,
     /** Stalwart GET /api/account omits the required wire permission. */
     MISSING_PERMISSION,
+    /** RFC 8620 Session indicates all data in the selected account is read-only. */
+    READ_ONLY_ACCOUNT,
     /** The digest obtained from Stalwart GET /api/schema has no qualified write contract. */
     UNKNOWN_SCHEMA;
 
@@ -26,8 +28,8 @@ public enum StalwartAccessDecision {
     public static final String CAPABILITY = "urn:stalwart:jmap";
 
     /**
-     * Evaluates a Stalwart 1.2.1 administrative read in order of capability,
-     * grant and effective permission. Unrecognized schema revisions permit reads.
+     * Evaluates a Stalwart 1.2.1 administrative read in order of known grant,
+     * capability and effective permission. A restricted grant can suppress discovery. Unrecognized schema revisions permit reads.
      * @param account selected JMAP account from the Session resource
      * @param grantedScopes scopes advertised by the OAuth issuer, empty optional for an API key or unknown grant
      * @param info effective identity returned by Stalwart GET /api/account
@@ -36,11 +38,11 @@ public enum StalwartAccessDecision {
      */
     public static StalwartAccessDecision forRead(JmapSession.Account account, Optional<Set<String>> grantedScopes,
                                                   StalwartAccountInfo info, String permission) {
-        if (!account.capabilities().containsKey(CAPABILITY)) {
-            return MISSING_CAPABILITY;
-        }
         if (grantedScopes.isPresent() && !grantedScopes.get().contains(StalwartAccess.FULL_SCOPE)) {
             return INSUFFICIENT_SCOPE;
+        }
+        if (!account.capabilities().containsKey(CAPABILITY)) {
+            return MISSING_CAPABILITY;
         }
         return info.permissions().contains(permission) ? AVAILABLE : MISSING_PERMISSION;
     }
@@ -58,6 +60,9 @@ public enum StalwartAccessDecision {
     public static StalwartAccessDecision forWrite(JmapSession.Account account, Optional<Set<String>> grantedScopes,
                                                    StalwartAccountInfo info, String permission, StalwartSchema schema) {
         var decision = forRead(account, grantedScopes, info, permission);
+        if (decision == AVAILABLE && account.readOnly()) {
+            return READ_ONLY_ACCOUNT;
+        }
         if (decision == AVAILABLE && !schema.qualifiedForWrites()) {
             return UNKNOWN_SCHEMA;
         }

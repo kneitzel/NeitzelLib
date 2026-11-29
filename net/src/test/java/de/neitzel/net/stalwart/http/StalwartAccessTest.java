@@ -137,12 +137,28 @@ class StalwartAccessTest {
                 new JmapSession.Account("user", true, false, Map.of()), full, introspection, permission));
         assertEquals(StalwartAccessDecision.INSUFFICIENT_SCOPE, StalwartAccessDecision.forRead(
                 account, Optional.of(Set.of("urn:ietf:params:oauth:scope:mail")), introspection, permission));
+        assertEquals(StalwartAccessDecision.INSUFFICIENT_SCOPE, StalwartAccessDecision.forRead(
+                new JmapSession.Account("mail", true, false, Map.of()),
+                Optional.of(Set.of("urn:ietf:params:oauth:scope:mail")), introspection, permission));
         assertEquals(StalwartAccessDecision.MISSING_PERMISSION, StalwartAccessDecision.forRead(
                 account, full, introspection, "sysDomainDelete"));
         assertEquals(StalwartAccessDecision.AVAILABLE, StalwartAccessDecision.forRead(
                 account, Optional.empty(), introspection, permission));
+        assertEquals(StalwartAccessDecision.READ_ONLY_ACCOUNT, StalwartAccessDecision.forWrite(
+                new JmapSession.Account("shared", false, true, account.capabilities()), full, introspection,
+                permission, new StalwartSchema("kwT7MmoeiBb3I_igtxtQv6B4rBeqrYXNI0Eb40_edhM", "{}")));
         assertEquals(StalwartAccessDecision.UNKNOWN_SCHEMA, StalwartAccessDecision.forWrite(
                 account, full, introspection, permission, new StalwartSchema("future", "{}")));
+    }
+
+    @Test
+    void limitsWireSizeBeforeParsingAnOversizedAccountResponse() throws Exception {
+        server.createContext("/api/account", exchange -> send(exchange, 200, new byte[1024 * 1024 + 1]));
+        try (var access = new StalwartAccess(origin, Duration.ofSeconds(5), () -> null)) {
+            var failure = assertThrows(java.util.concurrent.CompletionException.class, () -> access.account().join());
+            assertInstanceOf(IOException.class, failure.getCause());
+            assertFalse(failure.getCause().getMessage().contains("Malformed Stalwart"));
+        }
     }
 
     private static byte[] bytes(String text) {

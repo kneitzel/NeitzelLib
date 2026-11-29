@@ -39,6 +39,7 @@ public final class StalwartAccess implements AutoCloseable {
     private static final Set<String> OAUTH_ERRORS = Set.of("invalid_grant", "invalid_client", "invalid_scope",
             "invalid_request", "unauthorized_client", "unsupported_grant_type", "access_denied",
             "server_error", "temporarily_unavailable");
+    private static final int MAX_METADATA_BYTES = 1024 * 1024;
     private static final int MAX_SCHEMA_BYTES = 16 * 1024 * 1024;
     private static final String SCHEMA_PATH = "/api/schema/";
     private volatile StalwartSchema cachedSchema;
@@ -76,7 +77,7 @@ public final class StalwartAccess implements AutoCloseable {
      * @return future containing the effective account metadata
      */
     public CompletableFuture<StalwartAccountInfo> account() {
-        return get("/api/account").thenApply(response -> {
+        return get("/api/account", MAX_METADATA_BYTES).thenApply(response -> {
             JsonObject object = json(success(response));
             try {
                 var permissions = new LinkedHashSet<String>();
@@ -100,7 +101,7 @@ public final class StalwartAccess implements AutoCloseable {
     }
 
     private CompletableFuture<StalwartSchema> readSchema(int retries) {
-        return get("/api/schema").thenCompose(response -> {
+        return get("/api/schema", MAX_METADATA_BYTES).thenCompose(response -> {
             if (!isRedirect(response)) {
                 success(response);
                 throw malformed("Expected a schema redirect");
@@ -110,7 +111,7 @@ public final class StalwartAccess implements AutoCloseable {
             if (existing != null && existing.hash().equals(hash)) {
                 return CompletableFuture.completedFuture(existing);
             }
-            return get(SCHEMA_PATH + hash).thenCompose(payload -> {
+            return get(SCHEMA_PATH + hash, MAX_SCHEMA_BYTES).thenCompose(payload -> {
                 if (isRedirect(payload) && retries < 2) return readSchema(retries + 1);
                 byte[] compressed = success(payload);
                 try {
@@ -193,7 +194,7 @@ public final class StalwartAccess implements AutoCloseable {
         var request = HttpRequest.newBuilder(origin.resolve("/auth/token")).timeout(timeout)
                 .header("Content-Type", "application/x-www-form-urlencoded").header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(form)).build();
-        return http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).thenApply(response -> {
+        return http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_METADATA_BYTES)).thenApply(response -> {
             if (response.statusCode() != 200) {
                 String error = "";
                 try {
@@ -223,7 +224,7 @@ public final class StalwartAccess implements AutoCloseable {
         });
     }
 
-    private CompletableFuture<HttpResponse<byte[]>> get(String path) {
+    private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {
         var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout)
                 .header("Accept", "application/json");
         String header = authorization.get();
@@ -234,7 +235,7 @@ public final class StalwartAccess implements AutoCloseable {
                 throw new IllegalArgumentException("Invalid Stalwart authorization header");
             }
         }
-        return http.sendAsync(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        return http.sendAsync(request.GET().build(), HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), limit));
     }
 
     private static byte[] success(HttpResponse<byte[]> response) {
