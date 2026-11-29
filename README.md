@@ -121,7 +121,7 @@ Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 
 
 ## Use a release from Maven
 
-To use release `1.0.7`, add the Gitea registry to the consuming project's POM and use the release
+To use release `1.0.8`, add the Gitea registry to the consuming project's POM and use the release
 version for the module you need:
 
 ```xml
@@ -136,7 +136,7 @@ version for the module you need:
     <dependency>
         <groupId>de.neitzel.lib</groupId>
         <artifactId>fx</artifactId>
-        <version>1.0.7</version>
+        <version>1.0.8</version>
     </dependency>
 </dependencies>
 ```
