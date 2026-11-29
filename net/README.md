@@ -131,3 +131,25 @@ by the received ID count even when the server returns short pages and omits
 limit. A null projection requests all fields. For directory and administrative
 records, pass an explicit allowlist of properties.
 [Standard object methods in RFC 8620](https://www.rfc-editor.org/rfc/rfc8620.html#section-5)
+
+### Applying changes
+
+Build one `de.neitzel.net.jmap.core.JmapSet` for related creates, updates and
+deletions within one account. For example, removing one key in a nested map
+requires a null patch value. Map.of does not accept null values:
+
+```java
+var patch = Collections.singletonMap(JmapSet.path("aliases", storedAliasKey), null);
+var edit = new JmapSet(Map.of(), Map.of(ownerId, patch), List.of(), originalState);
+var result = edit.apply(client, session, accountId, capability, objectType).join();
+var error = result.notUpdated().get(ownerId);
+```
+
+Inspect each object's success or error including its returned extension
+fields. A method-level `stateMismatch` means the precondition failed.
+After `JmapSetOutcomeUnknownException`, reread the server before deciding
+how to continue. A server-reported `serverPartialFail` sets
+`requiresFullResync()`; resynchronize affected data before further mutations.
+Successful responses include `newState`. Returned IDs remain the server's IDs,
+including those resolved from a local creation reference. Send only capabilities, object types and patch keys
+appropriate to the selected account. [Standard JMAP Core Set](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.3)
