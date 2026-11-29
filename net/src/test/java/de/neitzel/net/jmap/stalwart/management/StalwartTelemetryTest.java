@@ -100,6 +100,26 @@ class StalwartTelemetryTest {
         assertEquals(List.of("log1","log2"),observed.rows().stream().map(row->row.get("id")).toList());
     }
 
+    @Test void explicitLossOfPermissionBetweenLogPagesTakesPrecedenceOverGaps() {
+        http.removeContext("/api");
+        var calls = new CopyOnWriteArrayList<String>();
+        http.createContext("/api", ex -> {
+            try (ex) {
+                var row=JsonParser.parseString(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonArray("methodCalls").get(0).getAsJsonArray();
+                calls.add(row.get(0).getAsString());
+                String data = (calls.size()==1
+                        ? "['x:Log/query',{'accountId':'a','ids':['x'],'position':0,'queryState':'0'},"
+                        : "['error',{'type':'forbidden'},") + row.get(2) + "]";
+                var wire = ("{'sessionState':'s','methodResponses':["+data+"]}").replace((char)39,(char)34)
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200,wire.length);ex.getResponseBody().write(wire);
+            }
+        });
+        assertEquals(FORBIDDEN,telemetry("community").history(LOG,new JmapQuery(1)).join().status());
+        assertEquals(List.of("x:Log/query","x:Log/query"), calls);
+    }
+
     @Test void preservesPrometheusFamiliesUnitsAndDedicatedCredentials() {
         var auth = new AtomicReference<String>();
         http.createContext("/metrics/prometheus", ex -> {

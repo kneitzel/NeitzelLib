@@ -132,7 +132,9 @@ public final class StalwartTelemetry {
             var status = classify(retrieved);
             boolean overlap = !java.util.Collections.disjoint(ids, retrieved.ids());
             ids.addAll(retrieved.ids());
-            if (status == Status.AVAILABLE && !retrieved.ids().isEmpty() && !overlap && pages < 31) {
+            if (retrieved.methodError() != null) {
+                result.complete(snapshot(Source.LOG, status, List.of()));
+            } else if (status == Status.AVAILABLE && !retrieved.ids().isEmpty() && !overlap && pages < 31) {
                 logPage(reader, query.fromAnchor(retrieved.ids().getLast(), 0), projection, ids,
                         pages + 1, active, result);
             } else if (ids.isEmpty()) {
@@ -145,7 +147,9 @@ public final class StalwartTelemetry {
                 fetch.result().whenComplete((records, failure) -> {
                     if (failure != null) result.completeExceptionally(failure);
                     else {
-                        var outcome = complete && records.notFound().isEmpty() ? classify(records) : Status.GAP;
+                        var outcome = classify(records);
+                        if (outcome == Status.AVAILABLE && (!complete || !records.notFound().isEmpty()))
+                            outcome = Status.GAP;
                         result.complete(snapshot(Source.LOG, outcome, List.copyOf(records.objects().values())));
                     }
                 });
