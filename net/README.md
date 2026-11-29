@@ -12,7 +12,7 @@
 | `http` | Shared HTTP infrastructure such as the event-stream parser. |
 
 The JavaDoc identifies the protocol origin and applicable capability on the API types.
-The Stalwart adapter was qualified against the 1.2.1 Community schema. Read coverage, write qualification, edition and effective account permissions are checked separately. Session acquisition and server-side diagnostics also use Stalwart HTTP endpoints outside the JMAP registry.
+The Stalwart adapter was qualified against the 1.2.1 Community schema. Read coverage, write qualification, edition and effective account permissions are checked separately. Session acquisition and server-side diagnostics also use Stalwart HTTP endpoints outside the JMAP registry. [Stalwart management examples, schema and permissions](STALWART.md)
 
 ## Connect to a JMAP server
 
