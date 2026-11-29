@@ -1,5 +1,6 @@
 package de.neitzel.net.jmap;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
@@ -57,16 +58,20 @@ final class BlobTransfer {
                 .POST(body).build();
         reserve(accountId, limit(limits, "maxConcurrentUpload"), limit(local, "maxConcurrentUpload"));
         try {
-            var response = http.send(message, HttpResponse.BodyHandlers.limiting(
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), 65536));
+            HttpResponse.BodyHandler<String> metadata = HttpResponse.BodyHandlers.limiting(
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), 65536);
+            var response = http.send(message, info -> info.statusCode() == 200 || info.statusCode() == 201
+                    ? metadata.apply(info) : HttpResponse.BodySubscribers.replacing(""));
             if (response.statusCode() != 200 && response.statusCode() != 201) {
                 throw new JmapHttpException(response.statusCode());
             }
             try {
                 var json = JsonParser.parseString(response.body()).getAsJsonObject();
-                var blob = new JmapBlob(json.get("accountId").getAsString(), json.get("blobId").getAsString(),
-                        json.get("type").getAsString(), json.get("size").getAsBigDecimal().longValueExact());
-                if (!blob.accountId().equals(accountId) || blob.size() != size) {
+                var length = json.getAsJsonPrimitive("size");
+                if (length == null || !length.isNumber()) throw new IOException("Invalid JMAP upload size");
+                var blob = new JmapBlob(string(json, "accountId"), string(json, "blobId"), string(json, "type"),
+                        length.getAsBigDecimal().longValueExact());
+                if (!blob.accountId().equals(accountId) || blob.size() != size || !type.equals(blob.type())) {
                     throw new IOException("JMAP upload metadata does not match request");
                 }
                 return blob;
@@ -78,7 +83,14 @@ final class BlobTransfer {
         }
     }
 
-    JmapBlob download(JmapSession session, String accountId, String blobId, String type, String name, Path target)
+    private static String string(JsonObject object, String name) throws IOException {
+        var value = object.getAsJsonPrimitive(name);
+        if (value == null || !value.isString()) throw new IOException("Invalid JMAP upload metadata");
+        return value.getAsString();
+    }
+
+    void download(BlobPublication publication, JmapSession session, String accountId, String blobId,
+                  String type, String name, Path target)
             throws IOException, InterruptedException {
         account(session, accountId);
         URI uri = expand(session.downloadUrl(), Map.of("accountId", accountId, "blobId", blobId,
@@ -92,12 +104,13 @@ final class BlobTransfer {
             var result = new JmapBlob(accountId, blobId, response.headers().firstValue("Content-Type").orElse(type),
                     Files.size(tmp));
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-            try {
-                Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException fallback) {
-                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-            return result;
+            publication.publish(result, () -> {
+                try {
+                    Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException fallback) {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            });
         } finally {
             Files.deleteIfExists(tmp);
         }

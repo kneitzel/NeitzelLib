@@ -185,6 +185,8 @@ public final class JmapClient implements AutoCloseable {
      * Streams the file from Standard JMAP Core {@code downloadUrl} (RFC 8620 §6.2,
      * {@code urn:ietf:params:jmap:core}). Credentials are selected by expanded target origin.
      * Publishes the file after successful transfer using a temporary sibling.
+     * Cancellation or timeout can win until destination replacement begins. Once
+     * replacement begins the future reports its actual outcome.
      * @param session Session advertising the download template
      * @param accountId wire account ID that owns the blob reference
      * @param blobId wire blob ID to retrieve
@@ -195,7 +197,9 @@ public final class JmapClient implements AutoCloseable {
      */
     public CompletableFuture<JmapBlob> download(JmapSession session, String accountId, String blobId,
                                                  String type, String name, Path target) {
-        return async(() -> blobs.download(session, accountId, blobId, type, name, target));
+        var result = new BlobPublication();
+        startWorker(result, () -> blobs.download(result, session, accountId, blobId, type, name, target));
+        return result;
     }
 
     private CompletableFuture<String> post(URI endpoint, String json) {
@@ -237,9 +241,17 @@ public final class JmapClient implements AutoCloseable {
 
     private <T> CompletableFuture<T> async(Callable<T> task) {
         var result = new CompletableFuture<T>();
+        startWorker(result, () -> result.complete(task.call()));
+        return result;
+    }
+
+    @FunctionalInterface
+    private interface Operation { void run() throws Exception; }
+
+    private void startWorker(CompletableFuture<?> result, Operation task) {
         var worker = Thread.ofVirtual().unstarted(() -> {
             try {
-                if (!result.isDone()) result.complete(task.call());
+                if (!result.isDone()) task.run();
             } catch (Exception ex) {
                 result.completeExceptionally(ex);
             }
@@ -249,7 +261,6 @@ public final class JmapClient implements AutoCloseable {
         });
         result.orTimeout(timeoutNanos, TimeUnit.NANOSECONDS);
         worker.start();
-        return result;
     }
 
     private static URI originKey(URI uri) {

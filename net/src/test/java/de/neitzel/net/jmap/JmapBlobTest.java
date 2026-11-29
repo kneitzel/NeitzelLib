@@ -90,6 +90,36 @@ class JmapBlobTest {
     }
 
     @Test
+    void rejectsMalformedMetadataAndKeepsTheStatusOfLargeProxyErrors() throws Exception {
+        var body = new AtomicReference<>("");
+        var status = new java.util.concurrent.atomic.AtomicInteger(201);
+        server.createContext("/uploads", exchange -> {
+            try (exchange) {
+                exchange.getRequestBody().transferTo(java.io.OutputStream.nullOutputStream());
+                byte[] payload = body.get().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(status.get(), payload.length);
+                exchange.getResponseBody().write(payload);
+            }
+        });
+        Path source = Files.writeString(storage.resolve("upload"), "a");
+        try (var client = new JmapClient(origin, Duration.ofSeconds(5), Map.of())) {
+            for (String invalid : java.util.List.of(
+                    "{'accountId':'A','blobId':1,'type':'text/plain','size':1}",
+                    "{'accountId':'A','blobId':'B','type':true,'size':1}",
+                    "{'accountId':'A','blobId':'B','type':'text/plain','size':'1'}",
+                    "{'accountId':'A','blobId':'B','type':'image/png','size':1}")) {
+                body.set(invalid.replace((char) 39, (char) 34));
+                assertInstanceOf(IOException.class, assertThrows(CompletionException.class,
+                        () -> client.upload(session(1), "A", "text/plain", source).join()).getCause());
+            }
+            status.set(413);
+            body.set("x".repeat(100000));
+            assertEquals(413, assertInstanceOf(JmapHttpException.class, assertThrows(CompletionException.class,
+                    () -> client.upload(session(1), "A", "text/plain", source).join()).getCause()).status());
+        }
+    }
+
+    @Test
     void appliesAccountLimitAndReleasesASlotOnARejectedUpload() throws Exception {
         var entered = new CountDownLatch(1);
         var release = new CountDownLatch(1);
@@ -124,6 +154,35 @@ class JmapBlobTest {
         } finally {
             release.countDown();
         }
+    }
+
+    @Test
+    void publicationOwnsCompletionOnceDestinationReplacementStarts() throws Exception {
+        var result = new BlobPublication();
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var metadata = new JmapBlob("A", "B", "text/plain", 0);
+        Thread publisher = Thread.ofVirtual().start(() -> result.publish(metadata, () -> {
+            entered.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException interrupted) {
+                throw new IOException(interrupted);
+            }
+        }));
+        try {
+            assertTrue(entered.await(3, TimeUnit.SECONDS));
+            assertFalse(result.cancel(true));
+            assertFalse(result.completeExceptionally(new java.util.concurrent.TimeoutException()));
+        } finally {
+            release.countDown();
+            publisher.join();
+        }
+        assertEquals(metadata, result.join());
+
+        var cancelled = new BlobPublication();
+        assertTrue(cancelled.cancel(true));
+        cancelled.publish(metadata, () -> fail("Cancelled download replaced its destination"));
     }
 
     @Test
