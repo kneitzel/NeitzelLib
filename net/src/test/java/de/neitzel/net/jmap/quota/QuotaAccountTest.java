@@ -111,6 +111,13 @@ class QuotaAccountTest {
             var delta = account.synchronization().query(ordered, baseline, ignored -> {}).join();
             assertEquals(List.of("q2"), delta.ids());
             assertFalse(delta.fullRefresh());
+            var legacyAccount = new QuotaAccount(client, session, "a", List.of());
+            var stored = legacyAccount.synchronization().query(ordered,null,ignored -> {}).join();
+            var gson = new Gson();
+            var historical = gson.toJsonTree(stored).getAsJsonObject();
+            historical.remove("recognizedCapabilities");
+            var restored = gson.fromJson(historical, de.neitzel.net.jmap.core.JmapDeltaCheckpoint.class);
+            assertFalse(legacyAccount.synchronization().query(ordered, restored, ignored -> {}).join().fullRefresh());
             var scopeChanged = new QuotaAccount(client, session, "a", List.of()).synchronization()
                     .query(ordered, delta, ignored -> {}).join();
             assertTrue(scopeChanged.fullRefresh());

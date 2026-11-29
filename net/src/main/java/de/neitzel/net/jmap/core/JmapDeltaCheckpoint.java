@@ -45,12 +45,12 @@ public record JmapDeltaCheckpoint(
      * @param ids ordered current object IDs
      * @param updated surviving created or updated IDs, query additions, or all IDs on full refresh
      * @param fullRefresh whether this checkpoint came from a full reconciliation
-     * @param recognizedCapabilities additional data capabilities in the wire request
+     * @param recognizedCapabilities additional data capabilities in the wire request, null for a legacy checkpoint
      * @throws NullPointerException for missing mandatory scope or ID values
      * @throws IllegalArgumentException for duplicate IDs or invalid query values
      */
     public JmapDeltaCheckpoint {
-        recognizedCapabilities = Set.copyOf(recognizedCapabilities);
+        recognizedCapabilities = recognizedCapabilities == null ? Set.of() : Set.copyOf(recognizedCapabilities);
         Objects.requireNonNull(endpoint);
         Objects.requireNonNull(username);
         Objects.requireNonNull(accountId);
