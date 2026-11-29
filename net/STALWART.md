@@ -45,3 +45,51 @@ diagnostic bypasses relays and sends no message. An end-of-stream before
 the explicit completion event is an interrupted observation. HTTP 403, a
 reported SMTP rejection, timeout and cancellation can be displayed separately.
 [Stalwart 1.2.1 diagnostic implementation](https://github.com/stalwartlabs/stalwart/blob/v1.2.1/crates/http/src/api/diagnose.rs)
+
+## Read directory records
+
+`de.neitzel.net.jmap.stalwart.directory.StalwartDirectory` binds each read to the
+selected management account. Use the verified schema from the same server to
+intersect its fields with the read allowlist. The constructor without a schema uses
+the 1.2.1 projection. The four collections use `urn:stalwart:jmap`.
+
+| Collection | Wire methods | Required permissions |
+| --- | --- | --- |
+| `domains()` | `x:Domain/query`, `x:Domain/get` | `sysDomainQuery`, `sysDomainGet` |
+| `accounts()` | `x:Account/query`, `x:Account/get` | `sysAccountQuery`, `sysAccountGet` |
+| `mailingLists()` | `x:MailingList/query`, `x:MailingList/get` | `sysMailingListQuery`, `sysMailingListGet` |
+| `dkimSignatures()` | `x:DkimSignature/query`, `x:DkimSignature/get` | `sysDkimSignatureQuery`, `sysDkimSignatureGet` |
+
+```java
+var directory = new StalwartDirectory(client, session, accountId, schema);
+var users = directory.accounts();
+var scan = users.query(new JmapQuery(64)).result().toCompletableFuture().join();
+if (scan.status() == JmapReadResult.Status.COMPLETE) {
+    var records = users.get(scan.ids()).result().toCompletableFuture().join();
+    // Inspect records.status(), records.notFound() and records.objects().
+}
+```
+
+Import `StalwartDirectory` from the directory package and `JmapQuery` and
+`JmapReadResult` from `de.neitzel.net.jmap.core`. Use the completion stages
+asynchronously on the desktop. A call to `cancel()` on either read handle
+interrupts the current exchange and preserves confirmed pages.
+
+Account records retain the wire `@type`, including `Resource` and future values.
+Each embedded email alias carries its owner, original storage key and target
+domain. The alias key remains usable when an earlier entry has been removed.
+Domain name aliases are DNS names. Mailing list recipients are literal address
+strings. DKIM records expose the algorithm discriminator, selector, rotation
+stage and timestamps. Credentials and private keys are excluded from requests.
+
+Both domain and embedded alias activation use `enable` in 1.2.1. With a
+verified 0.16.27 schema the read projection recognizes the older domain field
+`isEnabled` and alias field `enabled`. An absent flag remains null. The
+version comparison covers these two fields. [1.2.1 schema](https://github.com/stalwartlabs/stalwart/blob/v1.2.1/resources/schema/schema.json.gz) · [0.16.27 schema](https://github.com/stalwartlabs/stalwart/blob/v0.16.27/resources/schema/schema.json.gz)
+
+For the controlled Community 1.2.1 fixture, export `STALWART_FX_FIXTURE` with its
+directory path and run `./mvnw -pl net -Dtest=StalwartDirectoryIT test`. This
+read-only qualification uses the restricted directory key and the fixture's
+local trust anchor. It exercises all four query/get pairs, including missing IDs
+when a collection is empty. The offline suite covers populated DKIM keys and
+mailing lists, inactive domains, sparse alias keys and resource accounts.
