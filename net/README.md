@@ -153,3 +153,43 @@ how to continue. A server-reported `serverPartialFail` sets
 Successful responses include `newState`. Returned IDs remain the server's IDs,
 including those resolved from a local creation reference. Send only capabilities, object types and patch keys
 appropriate to the selected account. [Standard JMAP Core Set](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.3)
+
+## Verify delivery with JMAP Mail and Submission
+
+Select the sender and the destination independently, using their authenticated clients, Sessions
+and account IDs. The sender requires the mail and submission capabilities. The recipient only
+requires mail. The two account IDs may even be identical on different servers.
+
+```java
+var sender = new MailAccount(senderClient, senderSession, senderAccountId);
+var receiver = new MailAccount(recipientClient, recipientSession, recipientAccountId);
+var submissions = new SubmissionAccount(sender);
+var drafts = sender.mailboxByRole("drafts").join().orElseThrow();
+var inbox = receiver.mailboxByRole("inbox").join().orElseThrow();
+var identity = submissions.identityByEmail(senderAddress).join().orElseThrow();
+var draft = sender.createProbe(drafts, senderAddress, recipientAddress).join();
+var submission = submissions.submit(identity, draft).join();
+if (submission.id().isPresent()) {
+    // The server accepted this submission. A later check in the destination proves receipt.
+    var received = receiver.findReceived(inbox, draft).join();
+    for (var copy : received) {
+        var deletion = copy.destroy().join();
+        // Check destroyed() and notDestroyed() for copy.id().
+    }
+}
+```
+
+The generated subject contains an unpredictable per-probe token. The recipient searches this
+subject in the designated mailbox, then projects only ID, mailbox membership and Message-ID.
+Only exact header matches still belonging to that mailbox produce a receipt handle. The caller
+chooses when to repeat an empty observation and its overall deadline. Reading the proof does
+not set the seen keyword. On Stalwart 1.2.1 the live internal delivery test used two separate
+accounts and verified this search and cleanup through their respective JMAP Sessions.
+
+`submission.result().notCreated().get("probe")` identifies an object-level refusal.
+`submission.result().methodResponses()` also retains the implicit Email/set outcome that clears
+the draft flag. A successful submission can have a failed keyword update. Check the returned
+per-object result when removing the own draft with `draft.destroy()` or its own submission
+history entry with `submission.destroy()`. Servers may expire submission history or forbid
+client removal. An inconclusive write requires reconciliation before any new send.
+[Standard JMAP Mail and Submission](https://www.rfc-editor.org/rfc/rfc8621.html)

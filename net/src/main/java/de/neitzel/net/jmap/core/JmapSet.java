@@ -7,6 +7,8 @@ import de.neitzel.net.jmap.JmapRequest;
 import de.neitzel.net.jmap.JmapRequestException;
 import de.neitzel.net.jmap.JmapSession;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,16 +90,45 @@ public final class JmapSet {
      */
     public CompletableFuture<JmapSetResult> apply(JmapClient client, JmapSession session, String accountId,
                                                    String capability, String objectType) {
+        return apply(client, session, accountId, capability, objectType, List.of(), Map.of());
+    }
+
+    /**
+     * Sends an extended Standard JMAP Core Type/set with type-specific method arguments (RFC 8620 §5.3).
+     * Declares each requested capability under wire using and retains all methodResponses. For example,
+     * Standard JMAP Submission defines onSuccessUpdateEmail in RFC 8621 §7.5.
+     * @param client authenticated Java transport
+     * @param session discovered Session with account capabilities and request limits
+     * @param accountId selected wire accountId
+     * @param capability required account capability for the object type
+     * @param objectType wire object type before /set
+     * @param additionalCapabilities account capabilities required by the extension's other operations
+     * @param extensionArguments additional wire arguments; standard Set fields and result references are reserved
+     * @return per-object results and ordered primary and implicit response invocations
+     * @throws IllegalArgumentException before sending if capabilities, writability, limits or extension arguments are invalid
+     */
+    public CompletableFuture<JmapSetResult> apply(JmapClient client, JmapSession session, String accountId,
+            String capability, String objectType, List<String> additionalCapabilities, Map<String,?> extensionArguments) {
+        var capabilities = new LinkedHashSet<>(List.of(capability));
+        capabilities.addAll(additionalCapabilities);
         var account = session.accounts().get(accountId);
-        if (account == null || account.readOnly() || !account.capabilities().containsKey(capability)) {
+        if (account == null || account.readOnly() || !account.capabilities().keySet().containsAll(capabilities)) {
             throw new IllegalArgumentException("JMAP account or write capability unavailable");
         }
         var maximum = session.capabilities().get(JmapSession.CORE).get("maxObjectsInSet");
         if (maximum instanceof java.math.BigDecimal limit && limit.compareTo(java.math.BigDecimal.valueOf(objects)) < 0) {
             throw new IllegalArgumentException("JMAP set exceeds maxObjectsInSet");
         }
-        var call = invocation(accountId, objectType, "set");
-        var request = new JmapRequest(List.of(capability), List.of(call), null);
+        var scoped = new LinkedHashMap<>(invocation(accountId, objectType, "set").arguments());
+        for (var entry : extensionArguments.entrySet()) {
+            String name = entry.getKey();
+            if (name.startsWith("#") || Set.of("accountId","ifInState","create","update","destroy").contains(name)) {
+                throw new IllegalArgumentException("Reserved JMAP Set argument");
+            }
+            scoped.put(name, entry.getValue());
+        }
+        var call = new JmapInvocation(objectType + "/set", scoped, "set");
+        var request = new JmapRequest(List.copyOf(capabilities), List.of(call), null);
         return client.execute(session, request).handle((response, error) -> {
             if (error != null) {
                 var cause = error instanceof CompletionException ? error.getCause() : error;
@@ -118,7 +149,7 @@ public final class JmapSet {
                 }
                 if (result.name().equals(call.name()) && accountId.equals(result.arguments().get("accountId"))) {
                     try {
-                        return new JmapSetResult(result.arguments(), arguments);
+                        return new JmapSetResult(result.arguments(), arguments, response.methodResponses());
                     } catch (IllegalArgumentException invalid) {
                         throw new CompletionException(new JmapSetOutcomeUnknownException());
                     }

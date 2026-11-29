@@ -1,0 +1,202 @@
+package de.neitzel.net.jmap.mail;
+
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
+import de.neitzel.net.jmap.JmapClient;
+import de.neitzel.net.jmap.JmapSession;
+import de.neitzel.net.jmap.core.JmapQuery;
+import de.neitzel.net.jmap.core.JmapReadResult;
+import de.neitzel.net.jmap.core.JmapReader;
+import de.neitzel.net.jmap.core.JmapSet;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+
+/** Standard JMAP Mail operations on one explicitly selected account under RFC 8621 §§2, 4. */
+public final class MailAccount {
+    /** Standard JMAP Mail capability URI for Mailbox and Email methods (RFC 8621 §1.3). */
+    public static final String CAPABILITY = "urn:ietf:params:jmap:mail";
+
+    /**
+     * Provides the Java transport bound to this account.
+     *
+     * @return client used by this account and its Standard JMAP Submission extension
+     */
+    @Getter @Accessors(fluent = true)
+    private final JmapClient client;
+    /**
+     * Provides the Standard JMAP Session from RFC 8620 §2.
+     *
+     * @return authenticated Session associated with this account
+     */
+    @Getter @Accessors(fluent = true)
+    private final JmapSession session;
+    /**
+     * Returns wire accountId for Standard JMAP Mail and Submission operations (RFC 8620 §§2, 5).
+     *
+     * @return opaque selected account identifier
+     */
+    @Getter @Accessors(fluent = true)
+    private final String accountId;
+
+    /**
+     * Selects one Standard JMAP Mail account advertised by the authenticated Session (RFC 8620 §2).
+     *
+     * @param client origin-scoped transport kept open by the caller
+     * @param session authenticated Session that advertises the target
+     * @param accountId wire accountId for Mailbox and Email operations
+     * @throws UnsupportedOperationException when the selected account lacks the mail capability
+     */
+    public MailAccount(JmapClient client, JmapSession session, String accountId) {
+        this.client = Objects.requireNonNull(client);
+        this.session = Objects.requireNonNull(session);
+        this.accountId = Objects.requireNonNull(accountId);
+        var selected = session.accounts().get(accountId);
+        if (selected == null || !selected.capabilities().containsKey(CAPABILITY)) {
+            throw new UnsupportedOperationException("Account does not advertise " + CAPABILITY);
+        }
+    }
+
+    /**
+     * Selects the mailbox with a given wire role using Mailbox/query (Standard JMAP Mail, {@code
+     * urn:ietf:params:jmap:mail}, RFC 8621 §2.3).
+     *
+     * @param role mailbox role such as drafts or inbox
+     * @return unique matching wire mailbox ID, empty if this role is absent
+     */
+    public CompletableFuture<Optional<String>> mailboxByRole(String role) {
+        var query = new JmapQuery(2).filter(Map.of("role", role)).calculateTotal(true);
+        return reader("Mailbox")
+                .query(query)
+                .result()
+                .thenApply(
+                        result -> {
+                            requireComplete(result);
+                            if (result.ids().size() > 1) throw invalid("Ambiguous mailbox role");
+                            return result.ids().stream().findFirst();
+                        })
+                .toCompletableFuture();
+    }
+
+    /**
+     * Creates one Standard JMAP Mail Email using Email/set ({@code urn:ietf:params:jmap:mail}, RFC
+     * 8621 §§4.1, 4.6). Sets mailboxIds, from, to, subject, a newly generated messageId and a
+     * minimal fixed text body. Requires write access to the selected draft mailbox.
+     *
+     * @param draftsMailboxId target wire Mailbox.id for the outgoing probe
+     * @param from sender address for wire Email.from
+     * @param to intended recipient address for wire Email.to
+     * @return handle for the created Email, or a ProbeCreationException on object-level refusal
+     */
+    public CompletableFuture<ProbeEmail> createProbe(
+            String draftsMailboxId, String from, String to) {
+        String marker = UUID.randomUUID().toString().replace("-", "") + "@jmap-probe.invalid";
+        var draft =
+                Map.of(
+                        "mailboxIds",
+                        Map.of(draftsMailboxId, true),
+                        "from",
+                        List.of(Map.of("email", from)),
+                        "to",
+                        List.of(Map.of("email", to)),
+                        "subject",
+                        ProbeEmail.subjectFor(marker),
+                        "messageId",
+                        List.of(marker),
+                        "keywords",
+                        Map.of("$draft", true),
+                        "textBody",
+                        List.of(Map.of("partId", "text", "type", "text/plain")),
+                        "bodyValues",
+                        Map.of("text", Map.of("value", "JMAP delivery check.")));
+        return new JmapSet(Map.of("probe", draft), Map.of(), List.of(), null)
+                .apply(client, session, accountId, CAPABILITY, "Email")
+                .thenApply(
+                        result -> {
+                            var failure = result.notCreated().get("probe");
+                            if (failure != null)
+                                throw new CompletionException(new ProbeCreationException(failure));
+                            return new ProbeEmail(
+                                    this,
+                                    (String) result.created().get("probe").get("id"),
+                                    marker,
+                                    from,
+                                    true);
+                        });
+    }
+
+    /**
+     * Searches this recipient account using Email/query with wire inMailbox and the unique subject,
+     * then verifies each candidate via Email/get, projected to id, mailboxIds and immutable
+     * messageId. Standard JMAP Mail, {@code urn:ietf:params:jmap:mail}, RFC 8621 §§4.1.2.5, 4.1.3,
+     * 4.2, 4.4. Requires read access to the selected destination. No keywords or message contents
+     * are changed.
+     *
+     * @param mailboxId wire Mailbox.id at the destination (normally the inbox)
+     * @param original probe bearing the generated Message-ID
+     * @return confirmed recipient-side Email handles, empty when no exact header was found
+     */
+    public CompletableFuture<List<ProbeEmail>> findReceived(String mailboxId, ProbeEmail original) {
+        var filter = Map.of("inMailbox", mailboxId, "subject", original.subject());
+        var email = reader("Email");
+        return email.query(new JmapQuery(64).filter(filter).calculateTotal(true))
+                .result()
+                .thenCompose(
+                        candidates -> {
+                            requireComplete(candidates);
+                            return email.get(
+                                            candidates.ids(),
+                                            List.of("id", "mailboxIds", "messageId"))
+                                    .result();
+                        })
+                .thenApply(
+                        contents -> {
+                            requireComplete(contents);
+                            var matches = new ArrayList<ProbeEmail>();
+                            contents.objects()
+                                    .forEach(
+                                            (id, row) -> {
+                                                if (List.of(original.messageId())
+                                                                .equals(row.get("messageId"))
+                                                        && row.get("mailboxIds")
+                                                                instanceof Map<?, ?> memberships
+                                                        && Boolean.TRUE.equals(
+                                                                memberships.get(mailboxId))) {
+                                                    matches.add(
+                                                            new ProbeEmail(
+                                                                    this,
+                                                                    id,
+                                                                    original.messageId(),
+                                                                    original.from(),
+                                                                    false));
+                                                }
+                                            });
+                            return List.copyOf(matches);
+                        })
+                .toCompletableFuture();
+    }
+
+    private JmapReader reader(String type) {
+        return new JmapReader(client, session, accountId, CAPABILITY, type);
+    }
+
+    private static void requireComplete(JmapReadResult result) {
+        if (result.status() == JmapReadResult.Status.METHOD_ERROR) {
+            throw invalid("JMAP method error: " + result.methodError().arguments().get("type"));
+        }
+        if (result.status() != JmapReadResult.Status.COMPLETE)
+            throw invalid("Incomplete JMAP read: " + result.status());
+    }
+
+    private static CompletionException invalid(String message) {
+        return new CompletionException(new IOException(message));
+    }
+}
