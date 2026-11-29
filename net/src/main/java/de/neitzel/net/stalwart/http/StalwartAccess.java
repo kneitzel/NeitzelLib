@@ -296,9 +296,56 @@ public final class StalwartAccess implements AutoCloseable {
         return object.has(field) ? object.get(field).getAsString() : null;
     }
 
+    /**
+     * Reads Stalwart 1.2.1 HTTP GET /metrics/prometheus using its dedicated
+     * scrape credential. Requests OpenMetrics or Prometheus text exposition.
+     * @param scrapeAuthorization supplier of the scrape Authorization header, null value for public metrics
+     * @return the UTF-8 exposition body; an unsuccessful status becomes a Stalwart HTTP error
+     */
+    public CompletableFuture<String> scrapeMetrics(Supplier<String> scrapeAuthorization) {
+        var request = HttpRequest.newBuilder(origin.resolve("/metrics/prometheus")).timeout(timeout)
+                .header("Accept", "application/openmetrics-text, text/plain;version=0.0.4;q=0.9");
+        setAuthorization(request, scrapeAuthorization);
+        return http.sendAsync(request.GET().build(), HttpResponse.BodyHandlers.limiting(
+                HttpResponse.BodyHandlers.ofByteArray(), MAX_SCHEMA_BYTES))
+                .thenApply(response -> new String(success(response),StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Opens Stalwart 1.2.1 Enterprise GET /api/live/tracing with permission liveTracing.
+     * @param frames receives the JSON data of each wire trace event in order off the UI thread
+     * @return cancellable subscription future; an unexpected EOF indicates a potential gap
+     */
+    public CompletableFuture<Void> liveTracing(java.util.function.Consumer<String> frames) {
+        return live("/api/live/tracing","trace",frames);
+    }
+
+    /**
+     * Opens Stalwart 1.2.1 Enterprise GET /api/live/metrics with permission liveMetrics.
+     * @param frames receives the JSON data of each wire metrics event in order off the UI thread
+     * @return cancellable subscription future; an unexpected EOF indicates a potential gap
+     */
+    public CompletableFuture<Void> liveMetrics(java.util.function.Consumer<String> frames) {
+        return live("/api/live/metrics","metrics",frames);
+    }
+
+    private CompletableFuture<Void> live(String path, String event, java.util.function.Consumer<String> frames) {
+        Objects.requireNonNull(frames);
+        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), null,
+                (name,data,stopped) -> {
+                    if (event.equals(name) && !stopped.getAsBoolean()) frames.accept(data);
+                    return false;
+                });
+    }
+
     private HttpRequest.Builder authorized(String path, String accept) {
         var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout).header("Accept", accept);
-        String header = authorization.get();
+        setAuthorization(request, authorization);
+        return request;
+    }
+
+    private static void setAuthorization(HttpRequest.Builder request, Supplier<String> supplier) {
+        String header = supplier.get();
         if (header != null) {
             try {
                 request.header("Authorization", header);
@@ -306,7 +353,6 @@ public final class StalwartAccess implements AutoCloseable {
                 throw new IllegalArgumentException("Invalid Stalwart authorization header");
             }
         }
-        return request;
     }
 
     private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {

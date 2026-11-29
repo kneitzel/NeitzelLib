@@ -159,3 +159,35 @@ also includes confirmed missing IDs listed in `notFound()`. Projected collection
 properties such as aliases, recipients and group memberships return null when the
 schema or the response omits the field. An explicitly returned empty set or map
 means the server reported no entries.
+
+## Passive telemetry
+
+Bind `StalwartTelemetry` to the active JMAP account, HTTP adapter, account
+introspection and a node label. Select a registry source and pass its time
+window in a `JmapQuery` supported by that object. Log observations contain
+timestamp, event, level and details. Enterprise traces retain their events.
+Enterprise metric rows distinguish Counter/Gauge count and Histogram count
+and sum, with wire timestamp and nodeId when supplied. The snapshot also
+records the local receipt time and measurement endpoint. Keep personal data
+in traces and logs inside the authorized session.
+
+```java
+var telemetry = new StalwartTelemetry(client, session, accountId, access, info, "mail-1");
+var logs = telemetry.history(TelemetrySnapshot.Source.LOG, new JmapQuery(50)).join();
+var prometheus = telemetry.scrape(scrapeCredentialProvider).join();
+var stream = telemetry.live(TelemetrySnapshot.Source.LIVE_TRACE, events -> display(events));
+```
+
+`history` partitions Get requests and follows server query pages. Use an
+appropriate server-side time filter when reading high-volume sources.
+The status distinguishes an accessible empty interval, an explicit
+missing file tracer, permission denial, an unsupported edition, a data gap
+and unknown availability. A failed connection to the metrics exporter
+does not establish that the exporter was intentionally disabled. The
+scrape uses only its explicit Authorization header. For text exposition
+without a declared unit, `unit` is null. Counter and histogram components
+keep their metric family and full sample name. Report `GAP` after a broken
+live stream; a later subscription starts a fresh observation.
+
+[Stalwart passive telemetry](https://stalw.art/docs/telemetry/)
+and [Prometheus exposition formats](https://prometheus.io/docs/instrumenting/exposition_formats/).
