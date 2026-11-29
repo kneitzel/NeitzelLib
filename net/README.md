@@ -246,3 +246,44 @@ if (result.outcome().status() == JmapReadResult.Status.COMPLETE) {
 recognized data capabilities forces a fresh query. From the repository root,
 `./mvnw -pl net -Dtest=QuotaAccountTest test` runs a standalone loopback example
 with two quota resources and no vendor credentials. [RFC 9425](https://www.rfc-editor.org/rfc/rfc9425.html)
+
+### Sieve scripts for an end-user account
+
+The `de.neitzel.net.jmap.sieve` package uses Standard JMAP Sieve under
+`urn:ietf:params:jmap:sieve` in the Session and the selected account.
+Stalwart's administrative registry scripts have separate object types, permissions and effects.
+The following example uploads a UTF-8 Sieve file (for example, `keep;`), validates its blob
+and creates an inactive script. An explicit second operation activates the created script.
+[Standard JMAP Sieve, RFC 9661](https://www.rfc-editor.org/rfc/rfc9661.html)
+
+```java
+var sieve = new SieveAccount(client, session, accountId);
+var initial = sieve.scripts().join();
+var blob = client.upload(session, accountId, "application/sieve", file).join();
+var verdict = sieve.validate(blob).join();
+if (verdict.status() == SieveValidation.Status.VALID) {
+    var saved = sieve.create("Keep mail", blob, initial.state()).join();
+    var record = saved.created().get("script");
+    if (record != null) {
+        var activation = sieve.activate((String) record.get("id"), saved.newState()).join();
+        if (activation.readback() != null) {
+            Optional<SieveScript> actual = activation.readback().active();
+            // An empty Optional means every script in the fresh account readback is inactive.
+        }
+    }
+}
+```
+
+`INVALID` carries the server's `invalidSieve` diagnostic. `REJECTED` identifies a method
+rejection such as `forbidden`. After a failed validation, `sieve.scripts()` reads the
+current active script. Creation errors such as `alreadyExists` or `invalidSieve` appear
+under `saved.notCreated().get("script")`. Supply blobs uploaded to the same server and account.
+
+Activation and deactivation report the write reply separately from a subsequent independent
+Get. A successful Set can ignore an unknown script ID. Its `updated` map can also contain
+the previously active script with `isActive: false`. If transport fails after dispatch,
+the library attempts one Get and reports an unknown write outcome. If Get also fails,
+`readback()` returns null. Refresh before deciding on another write. A fresh Get provides
+the observed server state and may include changes made by another client.
+
+Run the standalone wire qualification with `./mvnw -pl net -Dtest=SieveAccountTest test`.

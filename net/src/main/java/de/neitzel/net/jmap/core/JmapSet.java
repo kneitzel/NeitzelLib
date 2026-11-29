@@ -149,7 +149,7 @@ public final class JmapSet {
                 }
                 if (result.name().equals(call.name()) && accountId.equals(result.arguments().get("accountId"))) {
                     try {
-                        return new JmapSetResult(result.arguments(), arguments, response.methodResponses());
+                        return new JmapSetResult(result.arguments(), call, response.methodResponses());
                     } catch (IllegalArgumentException invalid) {
                         throw new CompletionException(new JmapSetOutcomeUnknownException());
                     }
