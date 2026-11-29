@@ -191,3 +191,28 @@ live stream; a later subscription starts a fresh observation.
 
 [Stalwart passive telemetry](https://stalw.art/docs/telemetry/)
 and [Prometheus exposition formats](https://prometheus.io/docs/instrumenting/exposition_formats/).
+
+## Qualified registry writes
+
+Construct `RegistryWriter` from the selected profile's JMAP Session, account,
+effective OAuth scopes or API-key context, account introspection and current
+schema. Read the target before presenting the change. A qualified revision
+and the operation-specific permission must both be present.
+
+```java
+var writer = new RegistryWriter(client, session, accountId, scopes, info, schema);
+var change = writer.defaultDomain(selectedDomainId).join();
+```
+
+Check `status()` on every result. A successful create supplies the ID
+assigned by Stalwart. The registry can omit standard JMAP revision fields.
+After the write, read back the same target and compare the affected fields.
+For an unknown outcome, reconcile before presenting a retry. The adapter
+never automatically resubmits a write. For `objectIsLinked`, follow each
+returned type/ID in server order when the operator has permission to read it.
+
+Alias changes target the original owner's ID and stored key. An edit patches
+the known leaves of that entry. Before adding, confirm that the selected key
+is absent. Membership and recipient updates change one map key and preserve
+the other entries. Unknown schemas, unsupported account variants and fields
+outside the qualified write contract return a local refusal.
