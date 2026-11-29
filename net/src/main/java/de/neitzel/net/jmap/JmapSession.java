@@ -1,15 +1,11 @@
 package de.neitzel.net.jmap;
 
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.Strictness;
 
 import java.net.URI;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * Immutable Standard JMAP Session resource, including extension capability
@@ -225,27 +221,19 @@ public record JmapSession(String username, String state, URI apiUrl, String down
     }
 
     static JmapSession parse(String text) {
-        var gson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
-        JsonObject json = gson.fromJson(text, JsonObject.class);
-        return new JmapSession(string(json.get("username")), string(json.get("state")),
-                URI.create(string(json.get("apiUrl"))), string(json.get("downloadUrl")),
-                string(json.get("uploadUrl")), string(json.get("eventSourceUrl")),
+        JsonObject json = JmapJson.CODEC.fromJson(text, JsonObject.class);
+        return new JmapSession(JmapJson.string(json.get("username")), JmapJson.string(json.get("state")),
+                URI.create(JmapJson.string(json.get("apiUrl"))), JmapJson.string(json.get("downloadUrl")),
+                JmapJson.string(json.get("uploadUrl")), JmapJson.string(json.get("eventSourceUrl")),
                 parseCapabilities(json.getAsJsonObject("capabilities")),
-                map(json.getAsJsonObject("accounts"), JmapSession::parseAccount),
-                map(json.getAsJsonObject("primaryAccounts"), JmapSession::string));
+                JmapJson.map(json.getAsJsonObject("accounts"), JmapSession::parseAccount),
+                JmapJson.map(json.getAsJsonObject("primaryAccounts"), JmapJson::string));
     }
 
     private static Account parseAccount(JsonElement element) {
         var account = element.getAsJsonObject();
-        return new Account(string(account.get("name")), bool(account.get("isPersonal")),
+        return new Account(JmapJson.string(account.get("name")), bool(account.get("isPersonal")),
                 bool(account.get("isReadOnly")), parseCapabilities(account.getAsJsonObject("accountCapabilities")));
-    }
-
-    private static String string(JsonElement value) {
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IllegalArgumentException("Expected a string in the JMAP Session");
-        }
-        return value.getAsString();
     }
 
     private static boolean bool(JsonElement value) {
@@ -256,42 +244,13 @@ public record JmapSession(String username, String state, URI apiUrl, String down
     }
 
     private static Map<String, Map<String, Object>> parseCapabilities(JsonObject object) {
-        return map(object, value -> map(value.getAsJsonObject(), JmapSession::value));
-    }
-
-    private static <T> Map<String, T> map(JsonObject object, Function<JsonElement, T> convert) {
-        Map<String, T> values = new LinkedHashMap<>();
-        object.entrySet().forEach(entry -> values.put(entry.getKey(), convert.apply(entry.getValue())));
-        return Collections.unmodifiableMap(values);
-    }
-
-    private static Object value(JsonElement json) {
-        if (json.isJsonNull()) return null;
-        if (json.isJsonObject()) return map(json.getAsJsonObject(), JmapSession::value);
-        if (json.isJsonArray()) return json.getAsJsonArray().asList().stream().map(JmapSession::value).toList();
-        var primitive = json.getAsJsonPrimitive();
-        if (primitive.isNumber()) return primitive.getAsBigDecimal();
-        if (primitive.isBoolean()) return primitive.getAsBoolean();
-        return primitive.getAsString();
+        return JmapJson.map(object, value -> JmapJson.map(value.getAsJsonObject(), JmapJson::value));
     }
 
     private static Map<String, Map<String, Object>> freezeCapabilities(Map<String, Map<String, Object>> source) {
         Map<String, Map<String, Object>> result = new LinkedHashMap<>();
-        source.forEach((uri, parameters) -> result.put(uri, freezeMap(parameters)));
+        source.forEach((uri, parameters) -> result.put(uri, JmapJson.freezeMap(parameters)));
         return Map.copyOf(result);
     }
 
-    private static Map<String, Object> freezeMap(Map<?, ?> source) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        source.forEach((key, value) -> result.put((String) key, freeze(value)));
-        return Collections.unmodifiableMap(result);
-    }
-
-    private static Object freeze(Object value) {
-        if (value instanceof Map<?, ?> object) return freezeMap(object);
-        if (value instanceof java.util.List<?> array) return array.stream().map(JmapSession::freeze).toList();
-        if (value == null || value instanceof String || value instanceof Boolean) return value;
-        if (value instanceof Number number) return new java.math.BigDecimal(number.toString());
-        throw new IllegalArgumentException("Unsupported capability value");
-    }
 }

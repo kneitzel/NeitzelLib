@@ -1,7 +1,5 @@
 package de.neitzel.net.jmap;
 
-import com.google.gson.GsonBuilder;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -27,7 +25,8 @@ import java.util.function.Supplier;
  * for {@code urn:ietf:params:jmap:core}. A client owns its HTTP connections and
  * can serve concurrent calls. Returned futures may be cancelled. A deadline
  * completes them exceptionally with {@link TimeoutException}, unsuccessful HTTP
- * status with {@link JmapHttpException}, and I/O failure with {@link IOException}.
+ * status with {@link JmapHttpException} or {@link JmapRequestException} for a
+ * structured request rejection, and I/O failure with {@link IOException}.
  * Cancelling a submitted operation cannot undo a server-side change.
  */
 public final class JmapClient implements AutoCloseable {
@@ -127,7 +126,7 @@ public final class JmapClient implements AutoCloseable {
      * @param arguments method arguments as JSON-compatible Java values, excluding {@code accountId}
      * @return cancellable future for the UTF-8 response envelope as JSON
      * @throws IllegalArgumentException if the capability or account is unavailable,
-     *                                  or the arguments supply a second account ID
+     *                                  the arguments supply a second account ID, or a Session limit is exceeded
      */
     public CompletableFuture<String> callAccount(JmapSession session, String accountId, String capability,
                                                  String method, Map<String, ?> arguments) {
@@ -140,16 +139,33 @@ public final class JmapClient implements AutoCloseable {
         }
         var args = new LinkedHashMap<String, Object>(arguments);
         args.put("accountId", accountId);
-        var envelope = new LinkedHashMap<String, Object>();
-        envelope.put("using", capability.equals(JmapSession.CORE)
-                ? List.of(JmapSession.CORE) : List.of(JmapSession.CORE, capability));
-        envelope.put("methodCalls", List.of(List.of(method, args, "0")));
-        String json = new GsonBuilder().serializeNulls().create().toJson(envelope);
-        return post(session.apiUrl(), json);
+        var request = new JmapRequest(List.of(capability), List.of(new JmapInvocation(method, args, "0")), null);
+        checkLimits(session, request);
+        return post(session.apiUrl(), request.json());
     }
 
-    CompletableFuture<String> post(URI endpoint, String json) {
-        return async(() -> body(send(endpoint, json)));
+    /**
+     * Sends one Standard JMAP Core Request to {@code apiUrl} (RFC 8620 §§3.3–3.6,
+     * {@code urn:ietf:params:jmap:core}). Each method and its arguments determine
+     * the additional capabilities, permissions and account scope.
+     * @param session Session publishing the API endpoint and limits
+     * @param request complete wire request in server execution order
+     * @return cancellable future retaining all method responses in server order
+     * @throws IllegalArgumentException before sending an envelope above a published limit;
+     *         use {@link JmapRequest#partition(JmapSession)} to plan multiple requests
+     */
+    public CompletableFuture<JmapResponse> execute(JmapSession session, JmapRequest request) {
+        checkLimits(session, request);
+        return async(() -> JmapResponse.parse(requestBody(send(session.apiUrl(), request.json()))));
+    }
+
+    private static void checkLimits(JmapSession session, JmapRequest request) {
+        String exceeded = RequestLimits.from(session).exceeded(request);
+        if (exceeded != null) throw new IllegalArgumentException("Request exceeds " + exceeded);
+    }
+
+    private CompletableFuture<String> post(URI endpoint, String json) {
+        return async(() -> requestBody(send(endpoint, json)));
     }
 
     private HttpResponse<String> send(URI target, String body) throws IOException, InterruptedException {
@@ -165,6 +181,14 @@ public final class JmapClient implements AutoCloseable {
         }
         if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static String requestBody(HttpResponse<String> response) throws IOException {
+        if (response.statusCode() != 200) {
+            throw JmapRequestException.from(response.statusCode(),
+                    response.headers().firstValue("Content-Type").orElse(""), response.body());
+        }
+        return response.body();
     }
 
     private static String body(HttpResponse<String> response) throws IOException {

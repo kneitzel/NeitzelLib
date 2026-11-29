@@ -44,3 +44,33 @@ Extension capability parameters are available under the advertised URI.
 For an account-scoped method, check the selected account’s
 `accountCapabilities`. Stalwart 1.2.1 can advertise a method capability
 there while omitting it from the server-wide capability map.
+
+## Invoke multiple JMAP methods
+
+Construct a `JmapRequest` with its capability URIs and ordered `JmapInvocation`
+objects. Supply an empty final map to request returned `createdIds` or null to
+omit that wire field. For example, a query followed by a fetch can run in a
+single round trip. This example uses the client, session, account ID and mail
+capability from above, plus imports for the three JMAP types below.
+
+```java
+var query = new JmapInvocation("Mailbox/query", Map.of("accountId", accountId), "query");
+var fetch = new JmapInvocation("Mailbox/get", Map.of("accountId", accountId,
+        "#ids", JmapInvocation.resultReference("query", "Mailbox/query", "/ids")), "fetch");
+var request = new JmapRequest(List.of(mail), List.of(query, fetch), null);
+for (JmapRequest part : request.partition(session)) {
+    JmapResponse result = client.execute(session, part).join();
+    for (JmapInvocation invocation : result.methodResponses()) {
+        // Inspect name(), callId() and arguments() for every response in order.
+    }
+}
+```
+
+Planning validates the complete split before the first send. It respects
+the advertised call count and UTF-8 request size, keeping reference chains
+in the same request. The caller executes the parts sequentially and keeps
+each result before continuing, including any completed writes if a later
+request fails. Each response has its own Session state and optional creation-ID
+map. No completed part is replayed automatically. A structured whole-request
+rejection raises `JmapRequestException`. Method errors arrive as invocations
+named `error`, alongside other successful and implicit responses.
