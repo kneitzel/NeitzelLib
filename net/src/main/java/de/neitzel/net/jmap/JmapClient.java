@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +35,7 @@ public final class JmapClient implements AutoCloseable {
     private final long timeoutNanos;
     private final Map<URI, Supplier<String>> credentials;
     private final HttpClient http;
+    private final BlobTransfer blobs;
 
     /**
      * Configures the Java transport for one profile. Credential sources are
@@ -66,6 +68,7 @@ public final class JmapClient implements AutoCloseable {
         });
         this.credentials = Map.copyOf(sources);
         this.http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+        this.blobs = new BlobTransfer(http, this::authorized);
     }
 
     /**
@@ -164,17 +167,57 @@ public final class JmapClient implements AutoCloseable {
         if (exceeded != null) throw new IllegalArgumentException("Request exceeds " + exceeded);
     }
 
+    /**
+     * Streams a file to the Session's {@code uploadUrl} under Standard JMAP Core
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §6.1). Keep the file stable during upload.
+     * Size and simultaneous-upload limits are checked for the server and selected account.
+     * @param session Session advertising the endpoint and limits
+     * @param accountId wire account ID for the upload
+     * @param type wire Content-Type for the file
+     * @param source regular file containing the complete binary data
+     * @return cancellable future with the verified server response, exceptional on a limit, file or HTTP error
+     */
+    public CompletableFuture<JmapBlob> upload(JmapSession session, String accountId, String type, Path source) {
+        return async(() -> blobs.upload(session, accountId, type, source));
+    }
+
+    /**
+     * Streams the file from Standard JMAP Core {@code downloadUrl} (RFC 8620 §6.2,
+     * {@code urn:ietf:params:jmap:core}). Credentials are selected by expanded target origin.
+     * Publishes the file after successful transfer using a temporary sibling.
+     * Cancellation or timeout can win until destination replacement begins. Once
+     * replacement begins the future reports its actual outcome.
+     * @param session Session advertising the download template
+     * @param accountId wire account ID that owns the blob reference
+     * @param blobId wire blob ID to retrieve
+     * @param type requested media type for this download
+     * @param name protocol filename substituted into the remote template
+     * @param target local destination to replace after receipt in full
+     * @return cancellable future with received length and Content-Type
+     */
+    public CompletableFuture<JmapBlob> download(JmapSession session, String accountId, String blobId,
+                                                 String type, String name, Path target) {
+        var result = new BlobPublication();
+        startWorker(result, () -> blobs.download(result, session, accountId, blobId, type, name, target));
+        return result;
+    }
+
     private CompletableFuture<String> post(URI endpoint, String json) {
         return async(() -> requestBody(send(endpoint, json)));
     }
 
-    private HttpResponse<String> send(URI target, String body) throws IOException, InterruptedException {
-        var builder = HttpRequest.newBuilder(target).header("Accept", "application/json");
+    private HttpRequest.Builder authorized(URI target) {
+        var builder = HttpRequest.newBuilder(target);
         var supplier = credentials.get(originOf(target));
         if (supplier != null) {
             var header = supplier.get();
             if (header != null) builder.header("Authorization", header);
         }
+        return builder;
+    }
+
+    private HttpResponse<String> send(URI target, String body) throws IOException, InterruptedException {
+        var builder = authorized(target).header("Accept", "application/json");
         if (body != null) {
             builder.header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
@@ -198,9 +241,17 @@ public final class JmapClient implements AutoCloseable {
 
     private <T> CompletableFuture<T> async(Callable<T> task) {
         var result = new CompletableFuture<T>();
+        startWorker(result, () -> result.complete(task.call()));
+        return result;
+    }
+
+    @FunctionalInterface
+    private interface Operation { void run() throws Exception; }
+
+    private void startWorker(CompletableFuture<?> result, Operation task) {
         var worker = Thread.ofVirtual().unstarted(() -> {
             try {
-                if (!result.isDone()) result.complete(task.call());
+                if (!result.isDone()) task.run();
             } catch (Exception ex) {
                 result.completeExceptionally(ex);
             }
@@ -210,7 +261,6 @@ public final class JmapClient implements AutoCloseable {
         });
         result.orTimeout(timeoutNanos, TimeUnit.NANOSECONDS);
         worker.start();
-        return result;
     }
 
     private static URI originKey(URI uri) {
