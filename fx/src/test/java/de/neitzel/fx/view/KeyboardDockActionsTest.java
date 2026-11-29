@@ -1,6 +1,8 @@
 package de.neitzel.fx.view;
 
 import de.neitzel.fx.docking.*;
+import de.neitzel.fx.i18n.LanguageMenu;
+import de.neitzel.fx.i18n.Localizer;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Keyboard events enter through focused public controls and invoke the visible menu. */
@@ -54,6 +57,37 @@ class KeyboardDockActionsTest {
             } finally {
                 for (Window window : List.copyOf(Window.getWindows())) if (!existing.contains(window)) window.hide();
             }
+        });
+    }
+
+    @Test void keyboardMenuOnExistingTabUsesNewLanguage() throws Exception {
+        FxThread.onFx(() -> {
+            DockPane pane = new DockPane();
+            pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
+            Stage main = new Stage();
+            main.setScene(new Scene(pane, 760, 460));
+            var language = new Localizer(Locale.ENGLISH, Locale.ENGLISH, LanguageMenu.CATALOG);
+            DockingOptions options = new DockingOptions();
+            options.setResourceBundle(language.forClass(KeyboardDockActionsTest.class));
+            DockingManager manager = DockingManager.attach(main, pane, options);
+            Dockable notes = new Dockable(new DockableId("notes"), new TextArea());
+            manager.open(notes, DockTarget.area("editors"));
+            main.show();
+            try {
+                pane.applyCss();
+                pane.layout();
+                TabPane tabs = (TabPane) pane.lookup(".dock-group");
+                ContextMenu menu = tabs.getSelectionModel().getSelectedItem().getContextMenu();
+                language.setLocale(Locale.GERMAN);
+                tabs.requestFocus();
+                key(tabs, KeyCode.F10, true);
+                assertTrue(menu.isShowing());
+                assertEquals("Verschieben nach", menu.getItems().get(0).getText());
+                assertEquals("Teilen", menu.getItems().get(1).getText());
+                assertEquals("Schließen", menu.getItems().get(2).getText());
+                assertEquals("Gruppe anheften", menu.getItems().get(5).getText());
+                menu.hide();
+            } finally { main.hide(); }
         });
     }
 
