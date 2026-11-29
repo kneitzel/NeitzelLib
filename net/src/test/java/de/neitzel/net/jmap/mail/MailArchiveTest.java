@@ -14,6 +14,21 @@ import java.util.*;
 import java.util.concurrent.atomic.*;
 
 class MailArchiveTest {
+    @Test void nonJmapSuccessAndRedirectCannotRuleOutAnAppliedImport() throws Exception {
+        try(var wire=new StandardServer(Map.of(MailAccount.CAPABILITY,Map.of()))){
+            for(int status: List.of(204,303,403,503)){
+                String path="/import-response-"+status;
+                wire.endpoint(path,ex->{try(ex){ex.sendResponseHeaders(status,-1);}});
+                var old=wire.session;
+                var session=new JmapSession(old.username(),old.state(),old.apiUrl().resolve(path),old.downloadUrl(),old.uploadUrl(),
+                        old.eventSourceUrl(),old.capabilities(),old.accounts(),old.primaryAccounts());
+                var archive=new MailArchive(new MailAccount(wire.client,session,"a"));
+                var result=archive.importBlob(new JmapBlob("a","uploaded","message/rfc822",12),"inbox",null).join();
+                assertEquals(status==403?EmailImportResult.Status.REJECTED:EmailImportResult.Status.UNKNOWN,result.status());
+            }
+        }
+    }
+
     @Test
     void importsMimeAndSeparatesHeaderProjectionFromAttachmentStreaming(@TempDir Path tmp)
             throws Exception {

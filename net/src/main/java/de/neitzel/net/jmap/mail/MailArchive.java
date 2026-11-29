@@ -80,7 +80,7 @@ public final class MailArchive {
                                                 ? error.getCause()
                                                 : error;
                                 if (cause instanceof JmapRequestException problem
-                                        && problem.status() < 500)
+                                        && problem.status() >= 400 && problem.status() < 500)
                                     return new EmailImportResult(
                                             EmailImportResult.Status.REJECTED,
                                             Map.of(
@@ -89,7 +89,7 @@ public final class MailArchive {
                                                     "status",
                                                     problem.status()),
                                             null);
-                                if (cause instanceof JmapHttpException http && http.status() < 500)
+                                if (cause instanceof JmapHttpException http && http.status() >= 400 && http.status() < 500)
                                     return new EmailImportResult(
                                             EmailImportResult.Status.REJECTED,
                                             Map.of("type", "http", "status", http.status()),
