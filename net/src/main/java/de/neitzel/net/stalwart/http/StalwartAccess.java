@@ -314,7 +314,7 @@ public final class StalwartAccess implements AutoCloseable {
     /**
      * Opens Stalwart 1.2.1 Enterprise GET /api/live/tracing with permission liveTracing.
      * @param frames receives the JSON data of each wire trace event in order off the UI thread
-     * @return cancellable subscription future; premature EOF and deadline indicate a potential gap
+     * @return cancellable subscription future; an unexpected EOF indicates a potential gap
      */
     public CompletableFuture<Void> liveTracing(java.util.function.Consumer<String> frames) {
         return live("/api/live/tracing","trace",frames);
@@ -323,7 +323,7 @@ public final class StalwartAccess implements AutoCloseable {
     /**
      * Opens Stalwart 1.2.1 Enterprise GET /api/live/metrics with permission liveMetrics.
      * @param frames receives the JSON data of each wire metrics event in order off the UI thread
-     * @return cancellable subscription future; premature EOF and deadline indicate a potential gap
+     * @return cancellable subscription future; an unexpected EOF indicates a potential gap
      */
     public CompletableFuture<Void> liveMetrics(java.util.function.Consumer<String> frames) {
         return live("/api/live/metrics","metrics",frames);
@@ -331,7 +331,7 @@ public final class StalwartAccess implements AutoCloseable {
 
     private CompletableFuture<Void> live(String path, String event, java.util.function.Consumer<String> frames) {
         Objects.requireNonNull(frames);
-        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), timeout,
+        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), null,
                 (name,data,stopped) -> {
                     if (event.equals(name) && !stopped.getAsBoolean()) frames.accept(data);
                     return false;

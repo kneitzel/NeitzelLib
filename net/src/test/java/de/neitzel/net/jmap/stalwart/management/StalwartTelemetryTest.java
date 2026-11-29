@@ -96,6 +96,62 @@ class StalwartTelemetryTest {
         assertEquals("seconds",result.rows().getLast().get("unit"));
     }
 
+    @Test void rejectsNonNumericExpositionAndSupportsNonfiniteMeasurements() {
+        assertThrows(IllegalArgumentException.class,() -> PrometheusText.read("metric wrong"));
+        assertThrows(IllegalArgumentException.class,() -> PrometheusText.read("metric 3 yesterday"));
+        assertEquals(List.of("+Inf","-Inf","NaN","-0.5e+2"),
+                PrometheusText.read("a +Inf\nb -Inf\nc NaN\nd -0.5e+2 42").stream().map(row -> row.get("value")).toList());
+    }
+
+    @Test void liveSubscriptionContinuesBeyondTheOpeningRequestTimeout() throws Exception {
+        var second = new java.util.concurrent.CountDownLatch(1);
+        http.createContext("/api/live/metrics",ex -> {
+            try(ex) {
+                ex.getResponseHeaders().set("Content-Type","text/event-stream");
+                ex.sendResponseHeaders(200,0);
+                for(int n=0;n<4;n++) {
+                    ex.getResponseBody().write("event: metrics\ndata: [{\"count\":3}]\n\n".getBytes(StandardCharsets.UTF_8));
+                    ex.getResponseBody().flush();
+                    try { Thread.sleep(110); } catch(InterruptedException stop) { return; }
+                }
+            }
+        });
+        try(var shortTimeout = new StalwartAccess(URI.create("http://127.0.0.1:"+http.getAddress().getPort()),
+                Duration.ofMillis(200),() -> null)) {
+            var count = new java.util.concurrent.atomic.AtomicInteger();
+            var telemetry = new StalwartTelemetry(jmap,session,"a",shortTimeout,
+                    new StalwartAccountInfo(permissions,"enterprise","en"),"node");
+            var stream = telemetry.live(LIVE_METRICS, sample -> { if(count.incrementAndGet()==4) second.countDown(); });
+            assertTrue(second.await(2, java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(stream.cancel(true));
+        }
+    }
+
+    @Test void cancellingHistoryStopsPaginationBeforeItCanStartAnotherRequest() throws Exception {
+        http.removeContext("/api");
+        var pending = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var nextPage = new java.util.concurrent.CountDownLatch(1);
+        http.createContext("/api",ex -> {
+            try(ex) {
+                var call = JsonParser.parseString(new String(ex.getRequestBody().readAllBytes(),StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonArray("methodCalls").get(0).getAsJsonArray();
+                if(pending.getCount()==0) nextPage.countDown();
+                pending.countDown();
+                try { release.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch(InterruptedException stop){return;}
+                byte[] data=("{\"sessionState\":\"s\",\"methodResponses\":[[\"x:Log/query\",{\"accountId\":\"a\","
+                        +"\"queryState\":\"q\",\"ids\":[\"x\"],\"position\":0},"+call.get(2)+"]]}").getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200,data.length);ex.getResponseBody().write(data);
+            }
+        });
+        var history=telemetry("enterprise").history(LOG,new JmapQuery(1));
+        try {
+            assertTrue(pending.await(2,java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(history.cancel(true));
+        } finally { release.countDown(); }
+        assertFalse(nextPage.await(250,java.util.concurrent.TimeUnit.MILLISECONDS));
+    }
+
     @Test void reportsGapAfterAnInterruptedEnterpriseLiveTrace() {
         http.createContext("/api/live/tracing",ex -> {
             try(ex) {

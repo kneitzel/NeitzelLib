@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 /** Parses scalar samples of the text exposition emitted by Stalwart 1.2.1. */
 final class PrometheusText {
+    private static final Pattern DECIMAL = Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
     private static final Pattern SAMPLE = Pattern.compile(
             "^([a-zA-Z_:][a-zA-Z0-9_:]*)(\\{(?:[^\\\"}]|\\\"(?:[^\\\"\\\\]|\\\\.)*\\\")*})?\\s+(\\S+)(?:\\s+([^#\\s]+))?(?:\\s+#.*)?$");
 
@@ -29,6 +30,13 @@ final class PrometheusText {
             }
             var sample = SAMPLE.matcher(line);
             if (!sample.matches()) throw new IllegalArgumentException("Invalid Stalwart metric sample");
+            String number = sample.group(3);
+            if (!DECIMAL.matcher(number).matches() && !java.util.Set.of("+Inf","-Inf","Inf","NaN").contains(number)) {
+                throw new IllegalArgumentException("Invalid Prometheus sample value");
+            }
+            if (sample.group(4) != null && !DECIMAL.matcher(sample.group(4)).matches()) {
+                throw new IllegalArgumentException("Invalid Prometheus sample timestamp");
+            }
             String name = sample.group(1);
             String family = name;
             if (!types.containsKey(name)) {

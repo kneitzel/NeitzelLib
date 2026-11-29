@@ -13,7 +13,8 @@ import de.neitzel.net.stalwart.http.StalwartAccess;
 import de.neitzel.net.stalwart.http.StalwartAccessDecision;
 import de.neitzel.net.stalwart.http.StalwartAccountInfo;
 import de.neitzel.net.stalwart.http.StalwartHttpException;
-import java.io.IOException;
+import de.neitzel.net.jmap.core.JmapRead;
+import java.util.concurrent.atomic.AtomicReference;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -83,17 +84,32 @@ public final class StalwartTelemetry {
             return CompletableFuture.completedFuture(snapshot(source,Status.UNSUPPORTED,List.of()));
         }
         var reader = new JmapReader(client,session,accountId,StalwartAccessDecision.CAPABILITY,source.wire());
-        return reader.query(query).result().thenCompose(ids -> {
+        var terminal = new CompletableFuture<TelemetrySnapshot>();
+        var active = new AtomicReference<JmapRead>();
+        terminal.whenComplete((value,error) -> {
+            if (terminal.isCancelled() && active.get() != null) active.get().cancel();
+        });
+        var first = reader.query(query);
+        active.set(first);
+        first.result().thenCompose(ids -> {
+            if (terminal.isDone()) return CompletableFuture.<TelemetrySnapshot>failedFuture(new java.util.concurrent.CancellationException());
             var status = classify(ids);
             if (status != Status.AVAILABLE || ids.ids().isEmpty()) {
                 return CompletableFuture.completedFuture(snapshot(source,status == Status.AVAILABLE ? Status.EMPTY : status,List.of()));
             }
-            return reader.get(ids.ids(),projection).result().thenApply(records -> {
+            var fetch = reader.get(ids.ids(),projection);
+            active.set(fetch);
+            if (terminal.isCancelled()) fetch.cancel();
+            return fetch.result().thenApply(records -> {
                 var rows = List.copyOf(records.objects().values());
                 var outcome = classify(records);
                 return snapshot(source,records.notFound().isEmpty() ? outcome : Status.GAP,rows);
             });
-        }).toCompletableFuture();
+        }).whenComplete((value,error) -> {
+            if (error == null) terminal.complete(value);
+            else terminal.completeExceptionally(error);
+        });
+        return terminal;
     }
 
     /** Reads the query/get method error without exposing server-supplied messages in diagnostics. */

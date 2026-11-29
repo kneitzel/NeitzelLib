@@ -57,7 +57,8 @@ final class StalwartEventStream {
                 }
             }
         });
-        result.orTimeout(deadline.toNanos(), TimeUnit.NANOSECONDS);
+        // One-shot diagnostics own a total deadline; passive subscriptions keep reading until cancellation or EOF.
+        if (deadline != null) result.orTimeout(deadline.toNanos(), TimeUnit.NANOSECONDS);
         worker.start();
         return result;
     }
