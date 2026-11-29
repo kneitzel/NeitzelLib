@@ -96,3 +96,22 @@ receiving the whole body. Keep the returned future to cancel a slow transfer.
 A denied upload completes exceptionally with the HTTP status. A busy
 upload slot can be retried by the caller after another transfer finishes.
 [Standard JMAP Core binary transfers](https://www.rfc-editor.org/rfc/rfc8620.html#section-6)
+
+### Applying changes
+
+Build one `de.neitzel.net.jmap.core.JmapSet` for related creates, updates and
+deletions within one account. For example, removing one key in a nested map
+requires a null patch value. Map.of does not accept null values:
+
+```java
+var patch = Collections.singletonMap(JmapSet.path("aliases", storedAliasKey), null);
+var edit = new JmapSet(Map.of(), Map.of(ownerId, patch), List.of(), originalState);
+var result = edit.apply(client, session, accountId, capability, objectType).join();
+var error = result.notUpdated().get(ownerId);
+```
+
+Inspect each object's success or error including its returned extension
+fields. A method-level `stateMismatch` means the precondition failed.
+After `JmapSetOutcomeUnknownException`, reread the server before deciding
+how to continue. Send only capabilities, object types and patch keys
+appropriate to the selected account. [Standard JMAP Core Set](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.3)
