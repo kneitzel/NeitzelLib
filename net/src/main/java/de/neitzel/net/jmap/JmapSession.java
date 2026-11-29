@@ -36,7 +36,22 @@ public record JmapSession(String username, String state, URI apiUrl, String down
     /** Standard JMAP Core capability URI used in {@code using} (RFC 8620 §3.3). */
     public static final String CORE = "urn:ietf:params:jmap:core";
 
-    /** Creates a snapshot that copies all supplied capability and account maps. */
+    /**
+     * Creates a snapshot that copies all supplied capability and account maps.
+     *
+     * @param username the authenticated user’s login name
+     * @param state the opaque revision of this Session resource
+     * @param apiUrl the absolute endpoint accepting JMAP method requests
+     * @param downloadUrl the unexpanded URI template for blob downloads
+     * @param uploadUrl the unexpanded URI template for uploading binary data
+     * @param eventSourceUrl the unexpanded URI template for the event stream
+     * @param capabilities the immutable server capability parameters indexed by capability URI
+     * @param accounts the immutable accessible accounts indexed by their wire IDs
+     * @param primaryAccounts the immutable mapping of capability URIs to primary account IDs
+     * @throws NullPointerException if a required component or capability map is null
+     * @throws IllegalArgumentException for an invalid API endpoint, missing Core capability
+     *         or unsupported capability parameter value
+     */
     public JmapSession {
         java.util.Objects.requireNonNull(username);
         java.util.Objects.requireNonNull(state);
@@ -53,6 +68,96 @@ public record JmapSession(String username, String state, URI apiUrl, String down
     }
 
     /**
+     * Reads Standard JMAP wire property {@code username} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the authenticated user’s login name
+     */
+    public String username() {
+        return username;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code state} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the opaque revision of this Session resource
+     */
+    public String state() {
+        return state;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code apiUrl} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the absolute endpoint accepting JMAP method requests
+     */
+    public URI apiUrl() {
+        return apiUrl;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code downloadUrl} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the unexpanded URI template for blob downloads
+     */
+    public String downloadUrl() {
+        return downloadUrl;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code uploadUrl} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the unexpanded URI template for uploading binary data
+     */
+    public String uploadUrl() {
+        return uploadUrl;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code eventSourceUrl} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the unexpanded URI template for the event stream
+     */
+    public String eventSourceUrl() {
+        return eventSourceUrl;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code capabilities} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the immutable server capability parameters indexed by capability URI
+     */
+    public Map<String, Map<String, Object>> capabilities() {
+        return capabilities;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code accounts} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the immutable accessible accounts indexed by their wire IDs
+     */
+    public Map<String, Account> accounts() {
+        return accounts;
+    }
+
+    /**
+     * Reads Standard JMAP wire property {@code primaryAccounts} under the Core capability
+     * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+     *
+     * @return the immutable mapping of capability URIs to primary account IDs
+     */
+    public Map<String, String> primaryAccounts() {
+        return primaryAccounts;
+    }
+
+    /**
      * Standard JMAP account advertised under {@code accounts} in a Core Session
      * (RFC 8620 §2). The account ID is the key in {@link JmapSession#accounts()}.
      *
@@ -63,10 +168,59 @@ public record JmapSession(String username, String state, URI apiUrl, String down
      */
     public record Account(String name, boolean personal, boolean readOnly,
                           Map<String, Map<String, Object>> capabilities) {
-        /** Creates an immutable copy of the account description. */
+        /**
+         * Creates an immutable copy of the account description.
+         *
+         * @param name the user-visible account label
+         * @param personal whether the account belongs to the authenticated user
+         * @param readOnly whether all data in this account is read-only
+         * @param capabilities the immutable capability parameters available on this account, indexed by URI
+         * @throws NullPointerException if the name or a required capability map is null
+         * @throws IllegalArgumentException for an unsupported capability parameter value
+         */
         public Account {
             java.util.Objects.requireNonNull(name);
             capabilities = freezeCapabilities(capabilities);
+        }
+
+        /**
+         * Reads Standard JMAP wire property {@code name} under the Core capability
+         * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+         *
+         * @return the user-visible account label
+         */
+        public String name() {
+            return name;
+        }
+
+        /**
+         * Reads Standard JMAP wire property {@code isPersonal} under the Core capability
+         * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+         *
+         * @return whether the account belongs to the authenticated user
+         */
+        public boolean personal() {
+            return personal;
+        }
+
+        /**
+         * Reads Standard JMAP wire property {@code isReadOnly} under the Core capability
+         * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+         *
+         * @return whether all data in this account is read-only
+         */
+        public boolean readOnly() {
+            return readOnly;
+        }
+
+        /**
+         * Reads Standard JMAP wire property {@code accountCapabilities} under the Core capability
+         * ({@code urn:ietf:params:jmap:core}, RFC 8620 §2).
+         *
+         * @return the immutable capability parameters available on this account, indexed by URI
+         */
+        public Map<String, Map<String, Object>> capabilities() {
+            return capabilities;
         }
     }
 

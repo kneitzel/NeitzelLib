@@ -83,6 +83,8 @@ public final class JmapClient implements AutoCloseable {
      * @param url absolute Session URL, which can differ from the profile origin
      * @return cancellable future for the parsed resource, with malformed documents
      *         reported as an {@link IOException}
+     * @throws IllegalArgumentException immediately if the URL is not a supported endpoint
+     * @throws NullPointerException immediately if the URL is null
      */
     public CompletableFuture<JmapSession> openSession(URI url) {
         originOf(url);
