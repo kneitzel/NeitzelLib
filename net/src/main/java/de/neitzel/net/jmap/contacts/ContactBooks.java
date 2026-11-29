@@ -50,7 +50,9 @@ public final class ContactBooks {
     /** Searches the selected address book with ContactCard/query (RFC 9610 §3.3).
      * @param book address book returned by this account
      * @return cancellable scan of matching card IDs
-     * @throws IllegalStateException when myRights.mayRead is absent */
+     * @throws IllegalStateException when myRights.mayRead is absent
+     * @throws IllegalArgumentException for a book from another binding
+     */
     public JmapRead cardsIn(AddressBook book) {
         require(book, "mayRead");
         return cards.query(new JmapQuery(128).filter(Map.of("inAddressBook", book.id())));
@@ -59,7 +61,9 @@ public final class ContactBooks {
     /** Creates a Standard AddressBook after checking account-level mayCreateAddressBook (RFC 9610 §§1.4.1, 2.3).
      * @param name wire display name
      * @return object-level set result for creation ID new
-     * @throws IllegalStateException if the account disallows creation */
+     * @throws IllegalStateException if the account disallows creation
+     * @throws IllegalArgumentException when the selected account is read-only
+     */
     public CompletableFuture<JmapSetResult> createBook(String name) {
         if (!Boolean.TRUE.equals(
                 session.accounts()
@@ -77,7 +81,9 @@ public final class ContactBooks {
      * @param book address book obtained from this account
      * @param name new display name
      * @param state optional ifInState concurrency guard
-     * @return object-level Set result */
+     * @return object-level Set result
+     * @throws IllegalArgumentException when the book belongs to another binding or the account is read-only
+     */
     public CompletableFuture<JmapSetResult> renameBook(
             AddressBook book, String name, String state) {
         sameAccount(book);
@@ -89,7 +95,10 @@ public final class ContactBooks {
     /** Destroys an empty address book using AddressBook/set (RFC 9610 §2.3).
      * @param book selected address book with myRights.mayDelete
      * @param state optional ifInState concurrency guard
-     * @return object-level Set result; addressBookHasContents is preserved */
+     * @return object-level Set result; addressBookHasContents is preserved
+     * @throws IllegalArgumentException when the book belongs to another binding or the account is read-only
+     * @throws IllegalStateException when the selected book lacks mayDelete
+     */
     public CompletableFuture<JmapSetResult> deleteEmptyBook(AddressBook book, String state) {
         require(book, "mayDelete");
         return set("AddressBook", new JmapSet(Map.of(), Map.of(), List.of(book.id()), state));
@@ -98,7 +107,10 @@ public final class ContactBooks {
     /** Creates a Standard ContactCard in one explicitly selected writable book (RFC 9610 §3.5).
      * @param book destination with myRights.mayWrite
      * @param fields JSContact fields including uid, without id or addressBookIds
-     * @return object-level Set result for creation ID new */
+     * @return object-level Set result for creation ID new
+     * @throws IllegalArgumentException for a foreign book, read-only account or a supplied id/addressBookIds field
+     * @throws IllegalStateException when the selected book lacks mayWrite
+     */
     public CompletableFuture<JmapSetResult> createCard(AddressBook book, Map<String, ?> fields) {
         require(book, "mayWrite");
         var create = new LinkedHashMap<String, Object>(fields);
@@ -131,7 +143,10 @@ public final class ContactBooks {
      * @param book writable selected address book containing the card
      * @param card card returned by this account
      * @param state optional ifInState guard
-     * @return object-level destroyed or notDestroyed result */
+     * @return object-level destroyed or notDestroyed result
+     * @throws IllegalArgumentException for a foreign book/card, missing membership or a read-only account
+     * @throws IllegalStateException when the selected book lacks mayWrite
+     */
     public CompletableFuture<JmapSetResult> deleteCard(
             AddressBook book, ContactCard card, String state) {
         writable(book, card);
