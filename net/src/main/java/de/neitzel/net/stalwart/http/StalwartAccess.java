@@ -224,9 +224,78 @@ public final class StalwartAccess implements AutoCloseable {
         });
     }
 
-    private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {
-        var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout)
-                .header("Accept", "application/json");
+    /**
+     * Checks the HTTP listener at Stalwart 1.2.1 GET /healthz/live without credentials.
+     * @return HTTP status of the selected server or load balancer, exceptionally completed on transport failure
+     */
+    public CompletableFuture<Integer> liveness() {
+        return health("/healthz/live");
+    }
+
+    /**
+     * Checks backing-store readiness at Stalwart 1.2.1 GET /healthz/ready without credentials.
+     * @return observed HTTP status, including 503 when the data store is unavailable
+     */
+    public CompletableFuture<Integer> readiness() {
+        return health("/healthz/ready");
+    }
+
+    private CompletableFuture<Integer> health(String path) {
+        var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout).GET().build();
+        return http.sendAsync(request, HttpResponse.BodyHandlers.discarding()).thenApply(HttpResponse::statusCode);
+    }
+
+    /**
+     * Observes the direct MX route from the configured Stalwart 1.2.1 server
+     * with GET /api/live/delivery/{target} and permission {@code liveDeliveryTest}.
+     * The server bypasses configured relays, tries SMTP port 25, and optionally
+     * checks RCPT TO for a recipient address. It sends no message. A clean end
+     * describes completion of the diagnostic even if an individual stage was rejected.
+     * @param target configured domain or recipient address for this check
+     * @param stages receives stages in order on a background thread, including the terminal {@code completed} event
+     * @return future completing at the terminal stage, exceptionally on permission denial, premature EOF or deadline;
+     *         cancellation closes the local event stream
+     * @throws IllegalArgumentException for a blank target or one containing a control character, space or angle bracket
+     */
+    public CompletableFuture<Void> diagnoseDelivery(String target, java.util.function.Consumer<StalwartDeliveryStage> stages) {
+        Objects.requireNonNull(stages);
+        if (target.isBlank() || target.chars().anyMatch(c -> Character.isWhitespace(c)
+                || Character.isISOControl(c) || c == '<' || c == '>')) throw new IllegalArgumentException("Invalid target");
+        String path = "/api/live/delivery/" + URLEncoder.encode(target, StandardCharsets.UTF_8).replace("+","%20");
+        return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), timeout,
+                (name,data) -> {
+                    if (!name.equals("event")) return false;
+                    com.google.gson.JsonArray batch;
+                    try {
+                        batch = JsonParser.parseString(data).getAsJsonArray();
+                    } catch (RuntimeException invalid) {
+                        throw new IOException("Invalid Stalwart delivery event");
+                    }
+                    for (var item : batch) {
+                        StalwartDeliveryStage stage;
+                        try {
+                            var object = item.getAsJsonObject();
+                            var type = object.getAsJsonPrimitive("type");
+                            if (!type.isString()) throw new IllegalArgumentException();
+                            stage = new StalwartDeliveryStage(target,type.getAsString(),java.time.Instant.now(),
+                                    object.has("elapsed") ? object.get("elapsed").getAsBigDecimal().longValueExact() : null,
+                                    optionalText(object,"reason"),optionalText(object,"hostname"),optionalText(object,"remoteIp"));
+                        } catch (RuntimeException invalid) {
+                            throw new IOException("Invalid Stalwart delivery stage");
+                        }
+                        stages.accept(stage);
+                        if (stage.type().equals("completed")) return true;
+                    }
+                    return false;
+                });
+    }
+
+    private static String optionalText(JsonObject object, String field) {
+        return object.has(field) ? object.get(field).getAsString() : null;
+    }
+
+    private HttpRequest.Builder authorized(String path, String accept) {
+        var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout).header("Accept", accept);
         String header = authorization.get();
         if (header != null) {
             try {
@@ -235,7 +304,12 @@ public final class StalwartAccess implements AutoCloseable {
                 throw new IllegalArgumentException("Invalid Stalwart authorization header");
             }
         }
-        return http.sendAsync(request.GET().build(), HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), limit));
+        return request;
+    }
+
+    private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {
+        return http.sendAsync(authorized(path, "application/json").GET().build(),
+                HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), limit));
     }
 
     private static byte[] success(HttpResponse<byte[]> response) {
