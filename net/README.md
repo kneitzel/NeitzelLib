@@ -150,14 +150,15 @@ records, pass an explicit allowlist of properties.
 ### Applying changes
 
 Build one `de.neitzel.net.jmap.core.JmapSet` for related creates, updates and
-deletions within one account. For example, removing one key in a nested map
-requires a null patch value. Map.of does not accept null values:
+deletions within one account. Standard Mail represents Email keywords as keys
+in the `keywords` map. Removing the observed keyword `$flagged` requires a null
+patch value. Use a map implementation that accepts null values.
 
 ```java
-var patch = Collections.singletonMap(JmapSet.path("aliases", storedAliasKey), null);
-var edit = new JmapSet(Map.of(), Map.of(ownerId, patch), List.of(), originalState);
-var result = edit.apply(client, session, accountId, capability, objectType).join();
-var error = result.notUpdated().get(ownerId);
+var patch = Collections.singletonMap(JmapSet.path("keywords", "$flagged"), null);
+var edit = new JmapSet(Map.of(), Map.of(emailId, patch), List.of(), originalState);
+var result = edit.apply(client, session, accountId, "urn:ietf:params:jmap:mail", "Email").join();
+var error = result.notUpdated().get(emailId);
 ```
 
 Inspect each object's success or error including its returned extension
