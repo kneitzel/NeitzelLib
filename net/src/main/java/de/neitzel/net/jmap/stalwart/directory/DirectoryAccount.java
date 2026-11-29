@@ -7,7 +7,8 @@ import java.util.Objects;
 
 /**
  * Stalwart JMAP 1.2.1 {@code x:Account} under {@code urn:stalwart:jmap}, requiring {@code sysAccountGet}. Models a User, Group, Resource or future account variant.
- * Absent scalar fields remain null. Collection fields are immutable.
+ * An omitted or null field remains null. An empty collection represents a confirmed empty
+ * server field. Present collections are immutable.
  * @param id wire {@code id}, account object ID
  * @param variant wire {@code @type}, wire discriminator, including unknown variants
  * @param name wire {@code name}, local account name
@@ -46,13 +47,13 @@ public record DirectoryAccount(
      * @param aliases embedded aliases by their original storage key
      * @param kind Resource kind, such as room or equipment
      * @param delegates delegate user account references on a Resource
-     * @throws NullPointerException if an identity, collection, collection key or collection value is null
+     * @throws NullPointerException if an identity, collection key or collection value is null
      */
     public DirectoryAccount {
         Objects.requireNonNull(id);
-        groups = Set.copyOf(groups);
-        aliases = Map.copyOf(aliases);
-        delegates = Set.copyOf(delegates);
+        groups = groups == null ? null : Set.copyOf(groups);
+        aliases = aliases == null ? null : Map.copyOf(aliases);
+        delegates = delegates == null ? null : Set.copyOf(delegates);
     }
 
     /**
@@ -99,13 +100,13 @@ public record DirectoryAccount(
 
     /**
      * Reads wire {@code memberGroupIds} of Stalwart JMAP 1.2.1 {@code x:Account} under {@code urn:stalwart:jmap}, requiring {@code sysAccountGet}.
-     * @return group account references on a User
+     * @return group account references on a User, null if this field was unavailable or omitted
      */
     public Set<DirectoryReference> groups() { return groups; }
 
     /**
      * Reads wire {@code aliases} of Stalwart JMAP 1.2.1 {@code x:Account} under {@code urn:stalwart:jmap}, requiring {@code sysAccountGet}.
-     * @return embedded aliases by their original storage key
+     * @return embedded aliases by their original storage key, null if this field was unavailable or omitted
      */
     public Map<String, EmailAlias> aliases() { return aliases; }
 
@@ -117,7 +118,7 @@ public record DirectoryAccount(
 
     /**
      * Reads wire {@code delegateIds} of Stalwart JMAP 1.2.1 {@code x:Account} under {@code urn:stalwart:jmap}, requiring {@code sysAccountGet}.
-     * @return delegate user account references on a Resource
+     * @return delegate user account references on a Resource, null if this field was unavailable or omitted
      */
     public Set<DirectoryReference> delegates() { return delegates; }
 

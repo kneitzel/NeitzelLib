@@ -6,7 +6,8 @@ import java.util.Objects;
 
 /**
  * Stalwart JMAP 1.2.1 {@code x:Domain} under {@code urn:stalwart:jmap}, requiring {@code sysDomainGet}. Models an administrative domain and its alternate DNS names.
- * Absent scalar fields remain null. Collection fields are immutable.
+ * An omitted or null field remains null. An empty collection represents a confirmed empty
+ * server field. Present collections are immutable.
  * @param id wire {@code id}, domain object ID
  * @param name wire {@code name}, primary domain name
  * @param enabled wire {@code enable}, activation flag (legacy 0.16.27 uses isEnabled)
@@ -30,11 +31,11 @@ public record DirectoryDomain(
      * @param aliases alternate DNS names on this domain
      * @param description optional description
      * @param createdAt creation time
-     * @throws NullPointerException if an identity, collection, collection key or collection value is null
+     * @throws NullPointerException if an identity, collection key or collection value is null
      */
     public DirectoryDomain {
         Objects.requireNonNull(id);
-        aliases = Set.copyOf(aliases);
+        aliases = aliases == null ? null : Set.copyOf(aliases);
     }
 
     /**
@@ -57,7 +58,7 @@ public record DirectoryDomain(
 
     /**
      * Reads wire {@code aliases} of Stalwart JMAP 1.2.1 {@code x:Domain} under {@code urn:stalwart:jmap}, requiring {@code sysDomainGet}.
-     * @return alternate DNS names on this domain
+     * @return alternate DNS names on this domain, null if this field was unavailable or omitted
      */
     public Set<String> aliases() { return aliases; }
 

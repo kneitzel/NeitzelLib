@@ -1,7 +1,6 @@
 package de.neitzel.net.jmap.stalwart.directory;
 
 import de.neitzel.net.jmap.core.JmapQuery;
-import de.neitzel.net.jmap.core.JmapRead;
 import de.neitzel.net.jmap.core.JmapReader;
 import java.util.List;
 import java.util.Map;
@@ -28,10 +27,12 @@ public final class DirectoryCollection<T> {
      * Runs the selected Stalwart 1.2.1 {@code x:Type/query} with {@code urn:stalwart:jmap}
      * using Standard JMAP Core pagination (RFC 8620 §5.5).
      * @param query starting position or anchor, filter, ordering and page size
-     * @return cancellable ID scan retaining partial results and method errors
+     * @return cancellable ID scan retaining confirmed IDs, state, completion status and the method error identifier
      * @throws NullPointerException for a null query
      */
-    public JmapRead query(JmapQuery query) { return reader.query(query); }
+    public DirectoryRead<String> query(JmapQuery query) {
+        return new DirectoryRead<>(reader.query(query), page -> new DirectoryResult<>(page, Map.of()));
+    }
 
     /**
      * Runs the selected Stalwart 1.2.1 {@code x:Type/get} with {@code urn:stalwart:jmap}
@@ -41,5 +42,7 @@ public final class DirectoryCollection<T> {
      * @throws NullPointerException for a null list or ID
      * @throws IllegalArgumentException for an invalid Session limit
      */
-    public DirectoryRead<T> get(List<String> ids) { return new DirectoryRead<>(reader.get(ids, projection), decoder); }
+    public DirectoryRead<T> get(List<String> ids) {
+        return new DirectoryRead<>(reader.get(ids, projection), page -> DirectoryResult.projectObjects(page, decoder));
+    }
 }

@@ -6,7 +6,8 @@ import java.util.Objects;
 
 /**
  * Stalwart JMAP 1.2.1 {@code x:MailingList} under {@code urn:stalwart:jmap}, requiring {@code sysMailingListGet}. Models a mailing list and its literal recipient addresses.
- * Absent scalar fields remain null. Collection fields are immutable.
+ * An omitted or null field remains null. An empty collection represents a confirmed empty
+ * server field. Present collections are immutable.
  * @param id wire {@code id}, list object ID
  * @param name wire {@code name}, list name
  * @param emailAddress wire {@code emailAddress}, primary list address
@@ -33,12 +34,12 @@ public record MailingList(
      * @param description optional description
      * @param recipients literal recipient addresses
      * @param aliases embedded aliases by their original storage key
-     * @throws NullPointerException if an identity, collection, collection key or collection value is null
+     * @throws NullPointerException if an identity, collection key or collection value is null
      */
     public MailingList {
         Objects.requireNonNull(id);
-        recipients = Set.copyOf(recipients);
-        aliases = Map.copyOf(aliases);
+        recipients = recipients == null ? null : Set.copyOf(recipients);
+        aliases = aliases == null ? null : Map.copyOf(aliases);
     }
 
     /**
@@ -73,13 +74,13 @@ public record MailingList(
 
     /**
      * Reads wire {@code recipients} of Stalwart JMAP 1.2.1 {@code x:MailingList} under {@code urn:stalwart:jmap}, requiring {@code sysMailingListGet}.
-     * @return literal recipient addresses
+     * @return literal recipient addresses, null if this field was unavailable or omitted
      */
     public Set<String> recipients() { return recipients; }
 
     /**
      * Reads wire {@code aliases} of Stalwart JMAP 1.2.1 {@code x:MailingList} under {@code urn:stalwart:jmap}, requiring {@code sysMailingListGet}.
-     * @return embedded aliases by their original storage key
+     * @return embedded aliases by their original storage key, null if this field was unavailable or omitted
      */
     public Map<String, EmailAlias> aliases() { return aliases; }
 

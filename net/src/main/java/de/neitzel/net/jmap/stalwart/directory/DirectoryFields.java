@@ -37,6 +37,7 @@ final class DirectoryFields {
     }
 
     private static Map<String, EmailAlias> aliases(DirectoryReference owner, Map<String, Object> row, String activation) {
+        if (row.get("aliases") == null) return null;
         var result = new LinkedHashMap<String, EmailAlias>();
         var aliases = object(row.get("aliases"), "aliases");
         for (var entry : aliases.entrySet()) {
@@ -49,8 +50,10 @@ final class DirectoryFields {
     }
 
     private static Set<DirectoryReference> accounts(Map<?, ?> row, String name) {
+        var members = members(row, name);
+        if (members == null) return null;
         var refs = new LinkedHashSet<DirectoryReference>();
-        for (String member : members(row, name)) refs.add(new DirectoryReference("x:Account", member));
+        for (String member : members) refs.add(new DirectoryReference("x:Account", member));
         return refs;
     }
 
@@ -60,6 +63,7 @@ final class DirectoryFields {
     }
 
     private static Set<String> members(Map<?, ?> row, String key) {
+        if (row.get(key) == null) return null;
         var members = new LinkedHashSet<String>();
         object(row.get(key), key).forEach((name, value) -> {
             if (!Boolean.TRUE.equals(value)) throw invalid(key);
@@ -69,7 +73,6 @@ final class DirectoryFields {
     }
 
     private static Map<?, ?> object(Object value, String key) {
-        if (value == null) return Map.of();
         if (value instanceof Map<?, ?> object) return object;
         throw invalid(key);
     }

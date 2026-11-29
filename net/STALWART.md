@@ -151,3 +151,11 @@ directory profile read the configured default domain and one task, and the
 queue-only profile received independent `forbidden` results for settings and
 tasks. The four domain task kinds and two distinct recipient outcomes are
 covered by the wire fixtures in `ManagementTest`.
+
+Directory reads expose the server's method error identifier. Server descriptions
+and extension diagnostics are discarded before publishing Query and Get results.
+For both operations, `ids()` contains the confirmed IDs in order. For Get it
+also includes confirmed missing IDs listed in `notFound()`. Projected collection
+properties such as aliases, recipients and group memberships return null when the
+schema or the response omits the field. An explicitly returned empty set or map
+means the server reported no entries.

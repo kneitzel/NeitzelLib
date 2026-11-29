@@ -30,6 +30,7 @@ class StalwartDirectoryTest {
     private StalwartDirectory directory;
     private HttpServer server;
     private JsonObject fixture;
+    private boolean rejectQuery;
     private JmapSession session;
 
     @BeforeEach void start() throws Exception {
@@ -61,6 +62,13 @@ class StalwartDirectoryTest {
                     }
                     data.add("list",list);
                     data.add("notFound",missing);
+                }
+                if (rejectQuery && method.endsWith("/query")) {
+                    call.set(0, new com.google.gson.JsonPrimitive("error"));
+                    data = new JsonObject();
+                    data.addProperty("type","forbidden");
+                    data.addProperty("description","LEAK-SENTINEL");
+                    data.addProperty("x:diagnostics","LEAK-SENTINEL");
                 }
                 byte[] body = ("{\"sessionState\":\"s\",\"methodResponses\":[[" + call.get(0) + "," + data + "," + call.get(2) + "]]}")
                         .getBytes(StandardCharsets.UTF_8);
@@ -100,6 +108,34 @@ class StalwartDirectoryTest {
         assertFalse(old.accounts().get(List.of("user")).result().toCompletableFuture().join().objects().get("user")
                 .aliases().get("7").enabled());
         assertNull(directory.domains().get(List.of("home")).result().toCompletableFuture().join().objects().get("home").enabled());
+    }
+
+    @Test void queryExposesOnlySafeMethodErrorEvidence() {
+        rejectQuery = true;
+        DirectoryRead<String> query = directory.accounts().query(new JmapQuery(12));
+        DirectoryResult<String> result = query.result().toCompletableFuture().join();
+        assertEquals(JmapReadResult.Status.METHOD_ERROR,result.status());
+        assertEquals("forbidden",result.errorType());
+        assertTrue(result.objects().isEmpty());
+        assertTrue(result.ids().isEmpty());
+        assertFalse(result.toString().contains("LEAK-SENTINEL"));
+    }
+
+    @Test void omittedCollectionFieldsRemainUnknownAndExplicitEmptiesRemainEmpty() {
+        String unknown = """
+                {"fields":{},"schemas":{}}
+                """;
+        var unknownFields = new StalwartDirectory(client,session,"a",new RegistryProjection(unknown));
+        assertNull(unknownFields.domains().get(List.of("remote")).result().toCompletableFuture().join().objects().get("remote").aliases());
+        assertNull(unknownFields.mailingLists().get(List.of("news")).result().toCompletableFuture().join().objects().get("news").recipients());
+        var room = unknownFields.accounts().get(List.of("room")).result().toCompletableFuture().join().objects().get("room");
+        assertNull(room.aliases());
+        assertNull(room.delegates());
+        assertNull(room.groups());
+        assertEquals(Set.of(),directory.domains().get(List.of("remote")).result().toCompletableFuture().join().objects().get("remote").aliases());
+        var receivedRoom = directory.accounts().get(List.of("room")).result().toCompletableFuture().join().objects().get("room");
+        assertEquals(Map.of(),receivedRoom.aliases());
+        assertNull(receivedRoom.groups());
     }
 
     @Test void invalidServerTimestampsProduceValueFreeDiagnostics() {
