@@ -116,9 +116,53 @@ class JmapBatchTest {
         }
     }
 
+    @Test
+    void seededCreationReferenceStaysWithAllPossibleInRequestProducers() {
+        var first = new JmapInvocation("Thing/set", Map.of("create", Map.of("tmp", Map.of())), "1");
+        var second = new JmapInvocation("Thing/set", Map.of("create", Map.of("tmp", Map.of())), "2");
+        var use = new JmapInvocation("Another/get", Map.of("ids", List.of("#tmp")), "3");
+        var preceding = new JmapInvocation("Core/echo", Map.of(), "0");
+        var request = new JmapRequest(List.of(), List.of(preceding, first, second, use), Map.of("tmp", "old"));
+        assertEquals(List.of(List.of(preceding), List.of(first, second, use)), request.partition(
+                session(URI.create("https://example.org"), 3)).stream().map(JmapRequest::methodCalls).toList());
+        assertThrows(IllegalArgumentException.class, () -> request.partition(session(URI.create("https://example.org"), 2)));
+    }
+
+    @Test
+    void echoTreatsNestedHashStringsAndCreateMembersAsPayload() {
+        var first = new JmapInvocation("Core/echo", Map.of("create", Map.of("tmp", 42)), "1");
+        var second = new JmapInvocation("Core/echo", Map.of("color", "#ff00ff"), "2");
+        var last = new JmapInvocation("Core/echo", Map.of("any", Map.of("#tmp", "#ff00ff")), "3");
+        var request = new JmapRequest(List.of(), List.of(first, second, last), null);
+        var session = session(URI.create("https://example.org"), 2);
+        assertEquals(List.of(List.of(first, second), List.of(last)),
+                request.partition(session).stream().map(JmapRequest::methodCalls).toList());
+
+        var consumer = new JmapInvocation("Thing/get", Map.of("ids", List.of("#tmp")), "4");
+        var seeded = new JmapRequest(List.of(), List.of(first, second, consumer), Map.of("tmp", "old"));
+        assertEquals(List.of(List.of(first, second), List.of(consumer)),
+                seeded.partition(session).stream().map(JmapRequest::methodCalls).toList());
+    }
+
+    @Test
+    void exactUtf8SizeIsAcceptedAndOneByteLessIsRejected() {
+        String wire = "{\"using\":[\"urn:ietf:params:jmap:core\"],\"methodCalls\":[[\"Core/echo\",{\"text\":\"雪\"},\"x\"]]}";
+        int size = wire.getBytes(StandardCharsets.UTF_8).length;
+        var request = new JmapRequest(List.of(), List.of(new JmapInvocation("Core/echo", Map.of("text", "雪"), "x")), null);
+        URI origin = URI.create("https://example.org");
+        assertEquals(List.of(request), request.partition(session(origin, Map.of("maxSizeRequest", size))));
+        var failure = assertThrows(IllegalArgumentException.class,
+                () -> request.partition(session(origin, Map.of("maxSizeRequest", size - 1))));
+        assertTrue(failure.getMessage().contains("maxSizeRequest"));
+    }
+
     private static JmapSession session(URI origin, int limit) {
+        return session(origin, Map.of("maxCallsInRequest", limit));
+    }
+
+    private static JmapSession session(URI origin, Map<String, Object> limits) {
         String endpoint = origin.toString();
         return new JmapSession("test", "S", origin.resolve("/api"), endpoint, endpoint, endpoint,
-                Map.of(JmapSession.CORE, Map.of("maxCallsInRequest", limit)), Map.of(), Map.of());
+                Map.of(JmapSession.CORE, limits), Map.of(), Map.of());
     }
 }

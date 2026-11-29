@@ -50,7 +50,8 @@ public final class JmapInvocation {
      * Constructs the Standard JMAP Core {@code ResultReference} (RFC 8620 §3.7)
      * for a top-level argument named with a leading {@code #}.
      * @param resultOf call ID of an earlier invocation
-     * @param name response name to select, possibly an implicit response
+     * @param name required name of the first preceding response with the given call ID;
+     *             a mismatch fails the reference even if a later implicit response has this name
      * @param path extended JSON Pointer into that response's arguments
      * @throws NullPointerException for a null reference component
      * @return immutable wire object containing {@code resultOf}, {@code name} and {@code path}

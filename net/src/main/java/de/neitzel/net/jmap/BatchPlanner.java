@@ -19,10 +19,15 @@ final class BatchPlanner {
         for (int index = 0; index < calls.size(); index++) {
             var call = calls.get(index);
             int first = index;
-            // Set/create and Email/import use ID-keyed creation maps.
-            for (var member : List.of("create", "emails")) {
-                if (call.arguments().get(member) instanceof Map<?, ?> entries) {
-                    for (var id : entries.keySet()) creations.putIfAbsent((String) id, index);
+            boolean echo = "Core/echo".equals(call.name());
+            if (!echo) {
+                for (var member : List.of("create", "emails")) {
+                    if (call.arguments().get(member) instanceof Map<?, ?> entries) {
+                        for (var id : entries.keySet()) {
+                            Integer earlier = creations.putIfAbsent((String) id, index);
+                            if (earlier != null) first = Math.min(first, earlier);
+                        }
+                    }
                 }
             }
             for (var argument : call.arguments().entrySet()) {
@@ -32,7 +37,7 @@ final class BatchPlanner {
                         throw new IllegalArgumentException("Result reference has no preceding producer");
                     }
                     first = Math.min(first, producers.get(id));
-                } else {
+                } else if (!echo) {
                     first = Math.min(first, earliestCreation(argument.getValue(), index, creations, request.createdIds()));
                 }
             }
@@ -72,11 +77,10 @@ final class BatchPlanner {
         int first = own;
         if (value instanceof String text && text.startsWith("#")) {
             String id = text.substring(1);
-            if (seeded == null || !seeded.containsKey(id)) {
-                // In an extension, the producer can use its own argument layout.
-                // Keep an unrecognised reference with all preceding invocations.
-                first = creators.getOrDefault(id, 0);
-            }
+            // An earlier method may succeed or fail. Preserve the server's accumulated
+            // creation map even when the caller supplied an initial mapping for this ID.
+            int fallback = seeded != null && seeded.containsKey(id) ? own : 0;
+            first = creators.getOrDefault(id, fallback);
         } else if (value instanceof Map<?, ?> map) {
             for (var entry : map.entrySet()) {
                 first = Math.min(first, earliestCreation(entry.getKey(), own, creators, seeded));
