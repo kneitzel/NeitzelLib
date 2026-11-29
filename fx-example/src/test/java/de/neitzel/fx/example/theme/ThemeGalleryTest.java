@@ -140,7 +140,7 @@ class ThemeGalleryTest {
      * Measures the theme gallery's rendered colors for contrast assertions.
      *
      * @param theme stylesheet descriptor to apply to the view
-     * @param name name used to resolve the requested entry
+     * @param name UI element identified in the contrast report
      * @param foreground paint used for the foreground contrast measurement
      * @param node scene-graph node participating in the operation
      * @param target requested destination for the operation
@@ -480,7 +480,7 @@ class ThemeGalleryTest {
      * Captures the current state for use independently of later changes.
      *
      * @param root top-level object from which traversal begins
-     * @param name name used to resolve the requested entry
+     * @param name output name for the captured screen image
      */
     static void snapshot(Parent root, String name) {
         try {

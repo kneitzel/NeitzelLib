@@ -32,7 +32,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      *
      * @param <K> type of the stable lookup key
      * @param <T> element type handled by this operation
-     * @param key stable key identifying the entry
+     * @param key stable key captured together with the row data
      * @param model application object represented by the view or result row
      * @param values values retained for the current comparison or presentation
      */
@@ -42,7 +42,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      * Creates the memory grid source with source content used to construct the result, stable key identifying the entry.
      *
      * @param data source content used to construct the result
-     * @param key stable key identifying the entry
+     * @param key function that extracts a stable key from each row
      * @param keyOrder comparator supplying a deterministic tie-breaker for equal sort values
      * @param columns column definitions in their declared order
      * @param executor executor on which work is scheduled
@@ -312,7 +312,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
     /**
      * Converts a numeric model value to its comparison representation.
      *
-     * @param value value to read or apply
+     * @param value typed numeric filter operand to convert for comparison
      * @return exact numeric representation used for comparisons
      */
     private static BigDecimal number(FilterValue value) {

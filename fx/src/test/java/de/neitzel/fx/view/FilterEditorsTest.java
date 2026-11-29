@@ -49,7 +49,7 @@ class FilterEditorsTest {
      *
      * @param e editor used for the fixture interaction
      * @param id identifier used to look up this entry
-     * @param value value to read or apply
+     * @param value choice label used in the test filter
      */
     @SuppressWarnings("unchecked")
     static void choice(FilterEditor e, String id, String value) {

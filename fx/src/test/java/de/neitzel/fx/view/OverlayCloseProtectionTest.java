@@ -148,7 +148,7 @@ class OverlayCloseProtectionTest {
      * Provides the group step used by {@code OverlayCloseProtectionTest}.
      *
      * @param manager manager that owns the target workspace
-     * @param name name used to resolve the requested entry
+     * @param name identifier of the docking element under test
      * @return the group step used by {@code OverlayCloseProtectionTest}
      */
     private static DockLayoutView.Group group(DockingManager manager, String name) {

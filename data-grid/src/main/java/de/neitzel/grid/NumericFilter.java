@@ -59,7 +59,7 @@ public record NumericFilter(
     /**
      * Tests a candidate value against this condition's matching rules.
      *
-     * @param value value to read or apply
+     * @param value candidate column value tested by this filter
      * @return a candidate value against this condition's matching rules
      */
     public boolean matches(BigDecimal value) {

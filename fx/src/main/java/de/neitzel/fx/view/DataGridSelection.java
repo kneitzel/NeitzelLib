@@ -23,7 +23,7 @@ public final class DataGridSelection<K, T> implements AutoCloseable {
      * Creates the data grid selection with grid whose query or presentation is being exercised, source of the values used by the operation.
      *
      * @param grid grid whose query or presentation is being exercised
-     * @param source source of the values used by the operation
+     * @param source observable selection state followed by the JavaFX adapter
      */
     DataGridSelection(DataGrid<K, T> grid, ReadOnlyObjectProperty<GridSelection<K, T>> source) {
         this.grid = grid;
@@ -45,7 +45,7 @@ public final class DataGridSelection<K, T> implements AutoCloseable {
     }
 
     /** Replaces the selection with one key, or clears it for a null key.
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected data row
      */
     public void select(K key) {
         requireOpen().select(key);

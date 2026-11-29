@@ -120,7 +120,7 @@ class BindCommandTest {
     /**
      * Provides the view step used by {@code BindCommandTest}.
      *
-     * @param name name used to resolve the requested entry
+     * @param name file name for the generated FXML view
      * @param bindings bindings associated with the active view
      * @return the view step used by {@code BindCommandTest}
      * @throws Exception if a fixture action fails or its result cannot be obtained

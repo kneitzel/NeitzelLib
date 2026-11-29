@@ -169,7 +169,7 @@ public final class DataGridColumn {
     /**
      * Formats a grouping value for display in a heading.
      *
-     * @param value value to read or apply
+     * @param value typed group value to format as a header
      * @return display caption for the typed group value
      */
     String groupLabel(FilterValue value) {
@@ -190,7 +190,7 @@ public final class DataGridColumn {
     /**
      * Converts the model attribute into the scalar type defined for the column.
      *
-     * @param value value to read or apply
+     * @param value application value to convert to a typed grid scalar
      * @return typed scalar corresponding to the supplied model value
      */
     private FilterValue scalar(Object value) {

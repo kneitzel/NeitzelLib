@@ -104,14 +104,14 @@ final class DockSnapshotValidation {
     /**
      * Checks that a geometry value is positive.
      *
-     * @param value value to read or apply
+     * @param value candidate dimension that must be finite and positive
      * @return {@code true} when {@code Double.isFinite(value) && value > 0} evaluates to true
      */
     private static boolean positive(double value) { return Double.isFinite(value) && value > 0; }
     /**
      * Checks a stored layout dimension before it is used on screen.
      *
-     * @param value value to read or apply
+     * @param value stored dimension, including the default-size sentinel
      * @return {@code true} when {@code value == -1 || positive(value)} evaluates to true
      */
     private static boolean extent(double value) { return value == -1 || positive(value); }

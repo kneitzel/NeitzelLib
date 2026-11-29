@@ -8,13 +8,13 @@ public sealed interface FilterValue {
     /**
      * Stores literal text without changing case or applying numeric conversion.
      *
-     * @param value value to read or apply
+     * @param value scalar payload of this filter operand
      */
     record Text(String value) implements FilterValue {
         /**
          * Initializes {@code Text} for {@code FilterValue}.
          *
-         * @param value value to read or apply
+         * @param value scalar payload of this filter operand
          */
         public Text {
             Objects.requireNonNull(value);
@@ -24,20 +24,20 @@ public sealed interface FilterValue {
     /**
      * Represents an integral value for typed filters and grouping.
      *
-     * @param value value to read or apply
+     * @param value scalar payload of this filter operand
      */
     record IntegerValue(long value) implements FilterValue {}
 
     /**
      * Preserves an exact decimal for typed comparison and persistence.
      *
-     * @param value value to read or apply
+     * @param value scalar payload of this filter operand
      */
     record Decimal(BigDecimal value) implements FilterValue {
         /**
          * Initializes {@code Decimal} for {@code FilterValue}.
          *
-         * @param value value to read or apply
+         * @param value scalar payload of this filter operand
          */
         public Decimal {
             Objects.requireNonNull(value);
@@ -48,7 +48,7 @@ public sealed interface FilterValue {
     /**
      * Represents an explicit true or false filter value.
      *
-     * @param value value to read or apply
+     * @param value scalar payload of this filter operand
      */
     record BooleanValue(boolean value) implements FilterValue {}
 }

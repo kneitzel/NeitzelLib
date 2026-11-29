@@ -17,7 +17,7 @@ public class Person {
     /**
      * The person's name.
      * @return name used to resolve the requested entry
-     * @param name name used to resolve the requested entry
+     * @param name display name assigned to the person
      */
     private String name = "";
 

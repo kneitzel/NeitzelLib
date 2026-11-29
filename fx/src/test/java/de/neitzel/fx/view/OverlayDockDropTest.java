@@ -244,7 +244,7 @@ class OverlayDockDropTest {
      * Provides the group step used by {@code OverlayDockDropTest}.
      *
      * @param manager manager that owns the target workspace
-     * @param name name used to resolve the requested entry
+     * @param name identifier of the docking element under test
      * @return the group step used by {@code OverlayDockDropTest}
      */
     private static DockLayoutView.Group group(DockingManager manager, String name) {
@@ -280,7 +280,7 @@ class OverlayDockDropTest {
     /**
      * Provides the mouse step used by {@code OverlayDockDropTest}.
      *
-     * @param source source of the values used by the operation
+     * @param source scene node used as the source of the test mouse event
      * @param type kind of value expected by the caller
      * @param screenX pointer coordinate in the screen coordinate system
      * @param screenY pointer coordinate in the screen coordinate system

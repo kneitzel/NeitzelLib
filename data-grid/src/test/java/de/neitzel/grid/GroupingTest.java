@@ -21,7 +21,7 @@ class GroupingTest {
     /**
      * Provides the path step used by {@code GroupingTest}.
      *
-     * @param value value to read or apply
+     * @param value group value used to build the test path
      * @return the path step used by {@code GroupingTest}
      */
     static GroupPath path(String value) {

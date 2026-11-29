@@ -158,7 +158,7 @@ class CollapsedDockDropTest {
     /**
      * Provides the mouse step used by {@code CollapsedDockDropTest}.
      *
-     * @param source source of the values used by the operation
+     * @param source scene node used as the source of the test mouse event
      * @param type kind of value expected by the caller
      * @param screenX pointer coordinate in the screen coordinate system
      * @param screenY pointer coordinate in the screen coordinate system

@@ -58,7 +58,7 @@ public final class TagChip extends HBox {
     /**
      * Updates characters read or displayed by the operation.
      *
-     * @param value value to read or apply
+     * @param value label displayed on the chip
      */
     public void setText(String value) { label.setText(value); }
     /**
@@ -76,7 +76,7 @@ public final class TagChip extends HBox {
     /**
      * Updates whether the chip displays its remove action.
      *
-     * @param value value to read or apply
+     * @param value whether the chip offers a removal action
      */
     public void setRemovable(boolean value) { removable.set(value); }
     /**

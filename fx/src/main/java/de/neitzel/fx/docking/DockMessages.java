@@ -39,7 +39,7 @@ final class DockMessages {
     /**
      * Looks up replacement text in the live catalog or local overrides.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @return overridden text, or null if the key has no override
      */
     private String override(String key) {
@@ -49,7 +49,7 @@ final class DockMessages {
     /**
      * Resolves docking feedback from its message key and formatting arguments.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @return docking feedback from its message key and formatting arguments
      */
     String text(String key) {
@@ -61,7 +61,7 @@ final class DockMessages {
     /**
      * Resolves docking feedback from its message key and formatting arguments.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @param values values retained for the current comparison or presentation
      * @return docking feedback from its message key and formatting arguments
      */

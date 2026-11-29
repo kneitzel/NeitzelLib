@@ -275,7 +275,7 @@ class NativeReferenceWorkspaceTest {
      *
      * @param robot input driver used to reproduce the interaction
      * @param notes editor receiving the scenario's text or focus
-     * @param key stable key identifying the entry
+     * @param key AWT key code dispatched by the native keyboard probe
      * @param expected outcome expected from the exercised behavior
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -289,7 +289,7 @@ class NativeReferenceWorkspaceTest {
      * Provides the press step used by {@code NativeReferenceWorkspaceTest}.
      *
      * @param robot input driver used to reproduce the interaction
-     * @param key stable key identifying the entry
+     * @param key AWT key code dispatched by the native keyboard probe
      */
     private static void press(Robot robot, int key) {
         try { robot.keyPress(key); } finally { robot.keyRelease(key); }

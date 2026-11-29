@@ -8,7 +8,7 @@ final class Checks {
     /**
      * Validates an identifier before it is persisted or used as a lookup key.
      *
-     * @param value value to read or apply
+     * @param value identifier to check for missing or blank text
      * @return validated identifier for subsequent lookup or query construction
      */
     static String id(String value) {

@@ -52,7 +52,7 @@ public record JdbcColumn(
      *
      * @param id identifier used to look up this entry
      * @param column column definition or identifier for the target value
-     * @param key stable key identifying the entry
+     * @param key SQL column holding the comparison key for the text value
      * @return a typed SQL mapping for the declared grid column
      */
     public static JdbcColumn text(String id, String column, String key) {
@@ -86,7 +86,7 @@ public record JdbcColumn(
     /**
      * Validates a simple SQL identifier before building a query from it.
      *
-     * @param name name used to resolve the requested entry
+     * @param name simple database identifier to validate before composing SQL
      * @return validated identifier for subsequent lookup or query construction
      */
     static String identifier(String name) {
@@ -98,7 +98,7 @@ public record JdbcColumn(
     /**
      * Reads a typed scalar for filter evaluation and SQL parameter binding.
      *
-     * @param value value to read or apply
+     * @param value number to check against this column's precision and scale
      */
     void number(BigDecimal value) {
         if (kind == Kind.INTEGER) value.longValueExact();
@@ -112,7 +112,7 @@ public record JdbcColumn(
     /**
      * Reads a typed scalar for filter evaluation and SQL parameter binding.
      *
-     * @param value value to read or apply
+     * @param value typed filter operand to convert to a JDBC parameter
      * @return a typed scalar for filter evaluation and SQL parameter binding
      */
     Object value(FilterValue value) {

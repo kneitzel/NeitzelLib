@@ -25,7 +25,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
         /**
          * Maps the current JDBC row into its application representation.
          *
-         * @param result outcome produced by the operation
+         * @param result result set positioned on the row to map
          * @return application row mapped from the current result-set position
          * @throws SQLException if the database rejects the query or JDBC resource access fails
          */
@@ -54,13 +54,13 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
     private final SourceCapabilities capabilities;
 
     /**
-     * Creates the jdbc grid source with supplies the connection used for a JDBC query, executor on which work is scheduled.
+     * Creates a source that runs parameterized queries on the supplied executor and maps the selected columns to grid rows.
      *
-     * @param dataSource supplies the connection used for a JDBC query
+     * @param dataSource connection provider used for each JDBC query
      * @param executor executor on which work is scheduled
      * @param dialect paging, isolation and execution rules for the configured database
      * @param table validated SQL table name underlying this data source
-     * @param key stable key identifying the entry
+     * @param key physical database column providing stable row identities
      * @param columns column definitions in their declared order
      * @param mapper mapping function for the source representation
      * @param maximumPageSize largest permitted bounded page size

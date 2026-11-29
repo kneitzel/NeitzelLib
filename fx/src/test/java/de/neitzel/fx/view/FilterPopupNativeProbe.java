@@ -109,7 +109,7 @@ public final class FilterPopupNativeProbe {
     /**
      * Provides the check step used by {@code FilterPopupNativeProbe}.
      *
-     * @param value value to read or apply
+     * @param value condition that must hold for the native check to pass
      * @param message diagnostic text to present to the caller
      */
     private static void check(boolean value, String message) {

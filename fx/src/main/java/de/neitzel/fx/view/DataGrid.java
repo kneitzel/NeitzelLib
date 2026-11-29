@@ -505,7 +505,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
      *
      * @param columns column definitions in their declared order
      * @param rowFactory factory constructing the presentation of a row
-     * @param source source of the values used by the operation
+     * @param source data source that executes grid queries
      */
     public DataGrid(
             List<ResultColumn> columns,
@@ -725,7 +725,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Selects a displayed result using its stable row identity.
      *
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected data row
      */
     public void select(K key) {
         check();
@@ -735,7 +735,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Removes confirmed deleted keys from retained selection.
      *
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected data row
      */
     public void confirmedDeleted(K key) {
         check();
@@ -910,7 +910,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Updates source of the values used by the operation.
      *
-     * @param source source of the values used by the operation
+     * @param source data source that executes grid queries
      */
     public void setSource(GridSource<K, T> source) {
         requireFx();
@@ -924,7 +924,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Switches the grid to the new data source and reconciles query state.
      *
-     * @param source source of the values used by the operation
+     * @param source data source that executes grid queries
      */
     void replaceSource(GridSource<K, T> source) {
         check();
@@ -1354,7 +1354,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Handles a change to the grid's requested or displayed state.
      *
-     * @param value value to read or apply
+     * @param value updated query and result state published by the coordinator
      */
     private void changed(GridCoordinator.State<K, T> value) {
         if (pendingAlert != null && value.generation() != alertGeneration) {

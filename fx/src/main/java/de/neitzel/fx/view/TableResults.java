@@ -134,7 +134,7 @@ public final class TableResults<K, T> implements AutoCloseable {
      * @param row source row being read or displayed
      * @param view presentation node or object associated with the model
      * @param click mouse handler installed on the displayed result row
-     * @param key stable key identifying the entry
+     * @param key keyboard event handler registered on the row
      */
     private record Entry<K, T>(GridRow<K, T> row, ResultRow view,
             EventHandler<MouseEvent> click, EventHandler<KeyEvent> key) {}
@@ -446,7 +446,7 @@ public final class TableResults<K, T> implements AutoCloseable {
     }
 
     /** Retains an off-page key while exposing no loaded selected element.
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected result row
      */
     public void select(K key) {
         checkOpen();
@@ -472,7 +472,7 @@ public final class TableResults<K, T> implements AutoCloseable {
     /**
      * Clears the selection for the indicated row key.
      *
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected result row
      */
     public void deselect(K key) {
         checkOpen();
@@ -495,7 +495,7 @@ public final class TableResults<K, T> implements AutoCloseable {
     /**
      * Applies a selection gesture to the result row.
      *
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected result row
      * @param shortcut whether the platform shortcut modifier extends selection
      * @param shift whether Shift modifies the selection gesture
      */
@@ -519,7 +519,7 @@ public final class TableResults<K, T> implements AutoCloseable {
     /**
      * Handles keyboard navigation or activation on the result surface.
      *
-     * @param key stable key identifying the entry
+     * @param key stable identity of the affected result row
      * @param event input or lifecycle event delivered to the handler
      */
     private void keyPressed(K key, KeyEvent event) {
@@ -1328,7 +1328,7 @@ public final class TableResults<K, T> implements AutoCloseable {
      * Updates the displayed preview while a column is resized.
      *
      * @param id identifier used to look up this entry
-     * @param value value to read or apply
+     * @param value proposed width to apply to the column preview
      */
     void previewWidth(String id, ColumnWidth value) {
         var next = new LinkedHashMap<>(widths);

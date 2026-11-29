@@ -96,7 +96,7 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
     /**
      * Creates the grid coordinator with source of the values used by the operation, routes source completions to the owning thread.
      *
-     * @param source source of the values used by the operation
+     * @param source data source that executes grid queries
      * @param dispatch routes source completions to the owning thread
      * @param observer receives query-state transitions
      * @param publisher receives a successfully committed page
@@ -176,7 +176,7 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
     /**
      * Sets the row count above which the source must request consent for an unbounded result.
      *
-     * @param value value to read or apply
+     * @param value row count above which requesting all results requires confirmation
      */
     public void setAllWarningThreshold(long value) {
         check();

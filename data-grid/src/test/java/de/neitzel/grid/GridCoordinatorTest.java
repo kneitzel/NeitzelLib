@@ -78,7 +78,7 @@ class GridCoordinatorTest {
      * Provides the page step used by {@code GridCoordinatorTest}.
      *
      * @param index zero-based position within the ordered items
-     * @param key stable key identifying the entry
+     * @param key row key returned by the test page
      * @return the page step used by {@code GridCoordinatorTest}
      */
     static PageResult<Integer, String> page(long index, int key) {

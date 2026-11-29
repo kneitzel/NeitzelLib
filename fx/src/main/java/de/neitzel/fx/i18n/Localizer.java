@@ -18,7 +18,7 @@ public final class Localizer {
      * Locates a message catalog relative to its anchor class and package root.
      *
      * @param anchor reference point used for lookup or placement
-     * @param name name used to resolve the requested entry
+     * @param name base name of the message catalog
      * @param packageRoot root package used to locate related message catalogs
      */
     public record Catalog(Class<?> anchor, String name, String packageRoot) {
@@ -26,7 +26,7 @@ public final class Localizer {
          * Initializes {@code Catalog} for {@code Localizer}.
          *
          * @param anchor reference point used for lookup or placement
-         * @param name name used to resolve the requested entry
+         * @param name base name of the message catalog
          * @param packageRoot root package used to locate related message catalogs
          */
         public Catalog {
@@ -39,7 +39,7 @@ public final class Localizer {
          * Initializes {@code Catalog} for {@code Localizer}.
          *
          * @param anchor reference point used for lookup or placement
-         * @param name name used to resolve the requested entry
+         * @param name base name of the message catalog
          */
         public Catalog(Class<?> anchor, String name) {
             this(anchor, name, anchor.getPackageName());
@@ -59,7 +59,7 @@ public final class Localizer {
      *
      * @param context context in which the operation resolves its inputs
      * @param locale language and region used for message lookup
-     * @param key stable key identifying the entry
+     * @param key message key absent from the active catalogs
      */
     private record Missing(List<Family> context, Locale locale, String key) {}
     /** Whether the condition matches absent column values. */
@@ -102,7 +102,7 @@ public final class Localizer {
     public ReadOnlyObjectProperty<Locale> localeProperty() { return locale.getReadOnlyProperty(); }
 
     /** Set on the JavaFX thread when controls observe this property.
-     * @param value value to read or apply
+     * @param value locale to use for subsequent message lookups
      */
     public void setLocale(Locale value) {
         if (!getLocale().equals(Objects.requireNonNull(value))) locale.set(value);
@@ -174,7 +174,7 @@ public final class Localizer {
      *
      * @param context context in which the operation resolves its inputs
      * @param language locale or language metadata used for resource lookup
-     * @param key stable key identifying the entry
+     * @param key message key absent from the active catalogs
      */
     void reportMissing(List<Family> context, Locale language, String key) {
         if (missing.add(new Missing(context, language, key))) {

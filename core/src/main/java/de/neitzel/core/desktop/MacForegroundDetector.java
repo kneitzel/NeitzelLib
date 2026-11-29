@@ -28,7 +28,7 @@ final class MacForegroundDetector implements ForegroundDetector {
          * Converts a native byte string to a Core Foundation string owned by the caller.
          *
          * @param allocator Core Foundation allocator for the created string
-         * @param value value to read or apply
+         * @param value text to encode in the new Core Foundation string
          * @param encoding character encoding used for the supplied bytes
          * @return native reference to the newly allocated string
          */
@@ -36,7 +36,7 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Copies a Core Foundation string into the supplied native buffer.
          *
-         * @param value value to read or apply
+         * @param value Core Foundation string to copy into the caller's buffer
          * @param buffer destination receiving the native character data
          * @param size number of entries or dimensions requested by the caller
          * @param encoding character encoding used for the supplied bytes
@@ -46,14 +46,14 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Reads the runtime type identifier of a Core Foundation object.
          *
-         * @param value value to read or apply
+         * @param value Core Foundation object whose runtime type is requested
          * @return the runtime type identifier of a Core Foundation object
          */
         long CFGetTypeID(Pointer value);
         /**
          * Reads the Core Foundation hash for a native object.
          *
-         * @param value value to read or apply
+         * @param value Core Foundation object whose native hash is requested
          * @return the Core Foundation hash for a native object
          */
         long CFHash(Pointer value);
@@ -66,14 +66,14 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Reads the number of entries in a Core Foundation array.
          *
-         * @param value value to read or apply
+         * @param value Core Foundation array being inspected
          * @return the number of entries in a Core Foundation array
          */
         long CFArrayGetCount(Pointer value);
         /**
          * Borrows an element from the native array by its zero-based position.
          *
-         * @param value value to read or apply
+         * @param value Core Foundation array being inspected
          * @param index zero-based position within the ordered items
          * @return borrowed reference at the requested array position
          */
@@ -81,7 +81,7 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Balances ownership of a Core Foundation object acquired by the caller.
          *
-         * @param value value to read or apply
+         * @param value owned Core Foundation reference to release
          */
         void CFRelease(Pointer value);
     }
@@ -103,7 +103,7 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Bounds how long an Accessibility request to the target may block.
          *
-         * @param value value to read or apply
+         * @param value accessibility element to query or configure
          * @param timeout maximum wait before abandoning the operation
          * @return Accessibility error code, zero on success
          */
@@ -111,7 +111,7 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Reads a native Accessibility attribute and transfers ownership of the returned object.
          *
-         * @param value value to read or apply
+         * @param value accessibility element to query or configure
          * @param attribute property key to read from the model or native element
          * @param result outcome produced by the operation
          * @return a native Accessibility attribute and transfers ownership of the returned object
@@ -122,14 +122,14 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Looks up an Objective-C class by its runtime name.
      *
-     * @param name name used to resolve the requested entry
+     * @param name registered Objective-C class name
      * @return Objective-C runtime handle of the named class
      */
     private Pointer cls(String name) { return objc.getFunction("objc_getClass").invokePointer(new Object[]{name}); }
     /**
      * Resolves an Objective-C message selector.
      *
-     * @param name name used to resolve the requested entry
+     * @param name Objective-C selector spelling, including any argument colons
      * @return an Objective-C message selector
      */
     private Pointer selector(String name) { return objc.getFunction("sel_registerName").invokePointer(new Object[]{name}); }
@@ -164,7 +164,7 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Converts the native string result for use in an observation.
      *
-     * @param value value to read or apply
+     * @param value native string object whose UTF-8 representation is requested
      * @return decoded Java text from the native value
      */
     private String string(Pointer value) {
@@ -200,7 +200,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * Reads a named Accessibility attribute from a native element.
      *
      * @param element native or view element whose attribute is read
-     * @param name name used to resolve the requested entry
+     * @param name accessibility attribute name, such as AXTitle
      * @return a named Accessibility attribute from a native element
      */
     private Pointer attribute(Pointer element, String name) {

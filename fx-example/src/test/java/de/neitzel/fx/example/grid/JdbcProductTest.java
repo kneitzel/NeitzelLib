@@ -51,7 +51,7 @@ class JdbcProductTest {
     /**
      * Obtains the asynchronous query result for assertions.
      *
-     * @param source source of the values used by the operation
+     * @param source grid source under test
      * @param q requested filtering, ordering and page
      * @return the asynchronous query result for assertions
      * @throws Exception if a fixture action fails or its result cannot be obtained

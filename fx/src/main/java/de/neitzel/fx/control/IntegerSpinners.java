@@ -28,7 +28,7 @@ public final class IntegerSpinners {
      * @param spinner control whose integer editor and commit behavior are configured
      * @param min inclusive bound of the accepted integer range
      * @param max inclusive bound of the accepted integer range
-     * @param value value to read or apply
+     * @param value requested numeric value of the spinner
      */
     static void configure(Spinner<Integer> spinner, int min, int max, int value) {
         if (min < 0 || max < min || value < min || value > max) {

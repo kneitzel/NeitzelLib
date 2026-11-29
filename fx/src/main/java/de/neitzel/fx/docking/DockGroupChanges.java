@@ -70,77 +70,77 @@ public class DockGroupChanges {
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value docking mode to apply to the group
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder mode(DockGroupMode value) { mode = Objects.requireNonNull(value); return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value edge on which the group displays its tabs
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder tabSide(Side value) { tabSide = Objects.requireNonNull(value); return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value preferred group extent on this axis, in logical pixels
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder preferredWidth(double value) { preferredWidth = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value preferred group extent on this axis, in logical pixels
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder preferredHeight(double value) { preferredHeight = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value minimum group extent on this axis, in logical pixels
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder minimumWidth(double value) { minimumWidth = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value minimum group extent on this axis, in logical pixels
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder minimumHeight(double value) { minimumHeight = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value whether the group persists across layout changes
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder persistent(boolean value) { persistent = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value whether to display the group when it contains no tabs
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder visibleWhenEmpty(boolean value) { visibleWhenEmpty = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value whether an empty group yields its layout space
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder releaseSpaceWhenEmpty(boolean value) { releaseSpaceWhenEmpty = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value whether the group may be collapsed
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder collapsible(boolean value) { collapsible = value; return this; }
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *
-         * @param value value to read or apply
+         * @param value directions in which the group may be split
          * @return this change builder for subsequent explicit settings
          */
         public DockGroupChangesBuilder splitDirections(SplitDirections value) { splitDirections = Objects.requireNonNull(value); return this; }

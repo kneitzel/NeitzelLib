@@ -500,7 +500,7 @@ class DataGridNativeInteractionTest {
     /**
      * Provides the path step used by {@code DataGridNativeInteractionTest}.
      *
-     * @param value value to read or apply
+     * @param value group value used to build the test path
      * @return the path step used by {@code DataGridNativeInteractionTest}
      */
     private static GroupPath path(String value) {
@@ -754,7 +754,7 @@ class DataGridNativeInteractionTest {
     /**
      * Captures the fixture's visible or persisted state for assertions.
      *
-     * @param name name used to resolve the requested entry
+     * @param name output name for the captured screen image
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private void capture(String name) throws Exception {

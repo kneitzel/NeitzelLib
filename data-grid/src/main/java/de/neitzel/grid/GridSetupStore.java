@@ -45,7 +45,7 @@ public interface GridSetupStore {
     /**
      * Reads the saved setup and its revision using the application context and grid key.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return the saved setup and its revision using the application context and grid key
      * @throws IOException if the input or output operation cannot be completed
      */
@@ -53,14 +53,14 @@ public interface GridSetupStore {
 
     /**
      * Revision alone must remain readable even when setup decoding fails, for explicit recovery.
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return revision used to detect conflicting writes
      * @throws IOException if the input or output operation cannot be completed
      */
     String revision(Key key) throws IOException;
 
     /** Atomically compare revision and replace the entire setup; never a blind overwrite.
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param expectedRevision last observed revision against which the write is compared
      * @param setup grid configuration to apply or persist
      * @return revision identifying the newly stored setup

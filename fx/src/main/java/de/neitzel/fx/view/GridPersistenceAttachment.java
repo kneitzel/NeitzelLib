@@ -63,7 +63,7 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
      *
      * @param grid grid whose query or presentation is being exercised
      * @param application application associated with the operation
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      */
     GridPersistenceAttachment(
             DataGrid<K, T> grid, GridApplicationConfiguration application, GridSetupStore.Key key) {

@@ -220,7 +220,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
     /**
      * Formats a typed candidate value for display in the checklist.
      *
-     * @param value value to read or apply
+     * @param value decimal operand to format for display
      * @return localized label for the typed candidate value
      */
     private String format(BigDecimal value) {

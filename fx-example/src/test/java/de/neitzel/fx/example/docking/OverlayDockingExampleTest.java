@@ -139,7 +139,7 @@ class OverlayDockingExampleTest {
      * Provides the area step used by {@code OverlayDockingExampleTest}.
      *
      * @param manager manager that owns the target workspace
-     * @param name name used to resolve the requested entry
+     * @param name identifier assigned to the test dock area
      * @return the area step used by {@code OverlayDockingExampleTest}
      */
     private static DockLayoutView.Area area(DockingManager manager, String name) {
@@ -151,7 +151,7 @@ class OverlayDockingExampleTest {
      * Provides the group step used by {@code OverlayDockingExampleTest}.
      *
      * @param manager manager that owns the target workspace
-     * @param name name used to resolve the requested entry
+     * @param name identifier assigned to the test dock group
      * @return the group step used by {@code OverlayDockingExampleTest}
      */
     private static DockLayoutView.Group group(DockingManager manager, String name) {

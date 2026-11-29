@@ -84,7 +84,7 @@ final class NativeMouseButtons {
     /**
      * Checks whether the native backend is available for sampling.
      *
-     * @param name name used to resolve the requested entry
+     * @param name environment variable name to inspect
      * @return whether the native backend is available for sampling
      */
     private static boolean present(String name) {

@@ -70,7 +70,7 @@ public final class ToolBarPane extends BorderPane {
     /**
      * Updates whether the dismissal action is available.
      *
-     * @param value value to read or apply
+     * @param value whether the toolbar exposes its dismiss action
      */
     public void setDismissible(boolean value) { dismissible.set(value); }
 
@@ -89,7 +89,7 @@ public final class ToolBarPane extends BorderPane {
     /**
      * Updates application callback receiving a dismissal request.
      *
-     * @param value value to read or apply
+     * @param value handler called when the user dismisses the toolbar
      */
     public void setOnDismiss(EventHandler<ActionEvent> value) { onDismiss.set(value); }
 
@@ -102,7 +102,7 @@ public final class ToolBarPane extends BorderPane {
     /**
      * Updates dismiss text.
      *
-     * @param value value to read or apply
+     * @param value accessible label for the dismiss button
      */
     public void setDismissText(String value) { dismiss.setAccessibleText(value); }
 }

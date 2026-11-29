@@ -14,7 +14,7 @@ class MemoryGridSourceTest {
      * Test data carrying id, name, quantity, price for {@code MemoryGridSourceTest}.
      *
      * @param id identifier used to look up this entry
-     * @param name name used to resolve the requested entry
+     * @param name product or item label used in the grid row
      * @param quantity number of product units represented by the row
      * @param price exact decimal unit price of the product
      */

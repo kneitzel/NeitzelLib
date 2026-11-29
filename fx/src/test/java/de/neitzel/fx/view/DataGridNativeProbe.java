@@ -20,7 +20,7 @@ public final class DataGridNativeProbe {
      * Test data carrying id, name, type, status for {@code DataGridNativeProbe}.
      *
      * @param id identifier used to look up this entry
-     * @param name name used to resolve the requested entry
+     * @param name product or item label used in the grid row
      * @param type kind of value expected by the caller
      * @param status observable outcome displayed for this operation
      */

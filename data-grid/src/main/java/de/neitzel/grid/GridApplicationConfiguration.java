@@ -44,7 +44,7 @@ public final class GridApplicationConfiguration {
     /**
      * Associates the stored revision and format with the key used to load it.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param stored previously stored state and its revision
      * @param storageVersion format version found in storage
      */
@@ -157,7 +157,7 @@ public final class GridApplicationConfiguration {
     /**
      * Obtains the per-key configuration state used to serialize saves and track revisions.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return the per-key configuration state used to serialize saves and track revisions
      */
     private Slot slot(GridSetupStore.Key key) {
@@ -172,7 +172,7 @@ public final class GridApplicationConfiguration {
     /**
      * Reads the current persistence status for the specified slot.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return the current persistence status for the specified slot
      */
     public synchronized State state(GridSetupStore.Key key) {
@@ -180,7 +180,7 @@ public final class GridApplicationConfiguration {
     }
 
     /** Listener callbacks may run on the storage thread; an FX adapter must dispatch them.
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param listener observer notified when the value changes
      * @return handle removing the state observer when closed
      */
@@ -211,7 +211,7 @@ public final class GridApplicationConfiguration {
     /**
      * Begins loading saved state and exposes completion to the caller.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return completion of the requested operation, including a failure if it cannot finish
      */
     public CompletionStage<Loaded> loadAsync(GridSetupStore.Key key) {
@@ -259,7 +259,7 @@ public final class GridApplicationConfiguration {
     /**
      * Records a configuration change for persistence in its storage slot.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
      * @return generation assigned to the accepted setup change
@@ -271,7 +271,7 @@ public final class GridApplicationConfiguration {
     /**
      * Accepts the current setup for an explicit overwrite after a storage conflict.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
      * @return generation assigned to the accepted setup change
@@ -284,7 +284,7 @@ public final class GridApplicationConfiguration {
     /**
      * Records a configuration change for persistence in its storage slot.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
      * @param overwrite whether to replace conflicting stored state
@@ -314,7 +314,7 @@ public final class GridApplicationConfiguration {
     }
 
     /** Explicit user recovery: still performs a conditional write against a fresh revision.
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
      * @return completion of the requested operation, including a failure if it cannot finish
@@ -330,7 +330,7 @@ public final class GridApplicationConfiguration {
     /**
      * Resubmits the failed persistence operation and exposes its completion.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return completion of the requested operation, including a failure if it cannot finish
      */
     public CompletionStage<Void> retryAsync(GridSetupStore.Key key) {
@@ -348,7 +348,7 @@ public final class GridApplicationConfiguration {
     /**
      * Dispatches a pending configuration write and tracks the resulting revision.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @throws Exception if the underlying operation fails
      */
     private void write(GridSetupStore.Key key) throws Exception {
@@ -358,7 +358,7 @@ public final class GridApplicationConfiguration {
     /**
      * Dispatches a pending configuration write and tracks the resulting revision.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param scheduledGeneration generation captured when this write was scheduled
      * @throws Exception if the underlying operation fails
      */
@@ -378,7 +378,7 @@ public final class GridApplicationConfiguration {
     /**
      * Writes one pending generation while coordinating access to its storage slot.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @param scheduledGeneration generation captured when this write was scheduled
      * @throws Exception if the underlying operation fails
      */

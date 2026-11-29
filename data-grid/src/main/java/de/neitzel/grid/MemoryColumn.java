@@ -58,7 +58,7 @@ public record MemoryColumn<T>(
     /**
      * Checks that a captured value matches the declared column kind.
      *
-     * @param value value to read or apply
+     * @param value typed filter operand to validate against the in-memory column
      */
     void validate(FilterValue value) {
         if (value == null) return;

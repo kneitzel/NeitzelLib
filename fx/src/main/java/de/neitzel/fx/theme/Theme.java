@@ -59,7 +59,7 @@ public record Theme(String id, List<String> stylesheets) {
     /**
      * Resolves a bundled theme stylesheet from the classpath.
      *
-     * @param name name used to resolve the requested entry
+     * @param name name of the bundled theme resource
      * @return a bundled theme stylesheet from the classpath
      */
     private static String resource(String name) {

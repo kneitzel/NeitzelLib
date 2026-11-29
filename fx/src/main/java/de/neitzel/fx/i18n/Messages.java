@@ -43,7 +43,7 @@ public final class Messages extends ResourceBundle {
     }
 
     /** Opt-in live label for JavaFX property binding.
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @return binding reevaluated when the active locale changes
      */
     public javafx.beans.value.ObservableValue<String> observable(String key) {
@@ -53,7 +53,7 @@ public final class Messages extends ResourceBundle {
     /**
      * Resolves the localized text associated with a message key.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @param arguments values interpolated into the message format
      * @return the localized text associated with a message key
      */
@@ -89,7 +89,7 @@ public final class Messages extends ResourceBundle {
     /**
      * Checks whether the catalog contains the requested key.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @return whether the catalog contains the requested key
      */
     public boolean defines(String key) { return values().containsKey(key); }

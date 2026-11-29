@@ -8,13 +8,13 @@ public sealed interface ColumnWidth {
     /**
      * Overrides the declared column width with a stored value.
      *
-     * @param value value to read or apply
+     * @param value explicit column width in logical pixels
      */
     record Explicit(double value) implements ColumnWidth {
         /**
          * Initializes {@code Explicit} for {@code ColumnWidth}.
          *
-         * @param value value to read or apply
+         * @param value explicit column width in logical pixels
          */
         public Explicit {
             if (!Double.isFinite(value) || value <= 0)

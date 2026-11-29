@@ -136,7 +136,7 @@ class DockingThemeTest {
     /**
      * Creates the content used to exercise docking in this scenario.
      *
-     * @param name name used to resolve the requested entry
+     * @param name identifier of the docking element under test
      * @return the content used to exercise docking in this scenario
      */
     private static Dockable dockable(String name) {
@@ -157,7 +157,7 @@ class DockingThemeTest {
     /**
      * Provides the mouse step used by {@code DockingThemeTest}.
      *
-     * @param source source of the values used by the operation
+     * @param source scene node used as the source of the test mouse event
      * @param type kind of value expected by the caller
      * @param x horizontal coordinate for the requested point
      * @param y vertical coordinate for the requested point

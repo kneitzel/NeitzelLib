@@ -48,7 +48,7 @@ public final class HtmlDocument {
 
     /** An optional HTTP(S) source address resolves relative images; it is never fetched.
      * @param html source markup supplied for presentation
-     * @param source source of the values used by the operation
+     * @param source base URI for resolving relative references
      * @return parsed representation for offline and optional external-image rendering
      */
     public static HtmlDocument parse(String html, URI source) {
@@ -84,7 +84,7 @@ public final class HtmlDocument {
     /**
      * Examines an image reference before including it in the rendered document.
      *
-     * @param value value to read or apply
+     * @param value reference text extracted from the document
      * @param base starting configuration or location for resolving the requested value
      * @return permitted image URI or the value signaling an unusable reference
      */
@@ -100,7 +100,7 @@ public final class HtmlDocument {
     /**
      * Accepts references supported by the external HTTP image policy.
      *
-     * @param value value to read or apply
+     * @param value reference text extracted from the document
      * @return HTTP or HTTPS URI when accepted by the viewer policy
      */
     static URI httpUri(String value) {

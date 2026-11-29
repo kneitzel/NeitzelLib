@@ -109,7 +109,7 @@ public record GroupColumn<T>(
     /**
      * Checks that the group value has the declared column kind, allowing missing values.
      *
-     * @param value value to read or apply
+     * @param value typed column value identifying the group at this level
      */
     public void validate(FilterValue value) {
         if (value == null) return;
@@ -126,7 +126,7 @@ public record GroupColumn<T>(
     /**
      * Formats a group value for its heading independently of its identity.
      *
-     * @param value value to read or apply
+     * @param value typed column value identifying the group at this level
      * @return display label corresponding to the typed grouping value
      */
     public static String display(FilterValue value) {

@@ -114,7 +114,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
 
     /** Prepare HTML off the FX thread; source is an optional HTTP(S) base, never a URL to fetch.
      * @param html source markup supplied for presentation
-     * @param source source of the values used by the operation
+     * @param source base URI for resolving relative references
      */
     public void loadHtml(String html, URI source) {
         Objects.requireNonNull(html, "html");
@@ -122,7 +122,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     }
 
     /** Display an immutable document already prepared by the caller. Permission starts revoked.
-     * @param value value to read or apply
+     * @param value parsed HTML document to display
      */
     public void display(HtmlDocument value) {
         requireOpen();
@@ -134,7 +134,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Displays the prepared document in the viewer.
      *
-     * @param value value to read or apply
+     * @param value parsed HTML document to display
      */
     private void show(HtmlDocument value) {
         document = value;
@@ -237,7 +237,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates source markup supplied for presentation.
      *
-     * @param value value to read or apply
+     * @param value HTML markup to display
      */
     public void setHtml(String value) { requireOpen(); html.set(value); }
 
@@ -304,7 +304,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates whether the viewer shows its external-media action.
      *
-     * @param value value to read or apply
+     * @param value whether to show the media action button
      */
     public void setMediaButtonVisible(boolean value) { mediaButtonVisible.set(value); }
     /**
@@ -322,7 +322,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates label for loading the document's external images.
      *
-     * @param value value to read or apply
+     * @param value button label offered before external media are loaded
      */
     public void setMediaLoadText(String value) { mediaLoadText.set(value); }
     /**
@@ -340,7 +340,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates label for reloading external images.
      *
-     * @param value value to read or apply
+     * @param value button label offered when media can be reloaded
      */
     public void setMediaReloadText(String value) { mediaReloadText.set(value); }
     /**
@@ -358,7 +358,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates tooltip for the external-media action.
      *
-     * @param value value to read or apply
+     * @param value tooltip text for the media action
      */
     public void setMediaTooltipText(String value) { mediaTooltipText.set(value); }
     /**
@@ -376,7 +376,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /**
      * Updates message displayed when no external images are available.
      *
-     * @param value value to read or apply
+     * @param value message shown when the document has no external media
      */
     public void setNoExternalMediaText(String value) { noExternalMediaText.set(value); }
 }

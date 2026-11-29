@@ -18,14 +18,14 @@ public final class FilterCandidates {
     }
 
     /** A null value explicitly represents missing; labels never determine equality.
-     * @param value value to read or apply
+     * @param value typed filter operand represented by this display choice
      * @param label display text corresponding to the stored value
      */
     public record Candidate(FilterValue value, String label) {
         /**
          * Initializes {@code Candidate} for {@code FilterCandidates}.
          *
-         * @param value value to read or apply
+         * @param value typed filter operand represented by this display choice
          * @param label display text corresponding to the stored value
          */
         public Candidate {

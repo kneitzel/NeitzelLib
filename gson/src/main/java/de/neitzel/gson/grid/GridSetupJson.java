@@ -382,7 +382,7 @@ public final class GridSetupJson {
      * Reads a required field from the JSON representation.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return a required field from the JSON representation
      */
     private static JsonElement required(JsonObject o, String name) {
@@ -407,7 +407,7 @@ public final class GridSetupJson {
      * Requires a JSON array at the current position in the setup.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return JSON array after checking the expected representation
      */
     private static JsonArray array(JsonObject o, String name) {
@@ -420,7 +420,7 @@ public final class GridSetupJson {
      * Reads a string from the persisted representation.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return a string from the persisted representation
      */
     static String string(JsonObject o, String name) {
@@ -434,7 +434,7 @@ public final class GridSetupJson {
      * Reads a numeric field from the persisted representation.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return a numeric field from the persisted representation
      */
     private static BigDecimal number(JsonObject o, String name) {
@@ -448,7 +448,7 @@ public final class GridSetupJson {
      * Reads an integral field from the persisted representation.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return an integral field from the persisted representation
      */
     private static int integer(JsonObject o, String name) {
@@ -459,7 +459,7 @@ public final class GridSetupJson {
      * Reads a boolean field from the persisted representation.
      *
      * @param o serialized fields to inspect or decode
-     * @param name name used to resolve the requested entry
+     * @param name required JSON object member name
      * @return boolean value from the checked JSON primitive
      */
     private static boolean bool(JsonObject o, String name) {
@@ -566,7 +566,7 @@ public final class GridSetupJson {
         /**
          * Converts a scalar filter or grouping value to or from JSON.
          *
-         * @param value value to read or apply
+         * @param value typed filter operand to encode
          * @return scalar grouping or filter value in the requested representation
          */
         private static JsonObject value(FilterValue value) {

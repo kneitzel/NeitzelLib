@@ -10,14 +10,14 @@ public record GroupPath(List<Segment> segments) {
      * Identifies a grouping level by column and typed value.
      *
      * @param columnId identifier of the column in the query schema
-     * @param value value to read or apply
+     * @param value typed column value identifying the group at this level
      */
     public record Segment(String columnId, FilterValue value) {
         /**
          * Initializes {@code Segment} for {@code GroupPath}.
          *
          * @param columnId identifier of the column in the query schema
-         * @param value value to read or apply
+         * @param value typed column value identifying the group at this level
          */
         public Segment {
             Checks.id(columnId);
@@ -42,7 +42,7 @@ public record GroupPath(List<Segment> segments) {
      * Extends this path with a column and one grouping value.
      *
      * @param column column definition or identifier for the target value
-     * @param value value to read or apply
+     * @param value typed column value identifying the group at this level
      * @return new path with the requested column and typed value appended
      */
     public GroupPath child(String column, FilterValue value) {

@@ -116,7 +116,7 @@ class AccessibleDockTabsTest {
      *
      * @param dockable content registered with the docking workspace
      * @param icon graphic representing the action or content
-     * @param name name used to resolve the requested entry
+     * @param name expected accessibility name of the dockable tab
      * @param iconOnly whether the header is expected to omit its visible text
      */
     private static void assertPresentation(Dockable dockable, Node icon, String name, boolean iconOnly) {

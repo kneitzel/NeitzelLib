@@ -292,7 +292,7 @@ class NativeDockDragTest {
      *
      * @param robot input driver used to reproduce the interaction
      * @param input value supplied for validation or transformation
-     * @param key stable key identifying the entry
+     * @param key AWT key code dispatched by the native keyboard probe
      * @param expected outcome expected from the exercised behavior
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */

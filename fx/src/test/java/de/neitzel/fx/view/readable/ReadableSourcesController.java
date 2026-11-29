@@ -72,7 +72,7 @@ public class ReadableSourcesController {
         /**
          * Updates human-readable label displayed for the content.
          *
-         * @param value value to read or apply
+         * @param value new text published by the test view model
          */
         public void setTitle(String value) {
             title.set(value);

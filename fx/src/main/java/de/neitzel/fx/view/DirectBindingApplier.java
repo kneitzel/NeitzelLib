@@ -318,7 +318,7 @@ final class DirectBindingApplier {
      * Aligns a converted Attribute. Failures are recorded on {@code owner} with {@code sourceName},
      * which is the last name of the Path.
      * @param controlProperty JavaFX property name selected on the target control
-     * @param source source of the values used by the operation
+     * @param source observable property on the view-model side of the binding
      * @param converter converter bridging model and view values
      * @param owner object responsible for the target's lifecycle
      * @param sourceName model property selected as the binding source

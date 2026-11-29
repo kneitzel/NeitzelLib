@@ -47,7 +47,7 @@ final class NamedProperties {
      * Resolves a named property of the supplied object.
      *
      * @param bean object exposing the named model property
-     * @param name name used to resolve the requested entry
+     * @param name name of the view-model property to resolve
      * @param writable whether the resolved property must support assignment
      * @return a named property of the supplied object
      */

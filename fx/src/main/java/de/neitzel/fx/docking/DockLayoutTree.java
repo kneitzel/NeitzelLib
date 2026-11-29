@@ -359,7 +359,7 @@ final class DockLayoutTree {
     /**
      * Tests whether removing empty branches would touch the specified group.
      *
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      * @param destination requested destination for the operation
      * @param protectedGroup group whose geometry must survive the proposed change
      * @return whether removing empty branches would touch the specified group
@@ -374,7 +374,7 @@ final class DockLayoutTree {
      * Tests whether removing empty branches would touch the specified group.
      *
      * @param branch subtree of the docking layout
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      * @param destination requested destination for the operation
      * @param protectedGroup group whose geometry must survive the proposed change
      * @return whether removing empty branches would touch the specified group
@@ -392,7 +392,7 @@ final class DockLayoutTree {
      * Tests whether the move would leave an empty branch.
      *
      * @param branch subtree of the docking layout
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      * @param destination requested destination for the operation
      * @return whether the move would leave an empty branch
      */
@@ -404,7 +404,7 @@ final class DockLayoutTree {
     /**
      * Collapses redundant layout branches after structural changes.
      *
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      * @return identifiers of groups removed during layout normalization
      */
     List<DockGroupId> normalize(DockGroupId source) {
@@ -414,7 +414,7 @@ final class DockLayoutTree {
     /**
      * Collapses redundant layout branches after structural changes.
      *
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      * @param isEmpty predicate identifying branches without resident content
      * @return identifiers of groups removed during layout normalization
      */

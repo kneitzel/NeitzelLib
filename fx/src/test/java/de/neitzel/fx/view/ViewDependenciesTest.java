@@ -188,7 +188,7 @@ class ViewDependenciesTest {
      *
      * @param resource classpath location of the FXML document to load
      * @param model application object represented by the view or result row
-     * @param source source of the values used by the operation
+     * @param source view dependencies used by the test loader
      * @param models context providing the view models for this view
      * @return the load step used by {@code ViewDependenciesTest}
      */

@@ -397,14 +397,14 @@ public final class DockingManager {
     /**
      * Resolves user-visible feedback through the workspace messages.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @return user-visible feedback through the workspace messages
      */
     String message(String key) { return messages.text(key); }
     /**
      * Resolves user-visible feedback through the workspace messages.
      *
-     * @param key stable key identifying the entry
+     * @param key message key in the applicable localization catalog
      * @param values values retained for the current comparison or presentation
      * @return user-visible feedback through the workspace messages
      */
@@ -831,7 +831,7 @@ public final class DockingManager {
     /**
      * Collapses redundant layout branches after structural changes.
      *
-     * @param source source of the values used by the operation
+     * @param source docking group from which a tab moves or which may have become empty
      */
     private void normalizeLayout(DockGroupId source) {
         DockWindowId ownerId = groupWindows.get(source);

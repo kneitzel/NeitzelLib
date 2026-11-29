@@ -26,7 +26,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
         /**
          * Opens a client connection to the named X11 display.
          *
-         * @param name name used to resolve the requested entry
+         * @param name X display name, or null to use the process default
          * @return display connection handle, or a null handle if the connection failed
          */
         Pointer XOpenDisplay(String name);
@@ -48,7 +48,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
          * Looks up an X11 property atom by name.
          *
          * @param display native connection to the X display
-         * @param name name used to resolve the requested entry
+         * @param name atom name to look up on the display
          * @param onlyIfExists whether lookup must return an existing atom without creating one
          * @return native atom identifier, or None when lookup cannot find an existing one
          */
@@ -76,7 +76,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
         /**
          * Releases memory allocated by Xlib.
          *
-         * @param value value to read or apply
+         * @param value memory returned by Xlib and owned by the caller
          * @return Xlib status code for the native operation
          */
         int XFree(Pointer value);
@@ -116,7 +116,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * Reads an atom's property from the specified X window.
      *
      * @param window window associated with the operation
-     * @param name name used to resolve the requested entry
+     * @param name X11 window property name to resolve as an atom
      * @return an atom's property from the specified X window
      */
     private Property property(long window, String name) {
@@ -144,7 +144,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * Decodes text from the native X11 window property.
      *
      * @param window window associated with the operation
-     * @param name name used to resolve the requested entry
+     * @param name X11 window property name to resolve as an atom
      * @param encoding character encoding used for the supplied bytes
      * @return decoded text from the requested X11 property
      */
@@ -158,7 +158,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * Decodes the numeric values of an X11 window property.
      *
      * @param window window associated with the operation
-     * @param name name used to resolve the requested entry
+     * @param name X11 window property name to resolve as an atom
      * @return numeric values from the requested window property
      */
     private long[] numbers(long window, String name) {

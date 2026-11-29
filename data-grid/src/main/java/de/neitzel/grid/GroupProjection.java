@@ -10,14 +10,14 @@ public final class GroupProjection {
     /**
      * Associates a grouping key with the caption displayed to the user.
      *
-     * @param key stable key identifying the entry
+     * @param key typed identity of the projected group
      * @param label display text corresponding to the stored value
      */
     public record Value(FilterValue key, String label) {
         /**
          * Initializes {@code Value} for {@code GroupProjection}.
          *
-         * @param key stable key identifying the entry
+         * @param key typed identity of the projected group
          * @param label display text corresponding to the stored value
          */
         public Value {

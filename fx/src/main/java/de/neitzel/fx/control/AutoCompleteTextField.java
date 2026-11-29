@@ -89,7 +89,7 @@ public final class AutoCompleteTextField extends TextField {
     /**
      * Updates observable source of completion candidates.
      *
-     * @param value value to read or apply
+     * @param value observable candidates used to propose completions
      */
     public void setSuggestionsSource(ObservableList<String> value) { suggestionsSource.set(value); }
 
@@ -156,7 +156,7 @@ public final class AutoCompleteTextField extends TextField {
     /**
      * Writes the chosen suggestion into the text field and closes the popup.
      *
-     * @param value value to read or apply
+     * @param value suggestion selected to replace the editor text
      */
     private void accept(String value) {
         accepting = true;

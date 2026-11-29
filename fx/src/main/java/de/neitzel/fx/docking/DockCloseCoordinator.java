@@ -141,7 +141,7 @@ final class DockCloseCoordinator {
     /**
      * Tests whether the request covers the entire manager.
      *
-     * @param key stable key identifying the entry
+     * @param key scope and target of the pending close request
      * @return whether the request covers the entire manager
      */
     private static boolean global(RequestKey key) {
@@ -151,7 +151,7 @@ final class DockCloseCoordinator {
     /**
      * Enqueues or shares the close request for the selected target.
      *
-     * @param key stable key identifying the entry
+     * @param key scope and target of the pending close request
      * @return completion of the requested operation, including a failure if it cannot finish
      */
     private CompletionStage<CloseResult> request(RequestKey key) {
@@ -386,7 +386,7 @@ final class DockCloseCoordinator {
         /**
          * Initializes {@code Pending} for {@code DockCloseCoordinator}.
          *
-         * @param key stable key identifying the entry
+         * @param key scope and target of the pending close request
          */
         Pending(RequestKey key) { this.key = key; }
     }

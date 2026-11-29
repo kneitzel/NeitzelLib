@@ -84,7 +84,7 @@ public final class Dockable {
     /**
      * Updates text identifying a dockable to accessibility tools.
      *
-     * @param value value to read or apply
+     * @param value label exposed to assistive technology
      */
     public void setAccessibleName(String value) { accessibleName.set(value); }
 
@@ -103,7 +103,7 @@ public final class Dockable {
     /**
      * Updates human-readable label displayed for the content.
      *
-     * @param value value to read or apply
+     * @param value title of the dockable tab
      */
     public void setTitle(String value) { title.set(value); }
     /**
@@ -121,7 +121,7 @@ public final class Dockable {
     /**
      * Updates graphic representing the action or content.
      *
-     * @param value value to read or apply
+     * @param value graphic displayed with the dockable tab
      */
     public void setIcon(Node value) { icon.set(value); }
 }

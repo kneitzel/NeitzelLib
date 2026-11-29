@@ -41,7 +41,7 @@ final class HtmlPresentation {
     /**
      * Builds the sanitized presentation before loading it in the JavaFX viewer.
      *
-     * @param source source of the values used by the operation
+     * @param source parsed document to turn into the display representation
      * @return the sanitized presentation before loading it in the JavaFX viewer
      */
     static HtmlDocument prepare(Document source) {
@@ -102,7 +102,7 @@ final class HtmlPresentation {
     /**
      * Copies the attributes allowed in the resulting presentation.
      *
-     * @param source source of the values used by the operation
+     * @param source parsed element supplying the original attributes
      * @param target requested destination for the operation
      */
     private static void copyAttributes(org.jsoup.nodes.Element source, org.jsoup.nodes.Element target) {
@@ -117,7 +117,7 @@ final class HtmlPresentation {
     /**
      * Tests whether an attribute may survive presentation sanitization.
      *
-     * @param name name used to resolve the requested entry
+     * @param name HTML attribute name to test for presentation use
      * @return whether an attribute may survive presentation sanitization
      */
     private static boolean presentationAttribute(String name) {
@@ -169,7 +169,7 @@ final class HtmlPresentation {
     /**
      * Processes stylesheet content before it enters the sanitized presentation.
      *
-     * @param source source of the values used by the operation
+     * @param source inline style text to sanitize
      * @param base starting configuration or location for resolving the requested value
      * @param allowExternal whether external image loading is permitted for this rendering
      * @param external whether external image loading is permitted for this rendering

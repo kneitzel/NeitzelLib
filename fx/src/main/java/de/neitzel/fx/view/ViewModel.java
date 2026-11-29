@@ -167,7 +167,7 @@ public class ViewModel {
     }
 
     /** Returns a stored Attribute only, without invoking a generated or custom accessor.
-     * @param name name used to resolve the requested entry
+     * @param name name of the view-model property to resolve
      * @return observable previously stored state and its revision
      */
     protected final Property<?> storedProperty(String name) {

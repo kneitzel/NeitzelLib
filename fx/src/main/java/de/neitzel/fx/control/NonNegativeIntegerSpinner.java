@@ -40,7 +40,7 @@ public final class NonNegativeIntegerSpinner extends Spinner<Integer> {
     /**
      * Updates number.
      *
-     * @param value value to read or apply
+     * @param value requested numeric value of the spinner
      */
     public void setNumber(Integer value) {
         numberProperty().set(value);

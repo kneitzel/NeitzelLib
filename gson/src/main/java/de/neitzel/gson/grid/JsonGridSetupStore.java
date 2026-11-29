@@ -41,7 +41,7 @@ public final class JsonGridSetupStore implements GridSetupStore {
     /**
      * Computes the configuration file location for a grid storage key.
      *
-     * @param key stable key identifying the entry
+     * @param key grid identifier and optional context selecting the stored setup
      * @return the configuration file location for a grid storage key
      */
     public Path path(Key key) {

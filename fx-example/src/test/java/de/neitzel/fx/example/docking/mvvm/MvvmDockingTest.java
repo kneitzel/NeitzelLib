@@ -185,7 +185,7 @@ class MvvmDockingTest {
      * Applies the changed model value on the owning JavaFX thread.
      *
      * @param property named attribute or observable endpoint used in the operation
-     * @param value value to read or apply
+     * @param value new text published by the test view model
      */
     @SuppressWarnings("unchecked")
     private static void set(Property<?> property, String value) { ((Property<String>) property).setValue(value); }

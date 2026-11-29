@@ -106,7 +106,7 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
     /**
      * Selects the source used when the grid declaration is opened.
      *
-     * @param value value to read or apply
+     * @param value data source that executes grid queries
      */
     void setInitialSource(GridSource<K, T> value) {
         assigningInitialSource = true;

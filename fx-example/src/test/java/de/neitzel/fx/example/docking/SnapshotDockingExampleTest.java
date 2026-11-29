@@ -195,7 +195,7 @@ class SnapshotDockingExampleTest {
     /**
      * Finds the most recently opened result window in the fixture.
      *
-     * @param source source of the values used by the operation
+     * @param source stage excluded from the search for the result window
      * @param existing object already present before the requested change
      * @return the most recently opened result window in the fixture
      */

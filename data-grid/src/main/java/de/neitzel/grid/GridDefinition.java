@@ -94,7 +94,7 @@ public record GridDefinition(String id, int version, List<Column> columns) {
      * Each migration explicitly advances exactly one definition version; output is fully validated.
      * @param input value supplied for validation or transformation
      * @param migrations schema transformations indexed by the starting version
-     * @param source source of the values used by the operation
+     * @param source source capabilities against which the stored grid setup is checked
      * @param validateFilter validates each migrated condition against the target source
      * @return compatible setup and the adjustments made during migration or validation
      */

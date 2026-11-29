@@ -29,7 +29,7 @@ class GridPersistenceAttachmentTest {
         /**
          * Provides the load step used by {@code GridPersistenceAttachmentTest}.
          *
-         * @param key stable key identifying the entry
+         * @param key grid identifier and optional context selecting the stored setup
          * @return the load step used by {@code GridPersistenceAttachmentTest}
          */
         public synchronized Stored load(Key key) {
@@ -40,7 +40,7 @@ class GridPersistenceAttachmentTest {
         /**
          * Reads the revision token assigned by the test store.
          *
-         * @param key stable key identifying the entry
+         * @param key grid identifier and optional context selecting the stored setup
          * @return the revision token assigned by the test store
          */
         public synchronized String revision(Key key) {
@@ -50,7 +50,7 @@ class GridPersistenceAttachmentTest {
         /**
          * Stores the fixture setup and records its revision for conflict checks.
          *
-         * @param key stable key identifying the entry
+         * @param key grid identifier and optional context selecting the stored setup
          * @param expected outcome expected from the exercised behavior
          * @param setup grid configuration to apply or persist
          * @return revision identifying the newly stored setup

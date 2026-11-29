@@ -24,7 +24,7 @@ final class EmbeddedImages {
     /**
      * Converts embedded image data to a form the JavaFX renderer can display.
      *
-     * @param value value to read or apply
+     * @param value text potentially containing embedded WebP data URIs
      * @return image source suitable for embedding in the rendered HTML
      */
     String adapt(String value) {
@@ -36,7 +36,7 @@ final class EmbeddedImages {
     /**
      * Encodes the decoded image as PNG for embedding in the offline document.
      *
-     * @param value value to read or apply
+     * @param value embedded image data URI to inspect
      * @return encoded PNG data for the supplied bitmap
      */
     private String png(String value) {

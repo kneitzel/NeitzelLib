@@ -89,7 +89,7 @@ class GridSetupJsonTest {
      * Test data carrying column id, value for {@code GridSetupJsonTest}.
      *
      * @param columnId identifier of the column in the query schema
-     * @param value value to read or apply
+     * @param value payload for the application-defined filter codec
      */
     record Custom(String columnId, String value) implements FilterCondition {
         /**
