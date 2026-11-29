@@ -49,14 +49,14 @@ public class ComponentData {
 
     /**
      * Holds all fields annotated with {@code @Inject}. They are populated immediately after construction.
-     * @return holds all fields annotated with {@code
+     * @return fields populated by field injection after construction
      */
     private final List<Field> injectableFields;
 
     /**
      * Contains all setter methods annotated with {@code @Inject}. These are invoked post-construction
      * to perform setter-based dependency injection.
-     * @return contains all setter methods annotated with {@code
+     * @return setters invoked for method injection after construction
      */
     private final List<Method> injectableSetters;
 
