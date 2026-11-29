@@ -27,6 +27,7 @@ public final class JmapSetResult {
         accountId = (String) wire.get("accountId");
         oldState = state(wire.get("oldState"));
         newState = state(wire.get("newState"));
+        if (newState == null) throw new IllegalArgumentException("Missing newState");
         created = objects(wire, "created", false);
         updated = objects(wire, "updated", true);
         destroyed = ids(wire.get("destroyed"));
@@ -34,16 +35,31 @@ public final class JmapSetResult {
         notUpdated = objects(wire, "notUpdated", false);
         notDestroyed = objects(wire, "notDestroyed", false);
         validate(created.keySet(), notCreated.keySet(), keys(requested.get("create")));
-        validate(updated.keySet(), notUpdated.keySet(), keys(requested.get("update")));
-        validate(destroyed, notDestroyed.keySet(), new HashSet<>(ids(requested.get("destroy"))));
         for (var row : created.values()) {
             if (!(row.get("id") instanceof String)) throw new IllegalArgumentException("Missing created ID");
         }
+        validateResolved(updated.keySet(), notUpdated.keySet(), keys(requested.get("update")));
+        validateResolved(destroyed, notDestroyed.keySet(), new HashSet<>(ids(requested.get("destroy"))));
         for (var errors : List.of(notCreated, notUpdated, notDestroyed)) {
             for (var row : errors.values()) {
                 if (!(row.get("type") instanceof String)) throw new IllegalArgumentException("Missing error type");
             }
         }
+    }
+
+    private void validateResolved(java.util.Collection<String> successful, Set<String> errors, Set<?> requested) {
+        var resolved = new HashSet<String>();
+        for (var key : requested) resolved.add(resolve((String) key));
+        validate(successful.stream().map(this::resolve).toList(),
+                errors.stream().map(this::resolve).collect(java.util.stream.Collectors.toSet()), resolved);
+    }
+
+    private String resolve(String reference) {
+        if (reference.startsWith("#")) {
+            var object = created.get(reference.substring(1));
+            if (object != null) return (String) object.get("id");
+        }
+        return reference;
     }
 
     private static String state(Object value) {
@@ -102,7 +118,7 @@ public final class JmapSetResult {
 
     /**
      * Reads Standard JMAP Core wire property {@code newState} (RFC 8620 §5.3).
-     * @return the resulting revision, or null when unavailable
+     * @return the resulting required Standard JMAP state
      */
     public String newState() { return newState; }
 

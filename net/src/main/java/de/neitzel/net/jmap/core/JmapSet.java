@@ -111,6 +111,9 @@ public final class JmapSet {
             if (first.isPresent()) {
                 var result = first.get();
                 if (result.name().equals("error") && result.arguments().get("type") instanceof String type) {
+                    if (type.equals("serverPartialFail")) {
+                        throw new CompletionException(new JmapSetOutcomeUnknownException(true));
+                    }
                     throw new CompletionException(new JmapSetMethodException(type));
                 }
                 if (result.name().equals(call.name()) && accountId.equals(result.arguments().get("accountId"))) {

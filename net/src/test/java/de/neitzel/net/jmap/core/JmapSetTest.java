@@ -86,6 +86,31 @@ class JmapSetTest {
         assertEquals(1, received.get());
     }
 
+    @Test void resolvesCreationReferencesInTheSameSetCall() {
+        var edit = new JmapSet(Map.of("first",Map.of(),"second", Map.of()), Map.of("#first",Map.of("name","fresh")),
+                List.of("#second"), null);
+        response.set("""
+                ["Thing/set",{"accountId":"a","newState":"next","created":{"first":{"id":"server1"},
+                "second":{"id":"server2"}},"updated":{"server1":null},"destroyed":["server2"]},"set"]
+                """);
+        var result = edit.apply(client, session, "a", CAP, "Thing").join();
+        assertTrue(result.updated().containsKey("server1"));
+        assertEquals(List.of("server2"), result.destroyed());
+    }
+
+    @Test void partialFailureAndMissingNewStateRequireReadback() {
+        var edit = new JmapSet(Map.of(), Map.of(), List.of("d"), null);
+        for (String reply : List.of(
+                "[\"error\",{\"type\":\"serverPartialFail\"},\"set\"]",
+                "[\"Thing/set\",{\"accountId\":\"a\",\"destroyed\":[\"d\"]},\"set\"]")) {
+            response.set(reply);
+            var failure = assertThrows(CompletionException.class, () -> edit.apply(client, session, "a", CAP, "Thing").join());
+            var unknown = assertInstanceOf(JmapSetOutcomeUnknownException.class, failure.getCause());
+            assertEquals(reply.contains("serverPartialFail"), unknown.requiresFullResync());
+        }
+        assertEquals(2, received.get());
+    }
+
     @Test void distinguishesConflictFromIndeterminateWriteAndNeverReplays() {
         var edit = new JmapSet(Map.of(), Map.of(), List.of("d"), "prior");
         response.set("[\"error\",{\"type\":\"stateMismatch\"},\"set\"]");

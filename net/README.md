@@ -113,5 +113,8 @@ var error = result.notUpdated().get(ownerId);
 Inspect each object's success or error including its returned extension
 fields. A method-level `stateMismatch` means the precondition failed.
 After `JmapSetOutcomeUnknownException`, reread the server before deciding
-how to continue. Send only capabilities, object types and patch keys
+how to continue. A server-reported `serverPartialFail` sets
+`requiresFullResync()`; resynchronize affected data before further mutations.
+Successful responses include `newState`. Returned IDs remain the server's IDs,
+including those resolved from a local creation reference. Send only capabilities, object types and patch keys
 appropriate to the selected account. [Standard JMAP Core Set](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.3)
