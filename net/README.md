@@ -78,7 +78,8 @@ map. No completed part is replayed automatically. A structured whole-request
 rejection raises `JmapRequestException`. Method errors arrive as invocations
 named `error`, alongside other successful and implicit responses.
 
-See also [Stalwart management access](STALWART.md) for API keys, OAuth and schema qualification.
+See [Stalwart management access](STALWART.md) for API keys, OAuth and schema qualification,
+and [management reads](STALWART.md#management-objects) for the default domain, tasks and delivery queue.
 
 ### Binary files
 
