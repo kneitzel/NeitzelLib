@@ -65,6 +65,21 @@ public final class JmapReader {
      * @throws NullPointerException for a null query
      */
     public JmapRead query(JmapQuery query) {
+        return query(query, false);
+    }
+
+    /**
+     * Reads one Standard JMAP Core query page (RFC 8620 §5.5). The caller owns
+     * the continuation, including extension-specific anchor rules. COMPLETE
+     * means the requested page was delivered, independently of the server's total.
+     * @param query starting position or anchor, filter, order and requested limit
+     * @return cancellable page read with ordered wire IDs and queryState
+     */
+    public JmapRead queryPage(JmapQuery query) {
+        return query(query, true);
+    }
+
+    private JmapRead query(JmapQuery query, boolean singlePage) {
         Objects.requireNonNull(query);
         return new JmapRead(read -> {
             var pages = new Pages();
@@ -83,6 +98,10 @@ public final class JmapReader {
                     var unique = new LinkedHashSet<>(ids);
                     if (unique.size() != ids.size() || !java.util.Collections.disjoint(pages.ids, unique)) {
                         return pages.finish(Status.NO_PROGRESS);
+                    }
+                    if (singlePage) {
+                        pages.ids.addAll(unique);
+                        return pages.finish(Status.COMPLETE);
                     }
                     next = position + ids.size();
                     Long total = args.get("total") == null ? null : unsigned(args.get("total"));

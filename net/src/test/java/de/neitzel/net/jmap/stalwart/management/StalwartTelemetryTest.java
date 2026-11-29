@@ -39,6 +39,8 @@ class StalwartTelemetryTest {
                 String name = call.get(0).getAsString();
                 String content = response.get();
                 if(content.startsWith("error")) { name = "error"; content=content.substring(5); }
+                else if (name.equals("x:Log/query") && call.get(1).getAsJsonObject().has("anchor"))
+                    content="{\"accountId\":\"a\",\"queryState\":\"q\",\"ids\":[],\"position\":0}";
                 else if (name.endsWith("/query") && !content.contains("queryState")) content="{\"accountId\":\"a\",\"queryState\":\"q\",\"ids\":[\"x\"],\"position\":0,\"total\":1}";
                 byte[] data = ("{\"sessionState\":\"s\",\"methodResponses\":[[\""+name+"\","+content+","+call.get(2)+"]]}").getBytes(StandardCharsets.UTF_8);
                 ex.sendResponseHeaders(200,data.length); ex.getResponseBody().write(data);
@@ -68,6 +70,54 @@ class StalwartTelemetryTest {
             if(source==METRIC) assertEquals("Counter",result.rows().getFirst().get("@type"));
         }
         assertEquals(UNSUPPORTED,telemetry("community").history(METRIC,q).join().status());
+    }
+
+    @Test void readsRealLogPagesWithAnExclusiveAnchorAndNoUsableTotal() {
+        http.removeContext("/api");
+        var calls=new CopyOnWriteArrayList<String>();
+        http.createContext("/api",ex->{
+            try(ex){
+                var call=JsonParser.parseString(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonArray("methodCalls").get(0).getAsJsonArray();
+                var name=call.get(0).getAsString();
+                var args=call.get(1).getAsJsonObject();
+                String body;
+                if(name.endsWith("/query")){
+                    var anchor=args.has("anchor")?args.get("anchor").getAsString():"start";
+                    calls.add(anchor);
+                    var ids=switch(anchor){case "start"->"['log1']";case "log1"->"['log2']";default->"[]";};
+                    body="{'accountId':'a','position':0,'queryState':'0','total':5000,'ids':"+ids+"}";
+                }else{
+                    body="{'accountId':'a','list':[{'id':'log1'},{'id':'log2'}],'notFound':[]}";
+                }
+                var wire=("{'sessionState':'s','methodResponses':[['"+name+"',"+body+","+call.get(2)+"]]}").replace((char)39,(char)34).getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200,wire.length);ex.getResponseBody().write(wire);
+            }
+        });
+        var observed=telemetry("community").history(LOG,new JmapQuery(1)).join();
+        assertEquals(List.of("start","log1","log2"),calls);
+        assertEquals(AVAILABLE,observed.status());
+        assertEquals(List.of("log1","log2"),observed.rows().stream().map(row->row.get("id")).toList());
+    }
+
+    @Test void explicitLossOfPermissionBetweenLogPagesTakesPrecedenceOverGaps() {
+        http.removeContext("/api");
+        var calls = new CopyOnWriteArrayList<String>();
+        http.createContext("/api", ex -> {
+            try (ex) {
+                var row=JsonParser.parseString(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonArray("methodCalls").get(0).getAsJsonArray();
+                calls.add(row.get(0).getAsString());
+                String data = (calls.size()==1
+                        ? "['x:Log/query',{'accountId':'a','ids':['x'],'position':0,'queryState':'0'},"
+                        : "['error',{'type':'forbidden'},") + row.get(2) + "]";
+                var wire = ("{'sessionState':'s','methodResponses':["+data+"]}").replace((char)39,(char)34)
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200,wire.length);ex.getResponseBody().write(wire);
+            }
+        });
+        assertEquals(FORBIDDEN,telemetry("community").history(LOG,new JmapQuery(1)).join().status());
+        assertEquals(List.of("x:Log/query","x:Log/query"), calls);
     }
 
     @Test void preservesPrometheusFamiliesUnitsAndDedicatedCredentials() {
