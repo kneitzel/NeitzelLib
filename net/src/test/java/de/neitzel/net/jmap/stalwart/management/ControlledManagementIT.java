@@ -19,6 +19,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Explicitly invoked test for a controlled Stalwart installation with two read-only profiles. */
 class ControlledManagementIT {
+    /** Creates an isolated integration-test instance for JUnit. */
+    ControlledManagementIT() {}
+
+    /**
+     * Compares queue-only and directory permissions against the same controlled Stalwart server.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void comparesQueueOnlyAndDirectoryProfilesOnTheSameServer() throws Exception {
         var original = SSLContext.getDefault();
         try {

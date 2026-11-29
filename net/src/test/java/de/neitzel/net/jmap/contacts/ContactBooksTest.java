@@ -8,7 +8,15 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
+/** Checks standard Contacts reads and rights-scoped card changes. */
 class ContactBooksTest {
+    /** Creates an isolated test instance for JUnit. */
+    ContactBooksTest() {}
+
+    /**
+     * Checks an address-book read and a single-address patch against the book's granted rights.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void readsNamedBooksAndPatchesExactlyOneAddressWithScopedRights() throws Exception {
         String cap = "urn:ietf:params:jmap:contacts";

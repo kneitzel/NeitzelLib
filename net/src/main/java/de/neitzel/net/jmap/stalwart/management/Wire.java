@@ -8,6 +8,7 @@ import java.time.format.DateTimeParseException;
 
 /** Type-checks projected registry fields without including their contents in diagnostics. */
 final class Wire {
+    /** Starts a loopback mail server advertising the capabilities selected for this test. */
     private Wire() { }
 
     /**

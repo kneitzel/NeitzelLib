@@ -26,13 +26,26 @@ import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks paged Core reads against partial and inconsistent server responses. */
 class JmapReaderTest {
+    /** Creates an isolated test instance for JUnit. */
+    JmapReaderTest() {}
+
+    /** Requests observed by the fixture. */
     private final List<JsonObject> received = new CopyOnWriteArrayList<>();
+    /** Configurable method reply supplied by the test. */
     private Function<JsonArray, String> reply;
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** JMAP transport used for this account binding. */
     private JmapClient client;
+    /** Core reader bound to this account and type. */
     private JmapReader reader;
 
+    /**
+     * Starts a fresh loopback server for each test and binds the client to its endpoints.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -54,6 +67,11 @@ class JmapReaderTest {
         reader = readerFor(Map.of("maxObjectsInGet", 2));
     }
 
+    /**
+     * Creates a reader with the requested Core limits.
+     * @param limits capability limits to enforce
+     * @return reader for the fixture type
+     */
     private JmapReader readerFor(Map<String, Object> limits) {
         var origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
         String capability = "urn:test:things";
@@ -63,17 +81,25 @@ class JmapReaderTest {
         return new JmapReader(client, session, "a", capability, "Thing");
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach
     void stop() {
         server.stop(0);
         client.close();
     }
 
+    /**
+     * Formats a query response with the given position and IDs.
+     * @param position absolute result offset
+     * @param ids ordered object identifiers
+     * @return serialized query response fragment
+     */
     private String page(int position, String... ids) {
         return "\"Thing/query\"," + new Gson().toJson(Map.of("accountId", "a", "queryState", "q",
                 "canCalculateChanges", false, "position", position, "ids", ids));
     }
 
+    /** Checks pagination without total and continuation by absolute position after an anchor. */
     @Test
     void followsShortPagesWithoutTotalAndContinuesAtAbsolutePositionAfterAnchor() {
         var pages = List.of(page(8, "a", "b"), page(10, "c"), page(11, "d"), page(12));
@@ -93,6 +119,7 @@ class JmapReaderTest {
                 .peek(args -> assertFalse(args.has("anchor"))).map(args -> args.get("position").getAsInt()).toList());
     }
 
+    /** Checks that an empty page inconsistent with a reported total yields a partial result. */
     @Test
     void stopsWithPartialResultsWhenAnEmptyPageContradictsTheKnownTotal() {
         reply = call -> {
@@ -106,6 +133,7 @@ class JmapReaderTest {
         assertEquals(List.of("a"), result.ids());
     }
 
+    /** Distinguishes repeated pages and unsupported filters from a successfully empty query. */
     @Test
     void repeatedPageAndUnsupportedFilterAreDistinguishableFromEmptyResult() {
         reply = call -> page(0, "a");
@@ -119,6 +147,7 @@ class JmapReaderTest {
         assertEquals("unsupportedFilter", rejected.methodError().arguments().get("type"));
     }
 
+    /** Checks Get chunking at the advertised object limit and correlation of missing IDs. */
     @Test
     void projectsGetInServerSizedChunksAndCorrelatesMissingRecordsByRequestedId() {
         reply = call -> {
@@ -140,6 +169,7 @@ class JmapReaderTest {
         assertEquals(2, received.size());
     }
 
+    /** Rejects incomplete Get accounting and responses for the wrong account. */
     @Test
     void rejectsGetResponseThatSilentlyLosesAnIdOrUsesAnotherAccount() {
         reply = call -> "\"Thing/get\",{\"accountId\":\"a\",\"list\":[],\"notFound\":[]}";
@@ -152,6 +182,7 @@ class JmapReaderTest {
         assertInstanceOf(IOException.class, failed.getCause());
     }
 
+    /** Checks composition of type-specific filters and termination on page-state changes. */
     @Test
     void combinesTypeSpecificFiltersAndStopsOnStateChange() {
         var flag = JmapFilter.condition(Map.of("enabled", true));
@@ -168,6 +199,7 @@ class JmapReaderTest {
         assertEquals("NOT", filter.getAsJsonArray("conditions").get(1).getAsJsonObject().get("operator").getAsString());
     }
 
+    /** Checks that projections drop extra server fields and preserve absent state. */
     @Test
     void getDropsUnrequestedServerPropertiesAndMakesMissingStateVisible() {
         reply = call -> "\"Thing/get\",{\"accountId\":\"a\",\"list\":[{\"id\":\"a\",\"name\":\"one\",\"secret\":\"hidden\"}]}";
@@ -176,6 +208,7 @@ class JmapReaderTest {
         assertNull(result.state());
     }
 
+    /** Rejects a successful-scan classification when the server changes the requested starting position. */
     @Test
     void differentStartingPositionCannotProduceASuccessfulScan() {
         reply = call -> received.size() == 1 ? page(0, "one") : page(1);
@@ -184,6 +217,7 @@ class JmapReaderTest {
         assertTrue(result.ids().isEmpty());
     }
 
+    /** Checks that Get batches shrink to fit the serialized request-size limit. */
     @Test
     void getShrinksChunksToRespectTheSerializedRequestSize() {
         reader = readerFor(Map.of("maxObjectsInGet", 100, "maxSizeRequest", 215));
@@ -195,6 +229,10 @@ class JmapReaderTest {
         assertEquals(3, received.size());
     }
 
+    /**
+     * Checks that previously confirmed pages survive cancellation of a later exchange.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void cancellationDuringNextExchangePreservesConfirmedPage() throws Exception {
         var entered = new CountDownLatch(1);

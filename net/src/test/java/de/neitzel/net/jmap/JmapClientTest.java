@@ -25,12 +25,24 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises discovery, authorization boundaries and public client usage. */
 class JmapClientTest {
+    /** Creates an isolated test instance for JUnit. */
+    JmapClientTest() {}
+
+    /** Capability URI used by the selected test account. */
     private static final String CAPABILITY = "urn:example:test";
+    /** Standard JMAP Core capability identifier. */
     private static final String CORE = "urn:ietf:params:jmap:core";
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** Server origin used for endpoint discovery. */
     private URI origin;
 
+    /**
+     * Starts a fresh loopback server for each test.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -38,11 +50,15 @@ class JmapClientTest {
         origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
     }
 
+    /** Stops the loopback HTTP listener after each test. */
     @AfterEach
     void stop() {
         server.stop(0);
     }
 
+    /**
+     * Discovers two accounts and verifies that calls reach the endpoint published for the selected session.
+     */
     @Test
     void discoversAccountsAndCallsThePublishedEndpointForTheSelectedAccount() {
         var request = new AtomicReference<String>();
@@ -74,6 +90,10 @@ class JmapClientTest {
         }
     }
 
+    /**
+     * Checks that a cross-origin session redirect receives only its own credential.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @Test
     void redirectedSessionUsesOnlyCredentialsForTheReceivingOrigin() throws IOException {
         var destination = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -99,6 +119,10 @@ class JmapClientTest {
         }
     }
 
+    /**
+     * Distinguishes caller cancellation from an expired session deadline.
+     * @throws InterruptedException if interrupted while awaiting the fixture
+     */
     @Test
     void explicitlyCancelledSessionAndExpiredDeadlineAreDistinct() throws InterruptedException {
         var started = new CountDownLatch(1);
@@ -125,6 +149,11 @@ class JmapClientTest {
         }
     }
 
+    /**
+     * Compiles a standalone standard-JMAP consumer with the net artifact as its only library.
+     * @param directory temporary compilation directory
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void compilesStandardConsumerWithOnlyTheNetArtifact(@TempDir Path directory) throws Exception {
         var source = directory.resolve("Consumer.java");
@@ -147,6 +176,10 @@ class JmapClientTest {
                 "-classpath", onlyNet, "-d", directory.toString(), source.toString()));
     }
 
+    /**
+     * Describes the two fixture accounts and their different capabilities.
+     * @return session discovery response body
+     */
     private String sessionJson() {
         return """
                 {"capabilities":{"urn:ietf:params:jmap:core":{"maxCallsInRequest":3},
@@ -160,6 +193,13 @@ class JmapClientTest {
                 """.formatted(origin);
     }
 
+    /**
+     * Writes the fixture's UTF-8 response and closes the exchange.
+     * @param exchange loopback HTTP exchange
+     * @param status fixture HTTP response code
+     * @param value response body written by the fixture
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     private static void respond(HttpExchange exchange, int status, String value) throws IOException {
         try (exchange) {
             byte[] body = value.getBytes(StandardCharsets.UTF_8);

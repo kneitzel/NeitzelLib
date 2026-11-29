@@ -6,14 +6,25 @@ import de.neitzel.net.jmap.core.*;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Standard JMAP Quota/get and Quota/query for one account (RFC 9425 §§4.2, 4.4). */
+@Accessors(fluent = true)
 public final class QuotaAccount {
     /** Standard Quota capability URI published by the Session and selected account (RFC 9425 §2.1). */
     public static final String CAPABILITY = "urn:ietf:params:jmap:quota";
 
+    /** Core reader bound to this account and type. */
     private final JmapReader reader;
-    private final JmapDeltaSync sync;
+    /** Delta reader bound to this account's quota objects.
+     * -- GETTER --
+     * Supplies Standard Quota/changes and Quota/queryChanges with the same recognized
+     * data types as Get (RFC 9425 §§4.3, 4.5). Synchronizes object or ordered query IDs.
+     * @return account-bound checkpoint/reconciliation client
+     */
+    @Getter
+    private final JmapDeltaSync synchronization;
 
     /**
      * Selects an account and the data capabilities whose objects should be visible in quotas.
@@ -29,7 +40,7 @@ public final class QuotaAccount {
         if (!session.capabilities().containsKey(CAPABILITY)
                 || !session.capabilities().keySet().containsAll(recognized))
             throw new IllegalArgumentException("Quota or recognized data capability not advertised by the Session");
-        sync = new JmapDeltaSync(client, session, accountId, CAPABILITY, "Quota", recognized);
+        synchronization = new JmapDeltaSync(client, session, accountId, CAPABILITY, "Quota", recognized);
         reader = new JmapReader(client, session, accountId, CAPABILITY, "Quota", recognized);
     }
 
@@ -58,12 +69,4 @@ public final class QuotaAccount {
         return reader.query(query);
     }
 
-    /**
-     * Supplies Standard Quota/changes and Quota/queryChanges with the same recognized
-     * data types as Get (RFC 9425 §§4.3, 4.5). Synchronizes object or ordered query IDs.
-     * @return account-bound checkpoint/reconciliation client
-     */
-    public JmapDeltaSync synchronization() {
-        return sync;
-    }
 }

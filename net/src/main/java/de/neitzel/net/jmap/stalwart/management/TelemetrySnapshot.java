@@ -4,6 +4,10 @@ import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import de.neitzel.net.jmap.JmapInvocation;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 /**
  * A time-stamped Java observation of one Stalwart 1.2.1 telemetry source.
@@ -96,6 +100,8 @@ public record TelemetrySnapshot(Source source,
         GAP
     }
     /** Telemetry contracts of Stalwart 1.2.1; source names are wire object types or HTTP paths. */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+    @Accessors(fluent = true)
     public enum Source {
         /** Stalwart 1.2.1 x:Log; sysLogQuery, sysLogGet. */
         LOG("x:Log", List.of("sysLogQuery", "sysLogGet"), false),
@@ -110,32 +116,24 @@ public record TelemetrySnapshot(Source source,
         /** Stalwart 1.2.1 Enterprise /api/live/metrics; liveMetrics. */
         LIVE_METRICS("/api/live/metrics", List.of("liveMetrics"), true);
 
-        private final String wire;
-        private final List<String> permissions;
-        private final boolean enterprise;
-
-        Source(String wire, List<String> permissions, boolean enterprise) {
-            this.wire = wire;
-            this.permissions = permissions;
-            this.enterprise = enterprise;
-        }
-
         /**
          * Returns the Stalwart 1.2.1 registry type or HTTP endpoint for this source.
          * @return exact wire name or path
          */
-        public String wire() { return wire; }
-
+        @Getter
+        private final String wire;
         /**
          * Reports the permissions inspected via Stalwart 1.2.1 GET /api/account.
          * @return required effective permissions, empty for separate Prometheus authentication
          */
-        public List<String> permissions() { return permissions; }
-
+        @Getter
+        private final List<String> permissions;
         /**
          * Identifies sources gated by the Stalwart 1.2.1 Enterprise edition.
          * @return whether an Enterprise endpoint or registry implementation is required
          */
-        public boolean enterprise() { return enterprise; }
+        @Getter
+        private final boolean enterprise;
+
     }
 }

@@ -19,11 +19,22 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises Core upload, download and cancellation against loopback endpoints. */
 class JmapBlobTest {
+    /** Creates an isolated test instance for JUnit. */
+    JmapBlobTest() {}
+
+    /** Temporary directory for transfer sources and destinations. */
     @TempDir Path storage;
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** Server origin used for endpoint discovery. */
     private URI origin;
 
+    /**
+     * Starts a fresh loopback server for each test.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -31,11 +42,17 @@ class JmapBlobTest {
         origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
     }
 
+    /** Stops the loopback HTTP listener after each test. */
     @AfterEach
     void stop() {
         server.stop(0);
     }
 
+    /**
+     * Publishes fixture URL templates and upload limits.
+     * @param limit advertised limit under test
+     * @return session for the blob transfer fixture
+     */
     private JmapSession session(int limit) {
         return new JmapSession("test", "s", origin.resolve("/api"),
                 origin + "/files/{accountId}/{blobId}/{name}?type={type}",
@@ -44,6 +61,10 @@ class JmapBlobTest {
                 Map.of("A", new JmapSession.Account("test", true, false, Map.of())), Map.of());
     }
 
+    /**
+     * Checks file contents and origin-scoped credentials across published upload and download templates.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void streamsBinaryFileThroughPublishedTemplatesWithoutSharingAnotherOriginsCredential() throws Exception {
         Path source = storage.resolve("source");
@@ -89,6 +110,10 @@ class JmapBlobTest {
         }
     }
 
+    /**
+     * Checks rejection of malformed upload metadata and preservation of a large proxy error's HTTP status.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void rejectsMalformedMetadataAndKeepsTheStatusOfLargeProxyErrors() throws Exception {
         var body = new AtomicReference<>("");
@@ -123,6 +148,10 @@ class JmapBlobTest {
         }
     }
 
+    /**
+     * Checks that a failed upload releases its account's concurrency slot.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void appliesAccountLimitAndReleasesASlotOnARejectedUpload() throws Exception {
         var entered = new CountDownLatch(1);
@@ -160,6 +189,10 @@ class JmapBlobTest {
         }
     }
 
+    /**
+     * Checks that cancellation cannot interrupt an already claimed destination replacement.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void publicationOwnsCompletionOnceDestinationReplacementStarts() throws Exception {
         var result = new BlobPublication();
@@ -189,6 +222,10 @@ class JmapBlobTest {
         cancelled.publish(metadata, () -> fail("Cancelled download replaced its destination"));
     }
 
+    /**
+     * Checks that cancellation releases a stalled download and preserves the existing file.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void cancellationClosesAStalledDownloadAndPreservesExistingTarget() throws Exception {
         var started = new CountDownLatch(1);

@@ -33,13 +33,21 @@ import de.neitzel.net.jmap.stalwart.management.TelemetrySnapshot.Status;
  * See the <a href="https://stalw.art/docs/telemetry/">Stalwart telemetry guide</a>.
  */
 public final class StalwartTelemetry {
+    /** JSON codec for this wire format. */
     private static final Gson JSON = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL).create();
+    /** Runtime type of a decoded list of telemetry events. */
     private static final TypeToken<List<Map<String,Object>>> EVENTS = new TypeToken<>() { };
+    /** JMAP transport used for this account binding. */
     private final JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private final JmapSession session;
+    /** Selected account identifier in the discovered session. */
     private final String accountId;
+    /** Administrative HTTP binding for sources outside JMAP. */
     private final StalwartAccess http;
+    /** Server-reported identity, edition and effective permissions. */
     private final StalwartAccountInfo info;
+    /** Node identifier attached to each telemetry observation. */
     private final String node;
 
     /**
@@ -120,6 +128,16 @@ public final class StalwartTelemetry {
 
     // Stalwart 1.2.1 uses exclusive file-offset anchors. Its total is the configured
     // maximum and a short page can be followed by another page.
+    /**
+     * Loads the next log page while retaining confirmed IDs and honoring cancellation.
+     * @param reader log reader for the selected account
+     * @param query query whose ordered result is being read
+     * @param projection wire properties requested for each record
+     * @param ids ordered object identifiers
+     * @param pages number of log pages processed so far
+     * @param active currently cancellable read
+     * @param result future collecting the completed log snapshot
+     */
     private void logPage(JmapReader reader, JmapQuery query, List<String> projection,
                          java.util.LinkedHashSet<String> ids, int pages,
                          AtomicReference<JmapRead> active, CompletableFuture<TelemetrySnapshot> result) {
@@ -157,7 +175,11 @@ public final class StalwartTelemetry {
         }).exceptionally(error -> { result.completeExceptionally(error); return null; });
     }
 
-    /** Reads the query/get method error without exposing server-supplied messages in diagnostics. */
+    /**
+     * Classifies a Query or Get outcome using only the method error type for diagnostics.
+     * @param result confirmed pages and any method error
+     * @return source availability or the cause of the gap
+     */
     private static Status classify(JmapReadResult result) {
         if (result.methodError() == null) {
             return result.status() == JmapReadResult.Status.COMPLETE ? Status.AVAILABLE : Status.GAP;
@@ -212,11 +234,21 @@ public final class StalwartTelemetry {
         return terminal;
     }
 
+    /**
+     * Checks the source's edition and permission requirements.
+     * @param source telemetry source being sampled
+     * @return blocking status or null when permitted
+     */
     private Status gate(Source source) {
         if (source.enterprise() && !info.edition().equalsIgnoreCase("enterprise")) return Status.UNSUPPORTED;
         return info.permissions().containsAll(source.permissions()) ? null : Status.FORBIDDEN;
     }
 
+    /**
+     * Maps an HTTP failure to telemetry availability.
+     * @param error failure to classify
+     * @return classified source status
+     */
     private static Status httpStatus(Throwable error) {
         var cause = error instanceof CompletionException ? error.getCause() : error;
         if (cause instanceof StalwartHttpException http) {
@@ -226,6 +258,13 @@ public final class StalwartTelemetry {
         return Status.UNKNOWN;
     }
 
+    /**
+     * Captures the observation time, node and edition alongside telemetry rows.
+     * @param source telemetry source being sampled
+     * @param status availability of the sampled source
+     * @param rows measurements returned by the source
+     * @return node-scoped observation
+     */
     private TelemetrySnapshot snapshot(Source source, Status status, List<Map<String,Object>> rows) {
         return new TelemetrySnapshot(source,node,info.edition(),Instant.now(),status,rows);
     }

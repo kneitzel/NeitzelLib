@@ -23,10 +23,20 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises Stalwart HTTP authentication, versioned schemas and metadata limits. */
 class StalwartAccessTest {
+    /** Creates an isolated test instance for JUnit. */
+    StalwartAccessTest() {}
+
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** Server origin used for endpoint discovery. */
     private URI origin;
 
+    /**
+     * Starts a fresh loopback server for each test.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach
     void openServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -34,11 +44,16 @@ class StalwartAccessTest {
         server.start();
     }
 
+    /** Stops the loopback HTTP listener after each test. */
     @AfterEach
     void closeServer() {
         server.stop(0);
     }
 
+    /**
+     * Checks edition and effective rights obtained using the configured API key.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void readsEditionAndEffectiveRightsWithTheConfiguredApiKey() throws Exception {
         var auth = new AtomicReference<String>();
@@ -57,6 +72,10 @@ class StalwartAccessTest {
         }
     }
 
+    /**
+     * Checks schema-cache reuse and refresh after the server advertises a different revision.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void cachesOnlyTheAdvertisedSchemaAndFollowsANewRevision() throws Exception {
         var blobs = new java.util.HashMap<String, byte[]>();
@@ -97,6 +116,10 @@ class StalwartAccessTest {
         }
     }
 
+    /**
+     * Exercises the PKCE exchange and sanitized classification of a refresh-token rejection.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void exchangesCodeWithPkceAndClassifiesRefreshRejectionWithoutLeakingSecrets() throws Exception {
         var count = new AtomicInteger();
@@ -127,6 +150,9 @@ class StalwartAccessTest {
         }
     }
 
+    /**
+     * Checks administration eligibility across independent capability, scope, permission and schema gates.
+     */
     @Test
     void separatesCapabilityScopeRightsAndSchemaForAdministration() {
         String permission = "sysDomainGet";
@@ -151,6 +177,10 @@ class StalwartAccessTest {
                 account, full, introspection, permission, new StalwartSchema("future", "{}")));
     }
 
+    /**
+     * Checks that oversized metadata responses are bounded before JSON parsing.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void limitsWireSizeBeforeParsingAnOversizedAccountResponse() throws Exception {
         server.createContext("/api/account", exchange -> send(exchange, 200, new byte[1024 * 1024 + 1]));
@@ -161,10 +191,22 @@ class StalwartAccessTest {
         }
     }
 
+    /**
+     * Encodes a fixture payload for HTTP delivery.
+     * @param text serialized response text
+     * @return UTF-8 response bytes
+     */
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * Writes the supplied fixture bytes and closes the HTTP exchange.
+     * @param exchange loopback HTTP exchange
+     * @param status fixture HTTP response code
+     * @param body HTTP payload
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     private static void send(HttpExchange exchange, int status, byte[] body) throws IOException {
         try (exchange) {
             exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);

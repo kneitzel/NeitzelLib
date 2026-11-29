@@ -14,8 +14,12 @@ import lombok.experimental.Accessors;
  * Standard JMAP Core paging (RFC 8620 §§5.1, 5.5).
  * @param <T> projected object or query result ID
  */
+@Accessors(fluent = true)
 public final class ManagementRead<T> {
-    /** Maps confirmed standard pages to the caller's projection. */
+    /**
+     * Maps confirmed standard pages to the caller's projection.
+     * @param <T> projected value type
+     */
     @FunctionalInterface
     interface Decoder<T> {
         /**
@@ -27,7 +31,14 @@ public final class ManagementRead<T> {
         List<T> decode(JmapReadResult page) throws IOException;
     }
 
+    /** Underlying cancellable JMAP read. */
     private final JmapRead read;
+    /**
+     * Obtains the outcome of this Stalwart management read. Invalid field types or transport
+     * failures complete exceptionally. Method errors carry a safe wire error code in the result.
+     * @return read-only stage delivering the projected results and their completion reason
+     */
+    @Getter
     private final CompletionStage<Result<T>> result;
 
     /**
@@ -45,13 +56,6 @@ public final class ManagementRead<T> {
 
     /** Requests Java cancellation of this read while preserving previously confirmed Stalwart pages. */
     public void cancel() { read.cancel(); }
-
-    /**
-     * Obtains the outcome of this Stalwart management read. Invalid field types or transport
-     * failures complete exceptionally. Method errors carry a safe wire error code in the result.
-     * @return read-only stage delivering the projected results and their completion reason
-     */
-    public CompletionStage<Result<T>> result() { return result; }
 
     /**
      * Java projection of a Stalwart 1.2.1 management result including partial results and

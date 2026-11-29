@@ -9,12 +9,21 @@ import java.util.regex.Pattern;
 
 /** Parses scalar samples of the text exposition emitted by Stalwart 1.2.1. */
 final class PrometheusText {
+    /** Accepted finite decimal sample syntax. */
     private static final Pattern DECIMAL = Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
+    /** Pattern separating a Prometheus sample's family, labels, value and timestamp. */
     private static final Pattern SAMPLE = Pattern.compile(
             "^([a-zA-Z_:][a-zA-Z0-9_:]*)(\\{(?:[^\\\"}]|\\\"(?:[^\\\"\\\\]|\\\\.)*\\\")*})?\\s+(\\S+)(?:\\s+([^#\\s]+))?(?:\\s+#.*)?$");
 
+    /** Keeps this collection of static operations uninstantiable. */
     private PrometheusText() { }
 
+    /**
+     * Parses Prometheus samples and associates metadata with their metric families.
+     * @param text serialized response text
+     * @return ordered measurement rows
+     * @throws IllegalArgumentException if a sample line, measurement or timestamp is malformed
+     */
     static List<Map<String,Object>> read(String text) {
         var types = new HashMap<String,String>();
         var units = new HashMap<String,String>();

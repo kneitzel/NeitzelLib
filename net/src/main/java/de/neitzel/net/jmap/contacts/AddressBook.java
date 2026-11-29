@@ -1,16 +1,21 @@
 package de.neitzel.net.jmap.contacts;
 
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 /** Account-bound Standard JMAP AddressBook with server-reported myRights (RFC 9610 §2). */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class AddressBook {
+    /** Account or registry binding that supplied this projection. */
     final ContactBooks owner;
+    /** Retains the full immutable Standard AddressBook representation (RFC 9610 §2).
+     * @return wire fields including extensions */
+    @Getter
     private final Map<String, Object> fields;
-
-    AddressBook(ContactBooks owner, Map<String, Object> fields) {
-        this.owner = owner;
-        this.fields = fields;
-    }
 
     /** Reads wire id (Standard JMAP Contacts, RFC 9610 §2).
      * @return account-local address book ID */
@@ -30,11 +35,5 @@ public final class AddressBook {
     public boolean allows(String right) {
         return fields.get("myRights") instanceof Map<?, ?> rights
                 && Boolean.TRUE.equals(rights.get(right));
-    }
-
-    /** Retains the full immutable Standard AddressBook representation (RFC 9610 §2).
-     * @return wire fields including extensions */
-    public Map<String, Object> fields() {
-        return fields;
     }
 }

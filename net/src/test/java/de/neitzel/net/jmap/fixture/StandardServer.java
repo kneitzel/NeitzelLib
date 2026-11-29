@@ -14,13 +14,24 @@ import java.util.function.BiFunction;
 
 /** Local standard-only test transport. Replies use real JMAP invocations and JSON serialization. */
 public final class StandardServer implements AutoCloseable {
+    /** Loopback HTTP listener owned by this fixture. */
     private final HttpServer server;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     public final JmapSession session;
+    /** JMAP transport used for this account binding. */
     public final JmapClient client;
+    /** Ordered wire requests recorded by the test server. */
     public final List<JsonObject> requests = new CopyOnWriteArrayList<>();
+    /** Configurable method reply supplied by the test. */
     public volatile BiFunction<String, JsonObject, Map<String, ?>> reply;
+    /** JSON codec for this wire format. */
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
 
+    /**
+     * Starts a loopback JMAP server with the supplied capabilities and a request recorder.
+     * @param capabilities capability declarations advertised by the fixture
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     public StandardServer(Map<String, Map<String, Object>> capabilities) throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
@@ -75,11 +86,16 @@ public final class StandardServer implements AutoCloseable {
         server.start();
     }
 
-    /** Adds an HTTP upload/download endpoint to the same allowed origin. */
+    /**
+     * Adds an HTTP upload/download endpoint to the same allowed origin.
+     * @param path context path on the fixture server
+     * @param handler callback serving transfers at this path
+     */
     public void endpoint(String path, HttpHandler handler) {
         server.createContext(path, handler);
     }
 
+    /** Closes the client and stops the fixture HTTP listener. */
     @Override
     public void close() {
         client.close();

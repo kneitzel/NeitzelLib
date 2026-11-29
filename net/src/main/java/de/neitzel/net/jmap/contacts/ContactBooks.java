@@ -11,10 +11,16 @@ public final class ContactBooks {
     /** Standard JMAP Contacts capability URI (RFC 9610 §1.4.1). */
     public static final String CAPABILITY = "urn:ietf:params:jmap:contacts";
 
+    /** JMAP transport used for this account binding. */
     private final JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private final JmapSession session;
+    /** Selected account identifier in the discovered session. */
     private final String accountId;
-    private final JmapReader books, cards;
+    /** Reader bound to the AddressBook collection. */
+    private final JmapReader books;
+    /** Reader bound to the ContactCard collection. */
+    private final JmapReader cards;
 
     /** Binds all operations to one authenticated contacts account.
      * @param client connected transport
@@ -153,23 +159,48 @@ public final class ContactBooks {
         return set("ContactCard", new JmapSet(Map.of(), Map.of(), List.of(card.id()), state));
     }
 
+    /**
+     * Requires write rights and verifies that the card belongs to this account and book.
+     * @param book address book selected for the operation
+     * @param card contact card selected for the operation
+     * @throws IllegalArgumentException if the card belongs to a different binding or book
+     * @throws IllegalStateException if the book does not grant write permission
+     */
     private void writable(AddressBook book, ContactCard card) {
         require(book, "mayWrite");
         if (card.owner != this || !card.belongsTo(book.id()))
             throw new IllegalArgumentException("Card does not belong to this address book");
     }
 
+    /**
+     * Rejects an address book obtained through another account binding.
+     * @param book address book selected for the operation
+     * @throws IllegalArgumentException if the book belongs to a different account binding
+     */
     private void sameAccount(AddressBook book) {
         if (book.owner != this)
             throw new IllegalArgumentException("Address book belongs to another binding");
     }
 
+    /**
+     * Checks that this account owns the book and its myRights grants the requested operation.
+     * @param book address book selected for the operation
+     * @param right permission key in the address book's myRights map
+     * @throws IllegalStateException if the server did not grant the named right
+     * @throws IllegalArgumentException if the book belongs to a different account binding
+     */
     private void require(AddressBook book, String right) {
         sameAccount(book);
         if (!book.allows(right))
             throw new IllegalStateException("AddressBook does not grant " + right);
     }
 
+    /**
+     * Applies one Contacts write in the selected account.
+     * @param type Contacts data type to modify
+     * @param operation validated write to apply
+     * @return future carrying its per-object outcomes
+     */
     private CompletableFuture<JmapSetResult> set(String type, JmapSet operation) {
         return operation.apply(client, session, accountId, CAPABILITY, type);
     }

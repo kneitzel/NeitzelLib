@@ -19,10 +19,15 @@ import java.util.concurrent.atomic.AtomicReference;
  * Core (RFC 8620 §7.3) and Stalwart HTTP endpoints.
  */
 public final class ServerSentEvents {
+    /** Maximum buffered character count for an SSE event. */
     private static final int MAX_EVENT_CHARS = 256 * 1024;
 
     /** Transport interruption while opening or reading a server-sent event stream. */
     public static final class DisconnectedException extends IOException {
+        /**
+         * Wraps the I/O failure that interrupted the HTTP event stream.
+         * @param cause underlying failure
+         */
         private DisconnectedException(IOException cause) {
             super("HTTP event stream disconnected", cause);
         }
@@ -43,6 +48,7 @@ public final class ServerSentEvents {
                 throws IOException;
     }
 
+    /** Keeps this collection of static operations uninstantiable. */
     private ServerSentEvents() {}
 
     /**
@@ -130,6 +136,12 @@ public final class ServerSentEvents {
         return result;
     }
 
+    /**
+     * Reads the next character and classifies an I/O failure as a disconnect.
+     * @param reader character input from the HTTP response
+     * @return the character or end-of-stream indicator
+     * @throws IOException if the event stream disconnects during a read
+     */
     private static int next(BufferedReader reader) throws IOException {
         try {
             return reader.read();
@@ -138,6 +150,13 @@ public final class ServerSentEvents {
         }
     }
 
+    /**
+     * Accumulates bounded SSE fields and dispatches complete events until cancellation or end of input.
+     * @param reader character input from the HTTP response
+     * @param onEvent consumer of complete SSE events
+     * @param stopped predicate reporting requested cancellation
+     * @throws IOException if the stream disconnects, an event exceeds the bound or event processing fails
+     */
     private static void consume(
             BufferedReader reader, Event onEvent, java.util.function.BooleanSupplier stopped)
             throws IOException {

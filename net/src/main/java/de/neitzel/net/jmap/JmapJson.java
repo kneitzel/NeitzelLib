@@ -13,10 +13,18 @@ import java.util.function.Function;
 
 /** JSON codec and immutable Java representation shared by JMAP wire objects. */
 final class JmapJson {
+    /** Strict JSON codec shared by the JMAP envelope parsers. */
     static final Gson CODEC = new GsonBuilder().setStrictness(Strictness.STRICT).serializeNulls().create();
 
+    /** Keeps this collection of static operations uninstantiable. */
     private JmapJson() {}
 
+    /**
+     * Checks that a JSON element holds a string.
+     * @param value wire value to inspect
+     * @return the string value
+     * @throws IllegalArgumentException if the value is absent or is not a JSON string
+     */
     static String string(JsonElement value) {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
             throw new IllegalArgumentException("Expected a string in the JMAP Session");
@@ -24,12 +32,24 @@ final class JmapJson {
         return value.getAsString();
     }
 
+    /**
+     * Converts each JSON property while retaining its key and order.
+     * @param object parsed JSON object
+     * @param convert decoder for one JSON property
+     * @param <T> decoded record type
+     * @return immutable mapping of converted values
+     */
     static <T> Map<String, T> map(JsonObject object, Function<JsonElement, T> convert) {
         Map<String, T> values = new LinkedHashMap<>();
         object.entrySet().forEach(entry -> values.put(entry.getKey(), convert.apply(entry.getValue())));
         return Collections.unmodifiableMap(values);
     }
 
+    /**
+     * Decodes a JSON subtree into immutable Java collections and scalar values.
+     * @param json serialized JSON document
+     * @return decoded value, including null for JSON null
+     */
     static Object value(JsonElement json) {
         if (json.isJsonNull()) return null;
         if (json.isJsonObject()) return map(json.getAsJsonObject(), JmapJson::value);
@@ -40,6 +60,12 @@ final class JmapJson {
         return primitive.getAsString();
     }
 
+    /**
+     * Copies a JSON object recursively and validates its keys.
+     * @param source JSON object supplied by the caller
+     * @return immutable snapshot
+     * @throws IllegalArgumentException if a key is not a string or a value cannot be represented as JSON
+     */
     static Map<String, Object> freezeMap(Map<?, ?> source) {
         Map<String, Object> result = new LinkedHashMap<>();
         source.forEach((key, value) -> {
@@ -51,6 +77,12 @@ final class JmapJson {
         return Collections.unmodifiableMap(result);
     }
 
+    /**
+     * Validates and snapshots one value in the supported JSON data model.
+     * @param value wire value to inspect
+     * @return immutable equivalent
+     * @throws IllegalArgumentException if the value is outside the supported JSON model
+     */
     private static Object freeze(Object value) {
         if (value instanceof Map<?, ?> object) return freezeMap(object);
         if (value instanceof java.util.List<?> array) return array.stream().map(JmapJson::freeze).toList();

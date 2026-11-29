@@ -20,10 +20,18 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.atomic.*;
 
+/** Checks Stalwart registry write qualification and acknowledgement handling. */
 class RegistryWriterTest {
+    /** Creates an isolated test instance for JUnit. */
+    RegistryWriterTest() {}
+
+    /** Loopback HTTP listener owned by this fixture. */
     HttpServer server;
+    /** JMAP transport used for this account binding. */
     JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     JmapSession session;
+    /** Effective administrative permissions advertised by the fixture. */
     final Set<String> permissions =
             Set.of(
                     "sysSystemSettingsUpdate",
@@ -31,11 +39,19 @@ class RegistryWriterTest {
                     "sysDomainCreate",
                     "sysDomainDestroy",
                     "sysMailingListUpdate");
+    /** Most recent registry request captured by the test server. */
     final AtomicReference<JsonObject> sent = new AtomicReference<>();
+    /** Configurable method reply supplied by the test. */
     final AtomicReference<String> reply = new AtomicReference<>();
+    /** Number of requests observed by the fixture. */
     final AtomicInteger count = new AtomicInteger();
+    /** Schema revision advertised by the fixture. */
     final String hash = "kwT7MmoeiBb3I_igtxtQv6B4rBeqrYXNI0Eb40_edhM";
 
+    /**
+     * Starts a fresh loopback server for each test and binds the client to its endpoints.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @BeforeEach
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -90,12 +106,18 @@ class RegistryWriterTest {
                         Map.of());
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach
     void stop() {
         client.close();
         server.stop(0);
     }
 
+    /**
+     * Qualifies the writer against the requested fixture schema revision.
+     * @param revision schema version expected by the fixture
+     * @return registry writer under test
+     */
     RegistryWriter writer(String revision) {
         return new RegistryWriter(
                 client,
@@ -106,6 +128,7 @@ class RegistryWriterTest {
                 new StalwartSchema(revision, "{}"));
     }
 
+    /** Checks that malformed or unrelated registry results cannot confirm a submitted write. */
     @Test
     void doesNotConfirmMalformedOrUnexpectedRegistryResults() {
         var w = writer(hash);
@@ -127,6 +150,7 @@ class RegistryWriterTest {
         assertEquals(RegistryWriteResult.Status.REJECTED, refusal.status());
     }
 
+    /** Checks targeted patch paths and acceptance of a registry reply with no state tokens. */
     @Test
     void emitsOnlyTargetedPatchesAndAcceptsARegistryReplyWithoutStates() {
         var writer = writer(hash);
@@ -156,6 +180,7 @@ class RegistryWriterTest {
         assertEquals(3, count.get());
     }
 
+    /** Checks relationship ordering, creation IDs returned by the server and lost acknowledgements. */
     @Test
     void preservesLinkedObjectOrderAndServerAssignedIdAndReportsLostResponse() {
         var writer = writer(hash);

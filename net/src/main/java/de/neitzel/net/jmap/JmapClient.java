@@ -31,10 +31,15 @@ import java.util.function.Supplier;
  * Cancelling a submitted operation cannot undo a server-side change.
  */
 public final class JmapClient implements AutoCloseable {
+    /** Server origin used for endpoint discovery. */
     private final URI origin;
+    /** Maximum elapsed time of a client operation in nanoseconds. */
     private final long timeoutNanos;
+    /** Authorization suppliers keyed by normalized origin. */
     private final Map<URI, Supplier<String>> credentials;
+    /** HTTP transport used for requests to the configured origin. */
     private final HttpClient http;
+    /** Transfer coordinator sharing this client's credentials and transport. */
     private final BlobTransfer blobs;
 
     /**
@@ -162,6 +167,12 @@ public final class JmapClient implements AutoCloseable {
         return async(() -> JmapResponse.parse(requestBody(send(session.apiUrl(), request.json()))));
     }
 
+    /**
+     * Rejects an envelope exceeding an advertised request size or call-count limit.
+     * @param session discovered endpoints, accounts and capabilities
+     * @param request prepared request
+     * @throws IllegalArgumentException if a serialized request exceeds either Core limit
+     */
     private static void checkLimits(JmapSession session, JmapRequest request) {
         String exceeded = RequestLimits.from(session).exceeded(request);
         if (exceeded != null) throw new IllegalArgumentException("Request exceeds " + exceeded);
@@ -220,6 +231,12 @@ public final class JmapClient implements AutoCloseable {
         return async(()->blobs.read(session,accountId,blobId,type,name,consume));
     }
 
+    /**
+     * Submits a JMAP envelope using the client's cancellable worker.
+     * @param endpoint published JMAP API URL
+     * @param json serialized JSON document
+     * @return future carrying the response body or request rejection
+     */
     private CompletableFuture<String> post(URI endpoint, String json) {
         return async(() -> requestBody(send(endpoint, json)));
     }
@@ -262,6 +279,11 @@ public final class JmapClient implements AutoCloseable {
                 });
     }
 
+    /**
+     * Looks up credentials for the exact origin of this request.
+     * @param target complete endpoint URI
+     * @return request builder carrying the applicable authorization
+     */
     private HttpRequest.Builder authorized(URI target) {
         var builder = HttpRequest.newBuilder(target);
         var supplier = credentials.get(originOf(target));
@@ -272,6 +294,14 @@ public final class JmapClient implements AutoCloseable {
         return builder;
     }
 
+    /**
+     * Sends a JSON POST or a discovery GET when the body is absent.
+     * @param target complete endpoint URI
+     * @param body serialized API request, or null for a session GET
+     * @return HTTP response with its text body
+     * @throws IOException if reading or validating the wire data fails
+     * @throws InterruptedException if the worker is interrupted
+     */
     private HttpResponse<String> send(URI target, String body) throws IOException, InterruptedException {
         var builder = authorized(target).header("Accept", "application/json");
         if (body != null) {
@@ -282,6 +312,12 @@ public final class JmapClient implements AutoCloseable {
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Classifies failed API requests using HTTP status and problem details.
+     * @param response server response to inspect
+     * @return successful JMAP response body
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static String requestBody(HttpResponse<String> response) throws IOException {
         if (response.statusCode() != 200) {
             throw JmapRequestException.from(response.statusCode(),
@@ -290,20 +326,44 @@ public final class JmapClient implements AutoCloseable {
         return response.body();
     }
 
+    /**
+     * Checks the HTTP response to a session request.
+     * @param response server response to inspect
+     * @return successful session response body
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static String body(HttpResponse<String> response) throws IOException {
         if (response.statusCode() != 200) throw new JmapHttpException(response.statusCode());
         return response.body();
     }
 
+    /**
+     * Runs a value-producing operation under the client's timeout and cancellation policy.
+     * @param task value-producing request operation
+     * @param <T> result type of the asynchronous operation
+     * @return future linked to the worker
+     */
     private <T> CompletableFuture<T> async(Callable<T> task) {
         var result = new CompletableFuture<T>();
         startWorker(result, () -> result.complete(task.call()));
         return result;
     }
 
+    /** Blocking client operation executed by a cancellable worker. */
     @FunctionalInterface
-    private interface Operation { void run() throws Exception; }
+    private interface Operation {
+        /**
+         * Executes the blocking part of a client request.
+         * @throws Exception if the underlying request fails or is interrupted
+         */
+        void run() throws Exception;
+    }
 
+    /**
+     * Links a virtual-thread operation to its deadline, result and cancellation.
+     * @param result future completed by the worker or its deadline
+     * @param task work to run on the request worker
+     */
     private void startWorker(CompletableFuture<?> result, Operation task) {
         var worker = Thread.ofVirtual().unstarted(() -> {
             try {
@@ -319,6 +379,12 @@ public final class JmapClient implements AutoCloseable {
         worker.start();
     }
 
+    /**
+     * Requires a bare HTTP origin for credential configuration.
+     * @param uri HTTP URI to inspect
+     * @return canonical scheme, host and port
+     * @throws IllegalArgumentException if the URI includes a path beyond the root or a query
+     */
     private static URI originKey(URI uri) {
         URI origin = originOf(uri);
         if (!(uri.getPath().isEmpty() || "/".equals(uri.getPath())) || uri.getRawQuery() != null) {
@@ -327,6 +393,12 @@ public final class JmapClient implements AutoCloseable {
         return origin;
     }
 
+    /**
+     * Extracts the credential lookup origin from an HTTP endpoint.
+     * @param uri HTTP URI to inspect
+     * @return normalized HTTP origin
+     * @throws IllegalArgumentException if the endpoint lacks a valid, permitted HTTP authority
+     */
     static URI originOf(URI uri) {
         String host = uri.getHost();
         String scheme = uri.getScheme();

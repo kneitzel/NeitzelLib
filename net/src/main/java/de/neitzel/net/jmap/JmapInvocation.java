@@ -3,15 +3,33 @@ package de.neitzel.net.jmap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /**
  * Standard JMAP Core Invocation triple for a method call or one of its responses
  * (RFC 8620 §3.2, {@code urn:ietf:params:jmap:core}). The method's own
  * specification defines its arguments and any additional capability.
  */
+@Accessors(fluent = true)
 public final class JmapInvocation {
+    /**
+     * Reads wire position 0 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
+     * @return method or response name, including {@code error} for a method failure
+     */
+    @Getter
     private final String name;
+    /**
+     * Reads wire position 1 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
+     * @return deeply immutable named arguments or return values, including unknown properties
+     */
+    @Getter
     private final Map<String, Object> arguments;
+    /**
+     * Reads wire position 2 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
+     * @return call ID, shared by all responses emitted by the initiating method
+     */
+    @Getter
     private final String callId;
 
     /**
@@ -27,24 +45,6 @@ public final class JmapInvocation {
         this.arguments = JmapJson.freezeMap(arguments);
         this.callId = Objects.requireNonNull(callId);
     }
-
-    /**
-     * Reads wire position 0 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
-     * @return method or response name, including {@code error} for a method failure
-     */
-    public String name() { return name; }
-
-    /**
-     * Reads wire position 1 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
-     * @return deeply immutable named arguments or return values, including unknown properties
-     */
-    public Map<String, Object> arguments() { return arguments; }
-
-    /**
-     * Reads wire position 2 of a Standard JMAP Core Invocation (RFC 8620 §3.2).
-     * @return call ID, shared by all responses emitted by the initiating method
-     */
-    public String callId() { return callId; }
 
     /**
      * Constructs the Standard JMAP Core {@code ResultReference} (RFC 8620 §3.7)
@@ -70,6 +70,10 @@ public final class JmapInvocation {
         return "#" + Objects.requireNonNull(creationId);
     }
 
+    /**
+     * Encodes the method name, arguments and call ID in protocol order.
+     * @return three-element invocation tuple
+     */
     List<Object> wire() {
         return List.of(name, arguments, callId);
     }

@@ -26,6 +26,13 @@ import javax.net.ssl.TrustManagerFactory;
 
 /** Explicit application integration test against the private Stalwart 1.2.1 loopback fixture. */
 class ControlledMailProbeIT {
+    /** Creates an isolated integration-test instance for JUnit. */
+    ControlledMailProbeIT() {}
+
+    /**
+     * Verifies submission by the sender and independent mailbox receipt in a controlled recipient account.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void verifySubmissionAndReceiptInSeparateInternalAccounts() throws Exception {
         Path dir = Path.of(System.getenv("STALWART_FX_FIXTURE"));
@@ -101,6 +108,13 @@ class ControlledMailProbeIT {
         }
     }
 
+    /**
+     * Creates a client authorized for the specified fixture account.
+     * @param origin origin of the fixture or remote endpoint
+     * @param user fixture account username
+     * @param password fixture account password
+     * @return origin-scoped JMAP client
+     */
     private static JmapClient client(URI origin, String user, String password) {
         String basic =
                 Base64.getEncoder()

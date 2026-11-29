@@ -14,9 +14,18 @@
 The JavaDoc identifies the protocol origin and applicable capability on the API types.
 The Stalwart adapter was qualified against the 1.2.1 Community schema. Read coverage, write qualification, edition and effective account permissions are checked separately. Session acquisition and server-side diagnostics also use Stalwart HTTP endpoints outside the JMAP registry. [Stalwart management examples, schema and permissions](STALWART.md)
 
+## Build and inspect the API
+
+From the NeitzelLib root, run `./mvnw -pl net -am clean verify` to compile the
+library, run its tests and attach the API documentation. The build expands Lombok
+during `generate-sources`, preserving the fluent JMAP accessors and their protocol
+descriptions in the generated documentation. To also inspect private members,
+run `./mvnw -pl net javadoc:javadoc -Dshow=private`. Generate the test
+documentation separately with `./mvnw -pl net test-compile javadoc:test-javadoc -Dshow=private`.
+
 ## Connect to a JMAP server
 
-Use Java 25 and the `de.neitzel.lib:net` artifact. A server origin, a
+Use JDK 25.0.5.1 or a newer Java 25 maintenance update and the `de.neitzel.lib:net` artifact. A server origin, a
 deadline and a source of Authorization header values configure the client.
 Only origins explicitly present in the credentials map receive a header.
 A source can return a fresh token for each request. Use an empty map to

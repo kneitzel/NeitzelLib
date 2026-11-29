@@ -14,7 +14,15 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks Core batching limits, wire ordering and creation dependencies. */
 class JmapBatchTest {
+    /** Creates an isolated test instance for JUnit. */
+    JmapBatchTest() {}
+
+    /**
+     * Checks that implicit responses and method errors survive batching at the advertised limit.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void preservesImplicitResponsesAndMethodErrorsAtTheAdvertisedLimit() throws Exception {
         var received = new AtomicReference<String>();
@@ -53,6 +61,7 @@ class JmapBatchTest {
         }
     }
 
+    /** Checks that independent calls split while result and creation references stay with their producers. */
     @Test
     void plansIndependentRequestsAndPreservesResultAndCreationDependencies() {
         var session = session(URI.create("https://example.org"), 2);
@@ -68,6 +77,7 @@ class JmapBatchTest {
                 request.partition(session).stream().map(JmapRequest::methodCalls).toList());
     }
 
+    /** Checks that an oversized reference chain is rejected before the first request is sent. */
     @Test
     void excessiveReferenceChainIsRejectedBeforeSendingAnyRequest() {
         URI origin = URI.create("http://127.0.0.1:1");
@@ -84,6 +94,10 @@ class JmapBatchTest {
         }
     }
 
+    /**
+     * Distinguishes a structured JMAP problem document from an unstructured HTTP failure.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void distinguishesRequestProblemFromBareHttpFailure() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -116,6 +130,7 @@ class JmapBatchTest {
         }
     }
 
+    /** Checks that a seeded creation ID stays in the batch containing every possible local producer. */
     @Test
     void seededCreationReferenceStaysWithAllPossibleInRequestProducers() {
         var first = new JmapInvocation("Thing/set", Map.of("create", Map.of("tmp", Map.of())), "1");
@@ -128,6 +143,7 @@ class JmapBatchTest {
         assertThrows(IllegalArgumentException.class, () -> request.partition(session(URI.create("https://example.org"), 2)));
     }
 
+    /** Exercises a result-referenced creation map that replaces an initially supplied ID. */
     @Test
     void dynamicallyResolvedCreationMapsCanOverrideASeed() {
         var echo = new JmapInvocation("Core/echo", Map.of("obj", Map.of("m", Map.of("name", "New"))), "1");
@@ -144,6 +160,7 @@ class JmapBatchTest {
         }
     }
 
+    /** Checks that a dynamic creation map can overlap producer IDs on either side of the call. */
     @Test
     void dynamicallyResolvedCreationMapsMayRepeatEarlierAndLaterCreationIds() {
         var first = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("m", Map.of("name", "First"))), "0");
@@ -158,6 +175,7 @@ class JmapBatchTest {
                 () -> new JmapRequest(List.of(), List.of(echo, dynamic, last), null).partition(limit));
     }
 
+    /** Checks that a result-referenced argument can consume an earlier creation. */
     @Test
     void dynamicallySuppliedIdArgumentsCanConsumeAnEarlierCreation() {
         var create = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("m", Map.of("name", "New"))), "0");
@@ -169,6 +187,9 @@ class JmapBatchTest {
                 () -> request.partition(session(URI.create("https://example.org"), 2)));
     }
 
+    /**
+     * Checks that Core/echo payloads containing hash strings or create keys leave batch planning unchanged.
+     */
     @Test
     void echoTreatsNestedHashStringsAndCreateMembersAsPayload() {
         var first = new JmapInvocation("Core/echo", Map.of("create", Map.of("tmp", 42)), "1");
@@ -185,6 +206,7 @@ class JmapBatchTest {
                 seeded.partition(session).stream().map(JmapRequest::methodCalls).toList());
     }
 
+    /** Checks request-size boundaries using actual UTF-8 octets. */
     @Test
     void exactUtf8SizeIsAcceptedAndOneByteLessIsRejected() {
         String wire = "{\"using\":[\"urn:ietf:params:jmap:core\"],\"methodCalls\":[[\"Core/echo\",{\"text\":\"雪\"},\"x\"]]}";
@@ -197,10 +219,22 @@ class JmapBatchTest {
         assertTrue(failure.getMessage().contains("maxSizeRequest"));
     }
 
+    /**
+     * Creates a session advertising the batch limits under test.
+     * @param origin origin of the fixture or remote endpoint
+     * @param limit advertised limit under test
+     * @return session bound to the loopback API
+     */
     private static JmapSession session(URI origin, int limit) {
         return session(origin, Map.of("maxCallsInRequest", limit));
     }
 
+    /**
+     * Creates a session advertising the batch limits under test.
+     * @param origin origin of the fixture or remote endpoint
+     * @param limits capability limits to enforce
+     * @return session bound to the loopback API
+     */
     private static JmapSession session(URI origin, Map<String, Object> limits) {
         String endpoint = origin.toString();
         return new JmapSession("test", "S", origin.resolve("/api"), endpoint, endpoint, endpoint,

@@ -13,7 +13,15 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.*;
 
+/** Checks MIME imports and independent streaming of selected attachments. */
 class MailArchiveTest {
+    /** Creates an isolated test instance for JUnit. */
+    MailArchiveTest() {}
+
+    /**
+     * Checks that a redirect or non-JMAP success response leaves the import outcome indeterminate.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void nonJmapSuccessAndRedirectCannotRuleOutAnAppliedImport() throws Exception {
         try(var wire=new StandardServer(Map.of(MailAccount.CAPABILITY,Map.of()))){
             for(int status: List.of(204,303,403,503)){
@@ -29,6 +37,11 @@ class MailArchiveTest {
         }
     }
 
+    /**
+     * Checks MIME import, header-only projection and independent streaming of the selected attachment.
+     * @param tmp temporary directory managed by JUnit
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void importsMimeAndSeparatesHeaderProjectionFromAttachmentStreaming(@TempDir Path tmp)
             throws Exception {

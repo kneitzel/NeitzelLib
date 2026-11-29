@@ -5,6 +5,8 @@ import de.neitzel.net.jmap.core.JmapSetOutcomeUnknownException;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /**
  * Inconclusive Standard JMAP Mail Email/set creation ({@code urn:ietf:params:jmap:mail}, RFC 8621
@@ -13,18 +15,44 @@ import java.util.concurrent.CompletableFuture;
  * {@link JmapSetOutcomeUnknownException}, including any serverPartialFail requirement for full
  * resynchronization (RFC 8620 §3.6.2).
  */
+@Accessors(fluent = true)
 public final class ProbeDraftOutcomeUnknownException extends IOException {
+    /** Serialization version of this exception. */
     private static final long serialVersionUID = 1L;
 
+    /** Mail account used to recover the sender's unconfirmed draft. */
     private final transient MailAccount sender;
+    /** Sender address used to reconcile the missing draft result. */
     private final transient String from;
 
-    /** Sender-side target Mailbox.id for the inconclusive Email/set. */
+    /** Sender-side target Mailbox.id for the inconclusive Email/set.
+     * -- GETTER --
+     * Returns the original wire Mailbox.id from Email.mailboxIds (Standard JMAP Mail, {@code
+     * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.1).
+     *
+     * @return sender-side draft mailbox used for the inconclusive create
+     */
+    @Getter
     private final String draftsMailboxId;
 
-    /** Single wire Email.messageId value sent in the inconclusive Email/set. */
+    /** Single wire Email.messageId value sent in the inconclusive Email/set.
+     * -- GETTER --
+     * Returns the generated wire Email.messageId used in the attempted creation (Standard JMAP
+     * Mail, {@code urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
+     *
+     * @return single Message-ID value without angle brackets
+     */
+    @Getter
     private final String messageId;
 
+    /**
+     * Retains the sender and marker needed to reconcile a possibly created draft.
+     * @param cause underlying failure
+     * @param sender sender account binding
+     * @param draftsMailboxId selected sender's Drafts mailbox ID
+     * @param messageId immutable Message-ID used for reconciliation
+     * @param from expected sender address
+     */
     ProbeDraftOutcomeUnknownException(
             JmapSetOutcomeUnknownException cause,
             MailAccount sender,
@@ -36,26 +64,6 @@ public final class ProbeDraftOutcomeUnknownException extends IOException {
         this.draftsMailboxId = draftsMailboxId;
         this.messageId = messageId;
         this.from = from;
-    }
-
-    /**
-     * Returns the original wire Mailbox.id from Email.mailboxIds (Standard JMAP Mail, {@code
-     * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.1).
-     *
-     * @return sender-side draft mailbox used for the inconclusive create
-     */
-    public String draftsMailboxId() {
-        return draftsMailboxId;
-    }
-
-    /**
-     * Returns the generated wire Email.messageId used in the attempted creation (Standard JMAP
-     * Mail, {@code urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
-     *
-     * @return single Message-ID value without angle brackets
-     */
-    public String messageId() {
-        return messageId;
     }
 
     /**

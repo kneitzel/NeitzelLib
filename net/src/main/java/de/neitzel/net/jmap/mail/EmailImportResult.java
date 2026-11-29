@@ -3,8 +3,11 @@ package de.neitzel.net.jmap.mail;
 import de.neitzel.net.jmap.JmapInvocation;
 
 import java.util.Map;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Per-message Standard JMAP Email/import outcome (urn:ietf:params:jmap:mail, RFC 8621 §4.8). */
+@Accessors(fluent = true)
 public final class EmailImportResult {
     /** Distinguishes server confirmation, explicit refusal and an inconclusive write response. */
     public enum Status {
@@ -16,8 +19,15 @@ public final class EmailImportResult {
         UNKNOWN
     }
 
+    /** Reads the outcome of the submitted import.
+     * @return classified result of Standard Email/import */
+    @Getter
     private final Status status;
+    /** Per-object server evidence for the reported import outcome. */
     private final Map<String, Object> details;
+    /** Reads wire newState from the Email/import response (RFC 8621 §4.8).
+     * @return Email collection state or null when unavailable */
+    @Getter
     private final String state;
 
     /**
@@ -30,12 +40,6 @@ public final class EmailImportResult {
         this.status = status;
         this.details = new JmapInvocation("Email/import", details, "result").arguments();
         this.state = state;
-    }
-
-    /** Reads the outcome of the submitted import.
-     * @return classified result of Standard Email/import */
-    public Status status() {
-        return status;
     }
 
     /** Reads Email.id from the created result (RFC 8621 §4.8).
@@ -54,12 +58,6 @@ public final class EmailImportResult {
      * @return collection-local thread ID, null without confirmation */
     public String threadId() {
         return status == Status.CREATED ? (String) details.get("threadId") : null;
-    }
-
-    /** Reads wire newState from the Email/import response (RFC 8621 §4.8).
-     * @return Email collection state or null when unavailable */
-    public String state() {
-        return state;
     }
 
     /** Reads all original fields of an object-level or method-level rejection.

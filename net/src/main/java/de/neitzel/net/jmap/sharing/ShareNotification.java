@@ -1,22 +1,21 @@
 package de.neitzel.net.jmap.sharing;
 
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 /** A read-only Standard JMAP ShareNotification (urn:ietf:params:jmap:principals, RFC 9670 §3). */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class ShareNotification {
-    private final Map<String, Object> fields;
-
-    ShareNotification(Map<String, Object> fields) {
-        this.fields = fields;
-    }
-
     /**
      * Reads the original immutable wire object, including extensions as received.
      * @return all returned fields and nested JSON values
      */
-    public Map<String, Object> fields() {
-        return fields;
-    }
+    @Getter
+    private final Map<String, Object> fields;
 
     /**
      * Reads wire {@code id} from Standard ShareNotification (RFC 9670 §3).
@@ -82,6 +81,11 @@ public final class ShareNotification {
         return rights("oldRights");
     }
 
+    /**
+     * Decodes an optional before- or after-change rights map.
+     * @param field wire property to read
+     * @return reported Boolean rights by name, or null when absent
+     */
     private Map<String, Boolean> rights(String field) {
         if (fields.get(field) == null) return null;
         var result = new LinkedHashMap<String, Boolean>();

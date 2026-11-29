@@ -23,16 +23,32 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks schema-qualified Stalwart directory reads and typed relationships. */
 class StalwartDirectoryTest {
+    /** Creates an isolated test instance for JUnit. */
+    StalwartDirectoryTest() {}
+
+    /** Method names observed by the loopback server in arrival order. */
     private final List<String> methods = new CopyOnWriteArrayList<>();
+    /** Property lists actually requested by the directory reader. */
     private final List<JsonArray> projections = new CopyOnWriteArrayList<>();
+    /** JMAP transport used for this account binding. */
     private JmapClient client;
+    /** Directory reader bound to the fixture. */
     private StalwartDirectory directory;
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** Recorded registry dataset served by the loopback listener. */
     private JsonObject fixture;
+    /** Whether the fixture rejects Query with a method error. */
     private boolean rejectQuery;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private JmapSession session;
 
+    /**
+     * Starts a fresh loopback server for each test and binds the client to its endpoints.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @BeforeEach void start() throws Exception {
         try (var input = getClass().getResourceAsStream("/stalwart/directory-1.2.1.json")) {
             fixture = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -84,8 +100,10 @@ class StalwartDirectoryTest {
         directory = new StalwartDirectory(client,session,"a");
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach void stop() { server.stop(0); client.close(); }
 
+    /** Checks that legacy activation spellings are selected only when published by the server schema. */
     @Test void selectsLegacyActivationFieldsOnlyWhenPublishedInSchema() {
         String legacy = """
                 {"schemas":{"x:Domain":{"type":"single","schemaName":"x:Domain"},
@@ -110,6 +128,7 @@ class StalwartDirectoryTest {
         assertNull(directory.domains().get(List.of("home")).result().toCompletableFuture().join().objects().get("home").enabled());
     }
 
+    /** Checks that a directory query exposes only the safe classification of a method error. */
     @Test void queryExposesOnlySafeMethodErrorEvidence() {
         rejectQuery = true;
         DirectoryRead<String> query = directory.accounts().query(new JmapQuery(12));
@@ -121,6 +140,7 @@ class StalwartDirectoryTest {
         assertFalse(result.toString().contains("LEAK-SENTINEL"));
     }
 
+    /** Distinguishes an omitted collection from an explicitly empty one. */
     @Test void omittedCollectionFieldsRemainUnknownAndExplicitEmptiesRemainEmpty() {
         String unknown = """
                 {"fields":{},"schemas":{}}
@@ -138,6 +158,7 @@ class StalwartDirectoryTest {
         assertNull(receivedRoom.groups());
     }
 
+    /** Checks that a malformed timestamp diagnostic omits the supplied value. */
     @Test void invalidServerTimestampsProduceValueFreeDiagnostics() {
         var record = fixture.getAsJsonArray("x:DkimSignature").get(0).getAsJsonObject();
         record.addProperty("createdAt","LEAK-SENTINEL");
@@ -147,6 +168,7 @@ class StalwartDirectoryTest {
         assertNull(failure.getCause().getCause());
     }
 
+    /** Checks domain-specific DNS suggestions and distinguishes omitted from empty zone data. */
     @Test void readsOnlyTheSelectedPublicZoneAndPreservesAbsentOrEmptySuggestions() {
         var row = fixture.getAsJsonArray("x:Domain").get(0).getAsJsonObject();
         var id = row.get("id").getAsString();
@@ -161,6 +183,7 @@ class StalwartDirectoryTest {
         assertEquals(List.of("absent"), directory.domainZone("absent").result().toCompletableFuture().join().notFound());
     }
 
+    /** Checks preservation of typed references when the directory includes multiple domains. */
     @Test void readsDirectoryAndPreservesTypedLinksAcrossDomains() {
         var domainIds = directory.domains().query(new JmapQuery(10)).result().toCompletableFuture().join().ids();
         var domains = directory.domains().get(domainIds).result().toCompletableFuture().join().objects();

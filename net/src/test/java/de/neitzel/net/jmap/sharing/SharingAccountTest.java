@@ -9,9 +9,18 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
+/** Checks principal discovery and change tracking for sharing notifications. */
 class SharingAccountTest {
+    /** Creates an isolated test instance for JUnit. */
+    SharingAccountTest() {}
+
+    /** Capability URI advertised by this fixture. */
     static final String CAP = "urn:ietf:params:jmap:principals";
 
+    /**
+     * Checks individual and group projections while preserving missing IDs and permission denials.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void resolvesIndividualsAndGroupsWithOriginalNotFoundAndForbidden() throws Exception {
         try (var wire = new StandardServer(Map.of(CAP, Map.of("currentUserPrincipalId", "p1")))) {
@@ -90,6 +99,10 @@ class SharingAccountTest {
         }
     }
 
+    /**
+     * Checks notification resynchronization and retention of unknown rights and extension fields.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void reloadsShareNotificationChangesAndPreservesUnknownRightsAndWireProperties()
             throws Exception {

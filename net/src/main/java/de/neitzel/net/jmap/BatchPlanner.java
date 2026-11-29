@@ -5,11 +5,21 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /** Finds adjacent groups that can be sent independently without moving any method. */
 final class BatchPlanner {
+    /** Keeps this collection of static operations uninstantiable. */
     private BatchPlanner() {}
 
+    /**
+     * Groups calls without separating a consumer from potential producers of its result or creation references.
+     * @param request prepared request
+     * @param limits capability limits to enforce
+     * @return ordered request envelopes within the advertised limits
+     * @throws IllegalArgumentException if a reference has no earlier producer or an indivisible envelope exceeds a limit
+     */
     static List<JmapRequest> partition(JmapRequest request, RequestLimits limits) {
         if (limits.exceeded(request) == null) return List.of(request);
         List<JmapInvocation> calls = request.methodCalls();
@@ -66,16 +76,23 @@ final class BatchPlanner {
     }
 
     /** Tracks the first method that could have assigned each creation ID within this envelope. */
+    @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
     private static final class CreationDependencies {
+        /** Initial bindings supplied in the envelope's createdIds member. */
         private final Map<String, String> seeded;
+        /** First producing call index for each statically named creation ID. */
         private final Map<String, Integer> explicit = new HashMap<>();
+        /** Earliest call that can produce any creation ID. */
         private int firstProducer = Integer.MAX_VALUE;
+        /** Earliest call whose creation IDs depend on a result reference. */
         private int firstDynamic = Integer.MAX_VALUE;
 
-        CreationDependencies(Map<String, String> seeded) {
-            this.seeded = seeded;
-        }
-
+        /**
+         * Records explicit and dynamically resolved creation maps at the current call index.
+         * @param arguments named invocation arguments
+         * @param index position of the current call in its envelope
+         * @return earliest potentially overlapping producer, or the current index
+         */
         int recordProducers(Map<String, Object> arguments, int index) {
             int first = index;
             for (String member : List.of("create", "emails")) {
@@ -97,6 +114,12 @@ final class BatchPlanner {
             return first;
         }
 
+        /**
+         * Searches nested keys and values for creation references that constrain a batch boundary.
+         * @param value wire value to inspect
+         * @param own index of the consuming call
+         * @return earliest method that must stay with this consumer
+         */
         int earliestReference(Object value, int own) {
             int first = own;
             if (value instanceof String text && text.startsWith("#")) {

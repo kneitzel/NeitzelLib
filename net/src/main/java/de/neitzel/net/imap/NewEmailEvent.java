@@ -2,6 +2,8 @@ package de.neitzel.net.imap;
 
 import javax.mail.Message;
 import java.util.EventObject;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Event class representing the occurrence of a new email.
@@ -14,7 +16,15 @@ public class NewEmailEvent extends EventObject {
      * Represents the email message associated with the NewEmailEvent.
      * This field encapsulates the content and metadata of the email
      * received, allowing event listeners to process the message details.
+     * -- GETTER --
+     * Returns the received mail message.
+     * @return the received mail message
+     * -- SETTER --
+     * Sets the received mail message.
+     * @param message the received mail message
      */
+    @Getter
+    @Setter
     protected Message message;
 
     /**
@@ -22,7 +32,15 @@ public class NewEmailEvent extends EventObject {
      * When true, it signifies that the event has been handled and no further
      * processing is required. It is used to prevent multiple handling
      * of the same event.
+     * -- GETTER --
+     * Returns whether a listener has handled the event.
+     * @return whether a listener has handled the event
+     * -- SETTER --
+     * Sets whether a listener has handled the event.
+     * @param handled whether a listener has handled the event
      */
+    @Getter
+    @Setter
     protected boolean handled = false;
 
     /**
@@ -37,37 +55,5 @@ public class NewEmailEvent extends EventObject {
     public NewEmailEvent(Object source, Message message) {
         super(source);
         this.message = message;
-    }
-
-    /**
-     * Returns the received mail message.
-     * @return the received mail message
-     */
-    public Message getMessage() {
-        return message;
-    }
-
-    /**
-     * Sets the received mail message.
-     * @param message the received mail message
-     */
-    public void setMessage(Message message) {
-        this.message = message;
-    }
-
-    /**
-     * Returns whether a listener has handled the event.
-     * @return whether a listener has handled the event
-     */
-    public boolean isHandled() {
-        return handled;
-    }
-
-    /**
-     * Sets whether a listener has handled the event.
-     * @param handled whether a listener has handled the event
-     */
-    public void setHandled(boolean handled) {
-        this.handled = handled;
     }
 }

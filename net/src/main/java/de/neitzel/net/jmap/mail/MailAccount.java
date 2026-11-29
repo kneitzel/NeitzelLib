@@ -8,9 +8,6 @@ import de.neitzel.net.jmap.core.JmapReader;
 import de.neitzel.net.jmap.core.JmapSet;
 import de.neitzel.net.jmap.core.JmapSetOutcomeUnknownException;
 
-import lombok.Getter;
-import lombok.experimental.Accessors;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +16,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Standard JMAP Mail operations on one explicitly selected account under RFC 8621 §§2, 4. */
 public final class MailAccount {
@@ -180,6 +179,13 @@ public final class MailAccount {
         return findMatches(mailboxId,marker.messageId(),null,false);
     }
 
+    /**
+     * Searches for an exact draft marker in the sender's mailbox.
+     * @param mailboxId mailbox to search
+     * @param marker unique delivery probe Message-ID
+     * @param from expected sender address
+     * @return the uniquely matched draft, or an empty optional when no draft matches
+     */
     CompletableFuture<Optional<ProbeEmail>> findDraft(
             String mailboxId, String marker, String from) {
         return findMatches(mailboxId, marker, from, true)
@@ -190,6 +196,14 @@ public final class MailAccount {
                         });
     }
 
+    /**
+     * Filters candidate messages by mailbox, marker and sender, with optional draft matching.
+     * @param mailboxId mailbox to search
+     * @param marker unique delivery probe Message-ID
+     * @param from sender to match, or null when the marker alone identifies the SMTP probe
+     * @param draft whether only draft messages qualify
+     * @return exactly matched probe messages
+     */
     private CompletableFuture<List<ProbeEmail>> findMatches(
             String mailboxId, String marker, String from, boolean draft) {
         var filter = Map.of("inMailbox", mailboxId, "subject", ProbeEmail.subjectFor(marker));
@@ -226,10 +240,19 @@ public final class MailAccount {
                 .toCompletableFuture();
     }
 
+    /**
+     * Binds a Core reader to the selected Mail data type.
+     * @param type Mail object type to query
+     * @return account-scoped reader
+     */
     private JmapReader reader(String type) {
         return new JmapReader(client, session, accountId, CAPABILITY, type);
     }
 
+    /**
+     * Rejects a partial read before using it as probe evidence.
+     * @param result mailbox or message read used as evidence
+     */
     private static void requireComplete(JmapReadResult result) {
         if (result.status() == JmapReadResult.Status.METHOD_ERROR) {
             throw invalid("JMAP method error: " + result.methodError().arguments().get("type"));
@@ -238,6 +261,11 @@ public final class MailAccount {
             throw invalid("Incomplete JMAP read: " + result.status());
     }
 
+    /**
+     * Classifies an unusable mail response as an asynchronous I/O failure.
+     * @param message diagnostic for the invalid response
+     * @return failure for the current operation
+     */
     private static CompletionException invalid(String message) {
         return new CompletionException(new IOException(message));
     }

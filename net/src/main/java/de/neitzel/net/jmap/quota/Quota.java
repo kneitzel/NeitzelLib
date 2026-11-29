@@ -133,6 +133,12 @@ public record Quota(
         return description;
     }
 
+    /**
+     * Decodes the advertised resource, type scope and limits of a quota.
+     * @param row wire record being decoded
+     * @return typed quota projection
+     * @throws IllegalArgumentException if required quota values are missing or malformed
+     */
     static Quota from(Map<String, Object> row) {
         if (!(row.get("types") instanceof List<?> types))
             throw new IllegalArgumentException("Missing Quota.types");
@@ -149,6 +155,14 @@ public record Quota(
                 (String) row.get("description"));
     }
 
+    /**
+     * Reads an optional exact integer quota property.
+     * @param row wire record being decoded
+     * @param name numeric quota property to decode
+     * @return the numeric property or null
+     * @throws IllegalArgumentException if the quota value has an unexpected wire type
+     * @throws ArithmeticException if the number cannot be represented as an exact long
+     */
     private static Long number(Map<String, Object> row, String name) {
         Object value = row.get(name);
         if (value == null) return null;
@@ -156,6 +170,11 @@ public record Quota(
         throw new IllegalArgumentException("Invalid Quota." + name);
     }
 
+    /**
+     * Rejects values outside the unsigned JMAP integer range.
+     * @param value candidate quota counter
+     * @throws IllegalArgumentException if the count is negative or exceeds the JMAP integer bound
+     */
     private static void validate(long value) {
         if (value < 0 || value > ((1L << 53) - 1))
             throw new IllegalArgumentException("Invalid unsigned JMAP quota value");

@@ -36,16 +36,25 @@ public final class StalwartAccess implements AutoCloseable {
     /** Stalwart 1.2.1 OAuth scope for administrative access, still bounded by account rights. */
     public static final String FULL_SCOPE = "urn:stalwart:oauth:scope:full";
 
+    /** OAuth error codes safe to expose to client diagnostics. */
     private static final Set<String> OAUTH_ERRORS = Set.of("invalid_grant", "invalid_client", "invalid_scope",
             "invalid_request", "unauthorized_client", "unsupported_grant_type", "access_denied",
             "server_error", "temporarily_unavailable");
+    /** Maximum response body size for metadata requests in bytes. */
     private static final int MAX_METADATA_BYTES = 1024 * 1024;
+    /** Maximum uncompressed schema response size in bytes. */
     private static final int MAX_SCHEMA_BYTES = 16 * 1024 * 1024;
+    /** Expected path prefix of a versioned Stalwart schema. */
     private static final String SCHEMA_PATH = "/api/schema/";
+    /** Last successfully loaded versioned registry schema. */
     private volatile StalwartSchema cachedSchema;
+    /** Server origin used for endpoint discovery. */
     private final URI origin;
+    /** HTTP transport used for requests to the configured origin. */
     private final HttpClient http;
+    /** Deadline applied to an individual HTTP operation. */
     private final Duration timeout;
+    /** Source of the current Authorization header for this origin. */
     private final Supplier<String> authorization;
 
     /**
@@ -100,6 +109,11 @@ public final class StalwartAccess implements AutoCloseable {
         return readSchema(0);
     }
 
+    /**
+     * Follows the advertised same-origin schema version and caches the matching document.
+     * @param retries remaining attempts to follow a changing schema
+     * @return version-qualified schema
+     */
     private CompletableFuture<StalwartSchema> readSchema(int retries) {
         return get("/api/schema", MAX_METADATA_BYTES).thenCompose(response -> {
             if (!isRedirect(response)) {
@@ -133,6 +147,11 @@ public final class StalwartAccess implements AutoCloseable {
         });
     }
 
+    /**
+     * Recognizes HTTP redirects accepted during schema discovery.
+     * @param response server response to inspect
+     * @return whether the status is a supported redirect
+     */
     private static boolean isRedirect(HttpResponse<?> response) {
         return switch (response.statusCode()) {
             case 301, 302, 303, 307, 308 -> true;
@@ -140,6 +159,11 @@ public final class StalwartAccess implements AutoCloseable {
         };
     }
 
+    /**
+     * Checks the redirect origin and extracts the advertised schema revision.
+     * @param response server response to inspect
+     * @return validated schema hash
+     */
     private String schemaHash(HttpResponse<?> response) {
         URI target;
         try {
@@ -157,6 +181,11 @@ public final class StalwartAccess implements AutoCloseable {
         return hash;
     }
 
+    /**
+     * Wraps malformed administrative metadata as an asynchronous I/O failure.
+     * @param message diagnostic for the invalid response
+     * @return classified response failure
+     */
     private static CompletionException malformed(String message) {
         return new CompletionException(new IOException(message));
     }
@@ -188,6 +217,11 @@ public final class StalwartAccess implements AutoCloseable {
         return tokens(Map.of("grant_type", "refresh_token", "client_id", clientId, "refresh_token", refreshToken));
     }
 
+    /**
+     * Posts a URL-encoded OAuth token request and validates the response.
+     * @param fields OAuth token-endpoint form fields
+     * @return issued or refreshed tokens
+     */
     private CompletableFuture<StalwartTokens> tokens(Map<String, String> fields) {
         String form = fields.entrySet().stream().map(entry -> entry.getKey() + "="
                 + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8)).collect(Collectors.joining("&"));
@@ -240,6 +274,11 @@ public final class StalwartAccess implements AutoCloseable {
         return health("/healthz/ready");
     }
 
+    /**
+     * Sends an anonymous request to a Stalwart health endpoint.
+     * @param path liveness or readiness path
+     * @return reported HTTP status
+     */
     private CompletableFuture<Integer> health(String path) {
         var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout).GET().build();
         return http.sendAsync(request, HttpResponse.BodyHandlers.discarding()).thenApply(HttpResponse::statusCode);
@@ -292,6 +331,12 @@ public final class StalwartAccess implements AutoCloseable {
                 });
     }
 
+    /**
+     * Reads a string member when present.
+     * @param object parsed JSON object
+     * @param field wire property to read
+     * @return the member or null if absent
+     */
     private static String optionalText(JsonObject object, String field) {
         return object.has(field) ? object.get(field).getAsString() : null;
     }
@@ -329,6 +374,13 @@ public final class StalwartAccess implements AutoCloseable {
         return live("/api/live/metrics","metrics",frames);
     }
 
+    /**
+     * Subscribes to a named Stalwart event and forwards matching frames.
+     * @param path endpoint path on the configured origin
+     * @param event expected SSE event name
+     * @param frames consumer of matching event data
+     * @return cancellable subscription completion
+     */
     private CompletableFuture<Void> live(String path, String event, java.util.function.Consumer<String> frames) {
         Objects.requireNonNull(frames);
         return de.neitzel.net.http.ServerSentEvents.receive(http, authorized(path,"text/event-stream").GET().build(), null,
@@ -338,12 +390,24 @@ public final class StalwartAccess implements AutoCloseable {
                 });
     }
 
+    /**
+     * Builds a bounded HTTP request with current authorization for the configured origin.
+     * @param path endpoint path on the configured origin
+     * @param accept accepted response media type
+     * @return authenticated request builder
+     */
     private HttpRequest.Builder authorized(String path, String accept) {
         var request = HttpRequest.newBuilder(origin.resolve(path)).timeout(timeout).header("Accept", accept);
         setAuthorization(request, authorization);
         return request;
     }
 
+    /**
+     * Applies the current credential when supplied, keeping header values out of diagnostics.
+     * @param request HTTP request builder receiving the credential
+     * @param supplier source of the current Authorization header
+     * @throws IllegalArgumentException if the supplied header value is invalid
+     */
     private static void setAuthorization(HttpRequest.Builder request, Supplier<String> supplier) {
         String header = supplier.get();
         if (header != null) {
@@ -355,16 +419,34 @@ public final class StalwartAccess implements AutoCloseable {
         }
     }
 
+    /**
+     * Reads a Stalwart JSON endpoint with a response-body limit.
+     * @param path endpoint path on the configured origin
+     * @param limit maximum accepted response bytes
+     * @return HTTP status, headers and bounded response body
+     */
     private CompletableFuture<HttpResponse<byte[]>> get(String path, int limit) {
         return http.sendAsync(authorized(path, "application/json").GET().build(),
                 HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), limit));
     }
 
+    /**
+     * Requires HTTP 200 before parsing administrative metadata.
+     * @param response server response to inspect
+     * @return successful response bytes
+     * @throws CompletionException if the response does not have HTTP status 200
+     */
     private static byte[] success(HttpResponse<byte[]> response) {
         if (response.statusCode() != 200) throw new CompletionException(new StalwartHttpException(response.statusCode(), ""));
         return response.body();
     }
 
+    /**
+     * Parses a UTF-8 JSON object with value-free failure diagnostics.
+     * @param bytes UTF-8 response bytes
+     * @return parsed response object
+     * @throws CompletionException if the response does not contain a JSON object
+     */
     private static JsonObject json(byte[] bytes) {
         try {
             return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();

@@ -6,6 +6,8 @@ import de.neitzel.net.jmap.core.JmapReader;
 import de.neitzel.net.stalwart.http.StalwartAccessDecision;
 import de.neitzel.net.stalwart.http.StalwartSchema;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /**
  * Stalwart JMAP registry reads for {@code urn:stalwart:jmap}, qualified on
@@ -14,12 +16,40 @@ import java.util.Objects;
  * Embedded {@code x:EmailAlias} objects are read through their owners.
  * @see <a href="https://github.com/stalwartlabs/stalwart/blob/v1.2.1/resources/schema/schema.json.gz">Stalwart 1.2.1 registry definitions</a>
  */
+@Accessors(fluent = true)
 public final class StalwartDirectory {
+    /**
+     * Selects Stalwart JMAP 1.2.1 {@code x:Domain/query} and {@code x:Domain/get}, capability
+     * {@code urn:stalwart:jmap}, requiring {@code sysDomainQuery} and {@code sysDomainGet} respectively.
+     * @return domains with activation and DNS name aliases
+     */
+    @Getter
     private final DirectoryCollection<DirectoryDomain> domains;
+    /** Reader for server-generated domain zone projections. */
     private final DirectoryCollection<DomainZone> zones;
+    /**
+     * Selects Stalwart JMAP 1.2.1 {@code x:Account/query} and {@code x:Account/get}, capability
+     * {@code urn:stalwart:jmap}, requiring {@code sysAccountQuery} and {@code sysAccountGet} respectively.
+     * @return users, groups, resources and unknown variants with their embedded address aliases
+     */
+    @Getter
     private final DirectoryCollection<DirectoryAccount> accounts;
-    private final DirectoryCollection<MailingList> lists;
-    private final DirectoryCollection<DkimSignature> signatures;
+    /** Account-bound mailing-list collection.
+     * -- GETTER --
+     * Selects Stalwart JMAP 1.2.1 {@code x:MailingList/query} and {@code x:MailingList/get}, capability
+     * {@code urn:stalwart:jmap}, requiring {@code sysMailingListQuery} and {@code sysMailingListGet} respectively.
+     * @return mailing lists with literal recipients and embedded address aliases
+     */
+    @Getter
+    private final DirectoryCollection<MailingList> mailingLists;
+    /** Account-bound DKIM signature collection.
+     * -- GETTER --
+     * Selects Stalwart JMAP 1.2.1 {@code x:DkimSignature/query} and {@code x:DkimSignature/get}, capability
+     * {@code urn:stalwart:jmap}, requiring {@code sysDkimSignatureQuery} and {@code sysDkimSignatureGet} respectively.
+     * @return DKIM selectors, algorithm discriminators, rotation stage and event times
+     */
+    @Getter
+    private final DirectoryCollection<DkimSignature> dkimSignatures;
 
     /**
      * Uses the built-in safe Stalwart JMAP 1.2.1 field projection under {@code urn:stalwart:jmap}.
@@ -49,6 +79,13 @@ public final class StalwartDirectory {
         this(client, session, accountId, new RegistryProjection(Objects.requireNonNull(schema).json()));
     }
 
+    /**
+     * Creates account-bound directory readers with schema-qualified projections.
+     * @param client JMAP transport for the selected session
+     * @param session discovered endpoints, accounts and capabilities
+     * @param accountId session-local identifier of the selected account
+     * @param fields schema-qualified field selector
+     */
     StalwartDirectory(JmapClient client, JmapSession session, String accountId, RegistryProjection fields) {
         String domainFlag = fields.activation("x:Domain", "isEnabled");
         String aliasFlag = fields.activation("x:EmailAlias", "enabled");
@@ -61,41 +98,13 @@ public final class StalwartDirectory {
         accounts = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:Account"),
                 fields.properties("x:Account", "id", "@type", "name", "emailAddress", "domainId", "description",
                         "createdAt", "memberGroupIds", "aliases", "kind", "delegateIds"), row -> DirectoryFields.account(row, aliasFlag));
-        lists = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:MailingList"),
+        mailingLists = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:MailingList"),
                 fields.properties("x:MailingList", "id", "name", "emailAddress", "domainId", "description",
                         "recipients", "aliases"), row -> DirectoryFields.list(row, aliasFlag));
-        signatures = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:DkimSignature"),
+        dkimSignatures = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:DkimSignature"),
                 fields.properties("x:DkimSignature", "id", "@type", "domainId", "selector", "stage", "createdAt",
                         "nextTransitionAt"), DirectoryFields::dkim);
     }
-
-    /**
-     * Selects Stalwart JMAP 1.2.1 {@code x:Domain/query} and {@code x:Domain/get}, capability
-     * {@code urn:stalwart:jmap}, requiring {@code sysDomainQuery} and {@code sysDomainGet} respectively.
-     * @return domains with activation and DNS name aliases
-     */
-    public DirectoryCollection<DirectoryDomain> domains() { return domains; }
-
-    /**
-     * Selects Stalwart JMAP 1.2.1 {@code x:Account/query} and {@code x:Account/get}, capability
-     * {@code urn:stalwart:jmap}, requiring {@code sysAccountQuery} and {@code sysAccountGet} respectively.
-     * @return users, groups, resources and unknown variants with their embedded address aliases
-     */
-    public DirectoryCollection<DirectoryAccount> accounts() { return accounts; }
-
-    /**
-     * Selects Stalwart JMAP 1.2.1 {@code x:MailingList/query} and {@code x:MailingList/get}, capability
-     * {@code urn:stalwart:jmap}, requiring {@code sysMailingListQuery} and {@code sysMailingListGet} respectively.
-     * @return mailing lists with literal recipients and embedded address aliases
-     */
-    public DirectoryCollection<MailingList> mailingLists() { return lists; }
-
-    /**
-     * Selects Stalwart JMAP 1.2.1 {@code x:DkimSignature/query} and {@code x:DkimSignature/get}, capability
-     * {@code urn:stalwart:jmap}, requiring {@code sysDkimSignatureQuery} and {@code sysDkimSignatureGet} respectively.
-     * @return DKIM selectors, algorithm discriminators, rotation stage and event times
-     */
-    public DirectoryCollection<DkimSignature> dkimSignatures() { return signatures; }
 
     /**
      * Gets the generated DNS publication proposal for one Stalwart 1.2.1 domain using

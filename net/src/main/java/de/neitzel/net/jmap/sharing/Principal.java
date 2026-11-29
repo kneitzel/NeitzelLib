@@ -1,22 +1,21 @@
 package de.neitzel.net.jmap.sharing;
 
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 /** A read-only Standard JMAP Principal (urn:ietf:params:jmap:principals, RFC 9670 §2). */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class Principal {
-    private final Map<String, Object> fields;
-
-    Principal(Map<String, Object> fields) {
-        this.fields = fields;
-    }
-
     /**
      * Reads the original immutable wire object, including extensions as received.
      * @return all returned fields and nested JSON values
      */
-    public Map<String, Object> fields() {
-        return fields;
-    }
+    @Getter
+    private final Map<String, Object> fields;
 
     /**
      * Reads wire {@code id} from Standard Principal (RFC 9670 §2).

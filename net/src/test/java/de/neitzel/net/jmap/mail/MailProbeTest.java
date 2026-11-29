@@ -20,17 +20,37 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
+/** Exercises Mail and Submission correlation across draft, sending and receipt. */
 class MailProbeTest {
-    static final String MAIL = "urn:ietf:params:jmap:mail", SUB = "urn:ietf:params:jmap:submission";
+    /** Creates an isolated test instance for JUnit. */
+    MailProbeTest() {}
 
+    /** Standard JMAP Mail capability used by the fixture. */
+    static final String MAIL = "urn:ietf:params:jmap:mail";
+    /** Standard JMAP Submission capability used by the fixture. */
+    static final String SUB = "urn:ietf:params:jmap:submission";
+
+    /** Loopback mail-method fixture retaining the submitted invocation tuples. */
     static class Wire implements AutoCloseable {
+        /** Loopback HTTP server simulating mail methods. */
         final HttpServer http;
+        /** JMAP transport used for this account binding. */
         final JmapClient client;
+        /** Advertised endpoints, accounts and capabilities for the active binding. */
         final JmapSession session;
+        /** Account ID advertised by the fixture mail server. */
         final String account;
+        /** Method invocations in request order. */
         final List<JsonArray> calls = new CopyOnWriteArrayList<>();
+        /** Configurable method reply supplied by the test. */
         volatile Function<JsonArray, String> reply;
 
+        /**
+         * Starts a loopback mail server advertising the capabilities selected for this test.
+         * @param account selected account binding
+         * @param capabilities capability declarations advertised by the fixture
+         * @throws Exception if fixture setup, the exchange or teardown fails
+         */
         Wire(String account, String... capabilities) throws Exception {
             this.account = account;
             http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -78,10 +98,23 @@ class MailProbeTest {
                             Map.of());
         }
 
+        /**
+         * Encodes a response correlated with the request's call ID.
+         * @param call initiating method invocation
+         * @param name method response name
+         * @param args wire method arguments
+         * @return wire response tuple
+         */
         String answer(JsonArray call, String name, String args) {
             return "[\"" + name + "\"," + args + "," + call.get(2) + "]";
         }
 
+        /**
+         * Builds a successful mail method response for this account.
+         * @param call initiating method invocation
+         * @param fields serialized account-specific response members
+         * @return correlated response tuple
+         */
         String result(JsonArray call, String fields) {
             return answer(
                     call,
@@ -89,12 +122,17 @@ class MailProbeTest {
                     "{\"accountId\":\"" + account + "\"," + fields + "}");
         }
 
+        /** Closes the mail client and its fixture server. */
         public void close() {
             client.close();
             http.stop(0);
         }
     }
 
+    /**
+     * Checks that only the exact generated SMTP marker matches in the selected JMAP mailbox.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void findsOnlyTheExactGeneratedSmtpMarkerInTheSelectedJmapMailbox() throws Exception {
         try(var wire=new Wire("target",MAIL)){
             var marker=ProbeMarker.create();
@@ -108,6 +146,10 @@ class MailProbeTest {
             assertEquals(marker.subject(),matches.getFirst().subject());
         }
     }
+    /**
+     * Checks that mailbox role resolution stays within the requested account.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void selectsTheMailboxRoleInTheRequestedMailAccount() throws Exception {
         try (var wire = new Wire("sender", MAIL)) {
@@ -139,6 +181,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks that submission requires the configured identity and the Submission capability.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void selectsOnlyTheConfiguredIdentityAndRequiresSubmissionCapability() throws Exception {
         try (var wire = new Wire("s", MAIL, SUB)) {
@@ -165,6 +211,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks that cleanup is confined to the one correlated draft returned by creation.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void createsOneCorrelatedDraftAndCanOnlyRemoveItsReturnedId() throws Exception {
         try (var wire = new Wire("source", MAIL)) {
@@ -220,6 +270,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Recovers the committed draft by marker after the server drops its creation acknowledgement.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void recoversOnlyTheCommittedDraftWhenItsCreateResponseIsLost() throws Exception {
         try (var wire = new Wire("source", MAIL)) {
@@ -289,6 +343,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks that missing or ambiguous reconciliation evidence triggers no further write.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void emptyAndAmbiguousReconciliationNeverIssueAnotherWrite() throws Exception {
         try (var wire = new Wire("source", MAIL)) {
@@ -341,6 +399,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks exact recipient-header evidence without changing the message's seen state.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void checksTheImmutableHeaderInTheRecipientsMailboxWithoutMarkingAnythingSeen()
             throws Exception {
@@ -397,6 +459,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks submission outcomes independently of receipt and retains implicit method responses.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void submissionReportsAcceptedOrRejectedIndependentlyFromReceiptAndKeepsImplicitCalls()
             throws Exception {
@@ -481,6 +547,10 @@ class MailProbeTest {
         }
     }
 
+    /**
+     * Checks a domain identity against the domain part of the selected sender address.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void authorizesDomainIdentityOnlyForTheSelectedMailboxDomain() throws Exception {
         try (var wire = new Wire("send", MAIL, SUB)) {

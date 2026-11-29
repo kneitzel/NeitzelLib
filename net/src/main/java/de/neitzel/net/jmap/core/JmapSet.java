@@ -24,7 +24,9 @@ import java.util.stream.Collectors;
  * request and leaves the decision to reconcile or retry to the application.
  */
 public final class JmapSet {
+    /** Immutable wire arguments passed to the method. */
     private final Map<String,Object> arguments;
+    /** Number of per-object operations counted against the Set limit. */
     private final long objects;
 
     /**

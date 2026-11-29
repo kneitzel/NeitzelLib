@@ -16,14 +16,27 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises checkpoint persistence, reconciliation and event invalidation. */
 class JmapDeltaTest {
+    /** Creates an isolated test instance for JUnit. */
+    JmapDeltaTest() {}
+
+    /** Loopback HTTP listener owned by this fixture. */
     HttpServer server;
+    /** JMAP transport used for this account binding. */
     JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     JmapSession session;
+    /** Method names observed by the loopback server in arrival order. */
     final List<String> methods = new CopyOnWriteArrayList<>();
+    /** Current fixture callback for synchronization method arguments. */
     final AtomicReference<java.util.function.BiFunction<String, JsonObject, String>> answers =
             new AtomicReference<>();
 
+    /**
+     * Starts a fresh loopback server for each test and binds the client to its endpoints.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @BeforeEach
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -83,16 +96,28 @@ class JmapDeltaTest {
                 });
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach
     void stop() {
         client.close();
         server.stop(0);
     }
 
+    /**
+     * Binds synchronization to one fixture account.
+     * @param account selected account binding
+     * @return delta reader under test
+     */
     JmapDeltaSync sync(String account) {
         return new JmapDeltaSync(client, session, account, "cap", "Thing");
     }
 
+    /**
+     * Answers a full reload with a consistent query or Get page.
+     * @param method expected JMAP method
+     * @param args wire method arguments
+     * @return fixture response arguments
+     */
     String full(String method, JsonObject args) {
         String account = args.get("accountId").getAsString();
         if (method.endsWith("/query"))
@@ -102,6 +127,7 @@ class JmapDeltaTest {
         return "{'accountId':'" + account + "','state':'s1','list':[{'id':'x'}],'notFound':[]}";
     }
 
+    /** Checks that synchronization resumes from the last acknowledged page after an interruption. */
     @Test
     void checkpointsEachCompletedChangePageAndResumesAfterAnInterruptedSecondPage() {
         answers.set(this::full);
@@ -125,6 +151,7 @@ class JmapDeltaTest {
         assertEquals(List.of("y"), end.updated());
     }
 
+    /** Checks full refresh on account or query changes and on an unusable changes cursor. */
     @Test
     void accountAndQueryBoundaryAndUncalculableChangesTriggerFullRefresh() {
         answers.set(this::full);
@@ -153,6 +180,7 @@ class JmapDeltaTest {
         assertEquals(List.of("z"), sync.query(query, first, ignored -> {}).join().ids());
     }
 
+    /** Checks reconciliation of IDs present in more than one permitted changes list. */
     @Test
     void coalescesUpdatesAndRemovalsAcrossPermittedOverlappingChangeLists() {
         answers.set(this::full);
@@ -167,6 +195,7 @@ class JmapDeltaTest {
         assertEquals(List.of("both"), changed.ids());
     }
 
+    /** Checks that an invalid ordering update leaves the stored checkpoint intact. */
     @Test
     void rejectsMalformedOrderedAdditionsBeforeCheckpointing() {
         answers.set(this::full);
@@ -184,6 +213,7 @@ class JmapDeltaTest {
         assertFalse(saved.get());
     }
 
+    /** Checks full-collection recovery through Get when the server rejects Query. */
     @Test
     void unfilteredCollectionCanRecoverThroughGetIfQueryIsUnsupported() {
         var sync = sync("a");
@@ -197,6 +227,7 @@ class JmapDeltaTest {
                 () -> sync.query(new JmapQuery(10), null, ignored -> {}).join());
     }
 
+    /** Exercises full registry reload on a server without a changes method. */
     @Test
     void reloadsRegistryIdsWithoutAssumingAChangesMethod() {
         answers.set(this::full);
@@ -207,6 +238,10 @@ class JmapDeltaTest {
         assertEquals(List.of("x:Domain/get", "x:Domain/query", "x:Domain/get"), methods);
     }
 
+    /**
+     * Checks account-scoped invalidation and reconciliation after a disconnected state feed.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void stateEventsInvalidateOnlyTheWatchedAccountAndReconnectReconcilesMissedChanges()
             throws Exception {

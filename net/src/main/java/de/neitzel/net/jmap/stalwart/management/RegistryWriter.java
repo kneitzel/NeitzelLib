@@ -10,6 +10,8 @@ import de.neitzel.net.stalwart.http.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Qualified Stalwart 1.2.1 registry writes under {@code urn:stalwart:jmap}.
@@ -20,6 +22,7 @@ import java.util.concurrent.CompletionException;
  */
 public final class RegistryWriter {
     /** Stalwart 1.2.1 registry types with explicitly qualified write contracts. */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public enum Kind {
         /** x:SystemSettings singleton, sysSystemSettingsUpdate. */
         SETTINGS("SystemSettings"),
@@ -31,11 +34,8 @@ public final class RegistryWriter {
         MAILING_LIST("MailingList"),
         /** x:DkimSignature deletion only, sysDkimSignatureDestroy. */
         DKIM("DkimSignature");
+        /** JMAP object type used when constructing method names. */
         private final String type;
-
-        Kind(String type) {
-            this.type = type;
-        }
 
         /**
          * Identifies the Stalwart 1.2.1 registry x:Type/set receiver.
@@ -46,11 +46,17 @@ public final class RegistryWriter {
         }
     }
 
+    /** JMAP transport used for this account binding. */
     private final JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private final JmapSession session;
+    /** Selected account identifier in the discovered session. */
     private final String accountId;
+    /** Known OAuth scopes for the current credential, when available. */
     private final Optional<Set<String>> scopes;
+    /** Server-reported identity, edition and effective permissions. */
     private final StalwartAccountInfo info;
+    /** Registry schema used to qualify the available operations. */
     private final StalwartSchema schema;
 
     /**
@@ -265,19 +271,43 @@ public final class RegistryWriter {
         return send(kind, "Destroy", id, new JmapSet(Map.of(), Map.of(), List.of(id), null));
     }
 
+    /**
+     * Recognizes account variants qualified for registry writes.
+     * @param variant registry account discriminator
+     * @return whether the variant is supported
+     */
     private static boolean knownAccount(String variant) {
         return variant != null && Set.of("User", "Group", "Resource").contains(variant);
     }
 
+    /**
+     * Checks if the selected object can own alias records.
+     * @param kind registry object kind
+     * @param variant registry account discriminator
+     * @return whether the owner kind and variant are supported
+     */
     private static boolean aliasOwner(Kind kind, String variant) {
         return kind == Kind.MAILING_LIST || kind == Kind.ACCOUNT && knownAccount(variant);
     }
 
+    /**
+     * Updates only the supplied paths on the selected registry object.
+     * @param kind registry object kind
+     * @param id account-local object identifier
+     * @param fields named wire properties
+     * @return classified write outcome
+     */
     private CompletableFuture<RegistryWriteResult> patch(
             Kind kind, String id, Map<String, ?> fields) {
         return send(kind, "Update", id, new JmapSet(Map.of(), Map.of(id, fields), List.of(), null));
     }
 
+    /**
+     * Submits one registry creation with a client-side creation key.
+     * @param kind registry object kind
+     * @param fields named wire properties
+     * @return classified creation outcome
+     */
     private CompletableFuture<RegistryWriteResult> create(Kind kind, Map<String, ?> fields) {
         return send(
                 kind,
@@ -286,11 +316,24 @@ public final class RegistryWriter {
                 new JmapSet(Map.of("new", fields), Map.of(), List.of(), null));
     }
 
+    /**
+     * Records a locally refused operation without submitting a request.
+     * @param reason classification of the local refusal
+     * @return completed refusal with its reason
+     */
     private static CompletableFuture<RegistryWriteResult> refused(String reason) {
         return CompletableFuture.completedFuture(
                 new RegistryWriteResult(REFUSED, null, reason, List.of()));
     }
 
+    /**
+     * Checks scope, rights and schema before sending a single registry write.
+     * @param kind registry object kind
+     * @param operation Create, Update or Destroy operation
+     * @param key selected wire property or object key
+     * @param edit Set operation to submit
+     * @return acknowledged, refused or indeterminate outcome
+     */
     private CompletableFuture<RegistryWriteResult> send(
             Kind kind, String operation, String key, JmapSet edit) {
         var account = session.accounts().get(accountId);
@@ -346,10 +389,21 @@ public final class RegistryWriter {
                         });
     }
 
+    /**
+     * Records a write whose effect cannot be determined.
+     * @return indeterminate registry outcome
+     */
     private static RegistryWriteResult unknown() {
         return new RegistryWriteResult(UNKNOWN, null, "outcomeUnknown", List.of());
     }
 
+    /**
+     * Checks that the registry accounts for exactly the expected operation and key.
+     * @param operation Create, Update or Destroy operation
+     * @param key selected wire property or object key
+     * @param data parsed response arguments
+     * @return validated write outcome
+     */
     private static RegistryWriteResult decode(
             String operation, String key, Map<String, Object> data) {
         String success =
@@ -421,6 +475,11 @@ public final class RegistryWriter {
         return new RegistryWriteResult(APPLIED, id, null, List.of());
     }
 
+    /**
+     * Checks for absent or empty per-object outcome collections.
+     * @param value wire value to inspect
+     * @return whether the supplied result contains no entries
+     */
     private static boolean empty(Object value) {
         return value == null
                 || value instanceof Map<?, ?> map && map.isEmpty()

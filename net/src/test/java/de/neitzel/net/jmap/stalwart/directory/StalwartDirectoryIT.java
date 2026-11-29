@@ -19,6 +19,13 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Read-only, explicitly selected qualification against the isolated Stalwart 1.2.1 fixture. */
 @EnabledIfEnvironmentVariable(named = "STALWART_FX_FIXTURE", matches = ".+")
 class StalwartDirectoryIT {
+    /** Creates an isolated integration-test instance for JUnit. */
+    StalwartDirectoryIT() {}
+
+    /**
+     * Reads the controlled Stalwart directory using the fixture's scoped credential.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void readsDirectoryWithScopedCredential() throws Exception {
         Path path = Path.of(System.getenv("STALWART_FX_FIXTURE"));
         var config = JsonParser.parseString(Files.readString(path.resolve("profile.json"))).getAsJsonObject();

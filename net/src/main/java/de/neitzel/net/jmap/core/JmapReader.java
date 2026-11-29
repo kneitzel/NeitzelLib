@@ -25,10 +25,15 @@ import static de.neitzel.net.jmap.core.JmapReadResult.Status;
  * Each call creates an independent asynchronous operation.
  */
 public final class JmapReader {
+    /** JMAP transport used for this account binding. */
     private final JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private final JmapSession session;
+    /** Selected account identifier in the discovered session. */
     private final String accountId;
+    /** Capability URIs included in each method request. */
     private final List<String> using;
+    /** JMAP type prefix for query and Get invocations. */
     private final String objectType;
 
     /**
@@ -97,6 +102,12 @@ public final class JmapReader {
         return query(query, true);
     }
 
+    /**
+     * Fetches one page or continues until completion, cancellation or inconsistent state.
+     * @param query query arguments including the initial paging cursor
+     * @param singlePage whether to stop after the first response
+     * @return cancellable query operation
+     */
     private JmapRead query(JmapQuery query, boolean singlePage) {
         Objects.requireNonNull(query);
         return new JmapRead(read -> {
@@ -197,6 +208,11 @@ public final class JmapReader {
         });
     }
 
+    /**
+     * Reads the maximum Get batch size from Core capabilities.
+     * @return maximum number of IDs per Get
+     * @throws IllegalArgumentException if the server advertises an invalid maximum batch size
+     */
     private int getLimit() {
         Object value = session.capabilities().get(JmapSession.CORE).get("maxObjectsInGet");
         if (value == null) return Integer.MAX_VALUE;
@@ -211,8 +227,19 @@ public final class JmapReader {
         throw new IllegalArgumentException("Invalid maxObjectsInGet");
     }
 
+    /**
+     * IDs assigned to one Get request together with its serialized envelope.
+     * @param ids ordered IDs this request must account for
+     * @param request corresponding Get request envelope
+     */
     private record GetBatch(List<String> ids, JmapRequest request) {}
 
+    /**
+     * Finds the largest candidate prefix that fits the request size, retaining a single ID for validation.
+     * @param candidates ordered candidate IDs
+     * @param projection wire properties requested for each record
+     * @return selected Get batch
+     */
     private GetBatch fittingBatch(List<String> candidates, List<String> projection) {
         var whole = getBatch(candidates, projection);
         if (candidates.size() == 1 || whole.request.fits(session)) return whole;
@@ -227,6 +254,12 @@ public final class JmapReader {
         return getBatch(candidates.subList(0, low), projection);
     }
 
+    /**
+     * Builds the Get call and retains its candidate IDs for correlation.
+     * @param ids ordered object identifiers
+     * @param projection wire properties requested for each record
+     * @return Get envelope and ID list
+     */
     private GetBatch getBatch(List<String> ids, List<String> projection) {
         var args = new LinkedHashMap<String, Object>();
         args.put("ids", ids);
@@ -234,12 +267,25 @@ public final class JmapReader {
         return new GetBatch(ids, request("get", args));
     }
 
+    /**
+     * Binds the method suffix and arguments to this type, account and capability set.
+     * @param suffix type-relative method name
+     * @param args mutable named arguments for this invocation
+     * @return single-call request envelope
+     */
     private JmapRequest request(String suffix, Map<String, Object> args) {
         args.put("accountId", accountId);
         var call = new JmapInvocation(objectType + "/" + suffix, args, "read");
         return new JmapRequest(using, List.of(call), null);
     }
 
+    /**
+     * Sends one read and checks its call ID, method and response account.
+     * @param read cancellation handle for the current read
+     * @param envelope prepared JMAP request
+     * @return correlated result or method-level error
+     * @throws IOException if reading or validating the wire data fails
+     */
     private JmapInvocation invoke(JmapRead read, JmapRequest envelope) throws IOException {
         var call = envelope.methodCalls().getFirst();
         var responses = read.exchange(() -> client.execute(session, envelope)).methodResponses();
@@ -253,6 +299,12 @@ public final class JmapReader {
         return response;
     }
 
+    /**
+     * Requires a non-negative, exactly representable JMAP integer.
+     * @param value wire value to inspect
+     * @return decoded integer
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static long unsigned(Object value) throws IOException {
         if (value instanceof BigDecimal number && number.signum() >= 0) {
             try {
@@ -265,6 +317,12 @@ public final class JmapReader {
         throw new IOException("Invalid unsigned integer in JMAP method response");
     }
 
+    /**
+     * Checks that a response contains an array of string IDs.
+     * @param value wire value to inspect
+     * @return ordered IDs
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static List<String> strings(Object value) throws IOException {
         if (!(value instanceof List<?> list)) throw new IOException("Missing or invalid JMAP ID array");
         var result = new ArrayList<String>(list.size());
@@ -275,14 +333,31 @@ public final class JmapReader {
         return result;
     }
 
+    /** Accumulator of validated query or Get pages from one observed state. */
     private static final class Pages {
+        /** Starts an accumulator with no confirmed pages. */
+        private Pages() {}
+
+        /** Confirmed IDs in wire order. */
         private final LinkedHashSet<String> ids = new LinkedHashSet<>();
+        /** Confirmed wire objects indexed by ID. */
         private final Map<String, Map<String, Object>> objects = new LinkedHashMap<>();
+        /** Requested IDs the server reported missing. */
         private final List<String> notFound = new ArrayList<>();
+        /** Server state token observed for accepted pages. */
         private String state;
+        /** Whether this accumulator has accepted an earlier page. */
         private boolean sawPage;
+        /** Method error that stopped page accumulation. */
         private JmapInvocation error;
 
+        /**
+         * Checks method errors and compares page state with preceding pages.
+         * @param response server response to inspect
+         * @param stateKey response property carrying the page state
+         * @return stopping reason, or null when accumulation may continue
+         * @throws IOException if reading or validating the wire data fails
+         */
         Status inspect(JmapInvocation response, String stateKey) throws IOException {
             if ("error".equals(response.name())) {
                 error = response;
@@ -296,6 +371,13 @@ public final class JmapReader {
             return null;
         }
 
+        /**
+         * Validates projection and exact ID coverage before appending retrieved and missing objects.
+         * @param args wire method arguments
+         * @param batch IDs covered by this Get call
+         * @param projection wire properties requested for each record
+         * @throws IOException if reading or validating the wire data fails
+         */
         void acceptObjects(Map<String, Object> args, List<String> batch, List<String> projection) throws IOException {
             if (!(args.get("list") instanceof List<?> list)) throw new IOException("Missing JMAP Get list");
             var found = new LinkedHashMap<String, Map<String, Object>>();
@@ -328,6 +410,11 @@ public final class JmapReader {
             ids.addAll(batch);
         }
 
+        /**
+         * Freezes the pages accepted before termination.
+         * @param status reason page accumulation ended
+         * @return read result with its completion reason
+         */
         JmapReadResult finish(Status status) {
             return new JmapReadResult(status, List.copyOf(ids), objects, notFound, state, error);
         }

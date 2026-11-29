@@ -25,13 +25,26 @@ import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks Stalwart settings, task and queue projections over JMAP. */
 class ManagementTest {
+    /** Creates an isolated test instance for JUnit. */
+    ManagementTest() {}
+
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** JMAP transport used for this account binding. */
     private JmapClient client;
+    /** Administrative reader under test. */
     private StalwartManagement management;
+    /** Ordered wire requests recorded by the test server. */
     private final List<JsonObject> requests = new CopyOnWriteArrayList<>();
+    /** Configurable method reply supplied by the test. */
     private BiFunction<String, JsonObject, String> reply;
 
+    /**
+     * Starts a fresh loopback server for each test and binds the client to its endpoints.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach void open() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api", exchange -> {
@@ -56,16 +69,24 @@ class ManagementTest {
         management = new StalwartManagement(client, session, "A");
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach void close() {
         server.stop(0);
         client.close();
     }
 
+    /**
+     * Encodes the method name and arguments for a management fixture reply.
+     * @param method expected JMAP method
+     * @param args arguments of the simulated response
+     * @return wire response fragment
+     */
     private static String response(String method, Object args) {
         var gson = new Gson();
         return gson.toJson(method) + "," + gson.toJson(args);
     }
 
+    /** Reads the settings singleton with a minimal projection from a registry that omits state. */
     @Test void readsQualifiedSingletonWithMinimalProjectionAndNoState() {
         reply = (method, args) -> response(method, Map.of("accountId", "A", "list",
                 List.of(Map.of("id", "singleton", "defaultDomainId", "domain-a"))));
@@ -81,6 +102,7 @@ class ManagementTest {
         assertFalse(call.get(1).getAsJsonObject().get("properties").toString().contains("includeSecrets"));
     }
 
+    /** Checks domain-specific task references and distinct registry status variants. */
     @Test void associatesEachDomainTaskUsingItsOwnRegistryFieldAndPreservesStatusVariants() {
         for (var kind : List.of("AcmeRenewal", "DkimManagement", "DnsManagement", "DestroyAccount")) {
             reply = (method, args) -> response(method, Map.of("accountId", "A", "position", 0, "total", 1, "ids", List.of("task")));
@@ -100,6 +122,7 @@ class ManagementTest {
         }
     }
 
+    /** Checks per-recipient queue evidence when optional management methods are denied. */
     @Test void readsQueueWhenOptionalMethodsAreDeniedAndKeepsDistinctRecipientEvidence() {
         reply = (method, args) -> switch (method) {
             case "x:QueuedMessage/query" -> response(method, Map.of("accountId", "A", "position", 0,

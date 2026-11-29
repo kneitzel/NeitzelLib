@@ -16,19 +16,28 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /** Streams file bodies using the Standard JMAP Core Session's published URI templates (RFC 8620 §6). */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class BlobTransfer {
+    /** HTTP transport used for requests to the configured origin. */
     private final HttpClient http;
+    /** Factory applying origin-scoped credentials to transfer URLs. */
     private final Function<URI, HttpRequest.Builder> request;
+    /** Active upload count keyed by account ID. */
     private final Map<String, Integer> accounts = new HashMap<>();
+    /** Total active upload slots claimed by this client. */
     private int uploading;
 
-    BlobTransfer(HttpClient http, Function<URI, HttpRequest.Builder> request) {
-        this.http = http;
-        this.request = request;
-    }
-
+    /**
+     * Claims one upload slot under both the server-wide and account-specific limits.
+     * @param accountId session-local identifier of the selected account
+     * @param totalLimit maximum concurrent uploads across the session
+     * @param accountLimit maximum concurrent uploads for the selected account
+     * @throws IllegalStateException if either concurrent-upload limit has been reached
+     */
     private synchronized void reserve(String accountId, long totalLimit, long accountLimit) {
         int count = accounts.getOrDefault(accountId, 0);
         if (uploading >= totalLimit || count >= accountLimit) {
@@ -38,11 +47,26 @@ final class BlobTransfer {
         uploading++;
     }
 
+    /**
+     * Returns one upload slot to both concurrency counters.
+     * @param accountId session-local identifier of the selected account
+     */
     private synchronized void release(String accountId) {
         accounts.computeIfPresent(accountId, (id, count) -> count == 1 ? null : count - 1);
         uploading--;
     }
 
+    /**
+     * Streams a file to the published upload URL and checks the returned blob metadata.
+     * @param session discovered endpoints, accounts and capabilities
+     * @param accountId session-local identifier of the selected account
+     * @param type media type declared for the upload
+     * @param source file to upload
+     * @return account-bound metadata validated against the submitted file
+     * @throws IOException if transfer or validation of the upload response fails
+     * @throws InterruptedException if the worker is interrupted
+     * @throws IllegalArgumentException if the source exceeds the advertised upload size
+     */
     JmapBlob upload(JmapSession session, String accountId, String type, Path source)
             throws IOException, InterruptedException {
         var account = account(session, accountId);
@@ -83,6 +107,13 @@ final class BlobTransfer {
         }
     }
 
+    /**
+     * Compares media types and their parameters after parsing alternate wire spellings.
+     * @param requested media type declared by the caller
+     * @param received media type reported by the server
+     * @return whether both values describe the same media type
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static boolean sameType(String requested, String received) throws IOException {
         if (requested.equals(received)) return true;
         try {
@@ -95,6 +126,11 @@ final class BlobTransfer {
         }
     }
 
+    /**
+     * Normalizes MIME parameter names for media-type comparison.
+     * @param type parsed MIME content type
+     * @return parameter values keyed by lower-case name
+     */
     private static Map<String, String> parameters(javax.mail.internet.ContentType type) {
         var parameters = new HashMap<String, String>();
         var list = type.getParameterList();
@@ -108,6 +144,13 @@ final class BlobTransfer {
         return parameters;
     }
 
+    /**
+     * Requires a string member in the upload response.
+     * @param object parsed JSON object
+     * @param name required string property of the upload response
+     * @return the reported metadata value
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static String string(JsonObject object, String name) throws IOException {
         var value = object.getAsJsonPrimitive(name);
         if (value == null || !value.isString()) throw new IOException("Invalid JMAP upload metadata");
@@ -153,6 +196,18 @@ final class BlobTransfer {
         }
     }
 
+    /**
+     * Streams a blob to temporary storage and asks the publication handle to replace its destination.
+     * @param publication handle arbitrating replacement and cancellation
+     * @param session discovered endpoints, accounts and capabilities
+     * @param accountId session-local identifier of the selected account
+     * @param blobId account-local blob identifier
+     * @param type requested response media type
+     * @param name filename substituted into the download URL
+     * @param target destination file to publish after the complete response
+     * @throws IOException if receiving or publishing the downloaded file fails
+     * @throws InterruptedException if the worker is interrupted
+     */
     void download(BlobPublication publication, JmapSession session, String accountId, String blobId,
                   String type, String name, Path target)
             throws IOException, InterruptedException {
@@ -177,12 +232,26 @@ final class BlobTransfer {
         }
     }
 
+    /**
+     * Resolves an upload or download account in the discovered session.
+     * @param session discovered endpoints, accounts and capabilities
+     * @param id account-local object identifier
+     * @return advertised account
+     * @throws IllegalArgumentException if the session does not advertise the account
+     */
     private static JmapSession.Account account(JmapSession session, String id) {
         var account = session.accounts().get(id);
         if (account == null) throw new IllegalArgumentException("Unknown JMAP account");
         return account;
     }
 
+    /**
+     * Reads a non-negative transfer limit from the server's capability parameters.
+     * @param parameters advertised capability parameters
+     * @param name capability parameter to inspect
+     * @return the advertised value, or the unbounded sentinel when omitted
+     * @throws IllegalArgumentException if the advertised limit is invalid
+     */
     private static long limit(Map<String, Object> parameters, String name) {
         Object value = parameters.get(name);
         if (value == null) return Long.MAX_VALUE;
@@ -196,6 +265,12 @@ final class BlobTransfer {
         throw new IllegalArgumentException("Invalid " + name);
     }
 
+    /**
+     * Substitutes encoded values into a published JMAP URL template.
+     * @param template published upload or download URL template
+     * @param variables template substitutions before URL encoding
+     * @return resolved transfer URI
+     */
     private static URI expand(String template, Map<String, String> variables) {
         String expanded = template;
         for (var entry : variables.entrySet()) {

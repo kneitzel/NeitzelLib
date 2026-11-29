@@ -73,5 +73,4 @@ public record StalwartDeliveryStage(String target,
      * @return the optional selected exchanger IP address
      */
     public String remoteIp() { return remoteIp; }
-
 }

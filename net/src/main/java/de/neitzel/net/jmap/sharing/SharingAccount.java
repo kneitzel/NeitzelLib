@@ -5,15 +5,33 @@ import de.neitzel.net.jmap.core.*;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Read-only Standard JMAP Principal and ShareNotification access for one selected account (RFC 9670 §§1.5, 2, 3). */
+@Accessors(fluent = true)
 public final class SharingAccount {
     /** Standard JMAP capability required for both object types (RFC 9670 §1.5.1). */
     public static final String CAPABILITY = "urn:ietf:params:jmap:principals";
 
-    private final String currentUser;
-    private final JmapReader principals, notifications;
-    private final JmapDeltaSync changes;
+    /** Principal ID of the current user.
+     * -- GETTER --
+     * Reads currentUserPrincipalId from this account's Standard JMAP principals capability.
+     * @return principal ID of the authenticated user in this account, or null (RFC 9670 §1.5.1)
+     */
+    @Getter
+    private final String currentUserPrincipalId;
+    /** Reader bound to Principal objects in this account. */
+    private final JmapReader principals;
+    /** Reader bound to the sharing notification collection. */
+    private final JmapReader notifications;
+    /** Synchronization binding for ShareNotification changes.
+     * -- GETTER --
+     * Synchronizes Standard ShareNotification changes and queryChanges with account-bound checkpoints (RFC 9670 §§3.2, 3.5).
+     * @return ID synchronizer; pass updated IDs to notifications for the actual record data
+     */
+    @Getter
+    private final JmapDeltaSync notificationChanges;
 
     /**
      * Selects the account containing Principal and ShareNotification data; shared objects can belong to other accounts.
@@ -27,22 +45,14 @@ public final class SharingAccount {
             throw new IllegalArgumentException("Session does not advertise " + CAPABILITY);
         principals = new JmapReader(client, session, accountId, CAPABILITY, "Principal");
         notifications = new JmapReader(client, session, accountId, CAPABILITY, "ShareNotification");
-        changes = new JmapDeltaSync(client, session, accountId, CAPABILITY, "ShareNotification");
-        currentUser =
+        notificationChanges = new JmapDeltaSync(client, session, accountId, CAPABILITY, "ShareNotification");
+        currentUserPrincipalId =
                 (String)
                         session.accounts()
                                 .get(accountId)
                                 .capabilities()
                                 .get(CAPABILITY)
                                 .get("currentUserPrincipalId");
-    }
-
-    /**
-     * Reads currentUserPrincipalId from this account's Standard JMAP principals capability.
-     * @return principal ID of the authenticated user in this account, or null (RFC 9670 §1.5.1)
-     */
-    public String currentUserPrincipalId() {
-        return currentUser;
     }
 
     /**
@@ -81,11 +91,4 @@ public final class SharingAccount {
         return notifications.query(query);
     }
 
-    /**
-     * Synchronizes Standard ShareNotification changes and queryChanges with account-bound checkpoints (RFC 9670 §§3.2, 3.5).
-     * @return ID synchronizer; pass updated IDs to notifications for the actual record data
-     */
-    public JmapDeltaSync notificationChanges() {
-        return changes;
-    }
 }

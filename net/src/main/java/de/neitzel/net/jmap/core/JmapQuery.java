@@ -13,7 +13,9 @@ import java.util.Objects;
  * defines its additional capability, filter properties and available comparators.
  */
 public final class JmapQuery {
+    /** Largest positive integer representable by JMAP Int. */
     static final long MAX_INT = (1L << 53) - 1;
+    /** Immutable wire arguments passed to the method. */
     private final Map<String, Object> arguments;
 
     /**
@@ -26,6 +28,10 @@ public final class JmapQuery {
         arguments = Map.of("limit", pageSize, "position", 0);
     }
 
+    /**
+     * Freezes the current set of query arguments.
+     * @param values query arguments to snapshot
+     */
     private JmapQuery(Map<String, ?> values) {
         arguments = new JmapInvocation("Foo/query", values, "query").arguments();
     }
@@ -112,10 +118,21 @@ public final class JmapQuery {
         return with("calculateTotal", requested);
     }
 
+    /**
+     * Rejects numbers outside the exact JMAP Int range.
+     * @param value candidate wire integer
+     * @throws IllegalArgumentException if the value exceeds the signed JMAP Int range
+     */
     private static void checkInt(long value) {
         if (value < -MAX_INT || value > MAX_INT) throw new IllegalArgumentException("Outside the JMAP Int range");
     }
 
+    /**
+     * Copies the query while setting or removing one argument.
+     * @param key query argument to change
+     * @param value replacement value, or null to remove the argument
+     * @return updated immutable query
+     */
     private JmapQuery with(String key, Object value) {
         var values = new LinkedHashMap<>(arguments);
         if (value == null) values.remove(key);
@@ -123,6 +140,11 @@ public final class JmapQuery {
         return new JmapQuery(values);
     }
 
+    /**
+     * Builds the wire arguments for the first or subsequent page.
+     * @param position absolute offset for subsequent pages, or null to preserve the original cursor
+     * @return wire arguments with the selected offset
+     */
     Map<String, Object> page(Long position) {
         var values = new LinkedHashMap<>(arguments);
         if (position != null) {

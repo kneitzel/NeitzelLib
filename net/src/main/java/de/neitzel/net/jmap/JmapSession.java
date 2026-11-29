@@ -220,6 +220,11 @@ public record JmapSession(String username, String state, URI apiUrl, String down
         }
     }
 
+    /**
+     * Parses the server-advertised endpoints, capabilities and account bindings.
+     * @param text serialized response text
+     * @return discovered session
+     */
     static JmapSession parse(String text) {
         JsonObject json = JmapJson.CODEC.fromJson(text, JsonObject.class);
         return new JmapSession(JmapJson.string(json.get("username")), JmapJson.string(json.get("state")),
@@ -230,12 +235,23 @@ public record JmapSession(String username, String state, URI apiUrl, String down
                 JmapJson.map(json.getAsJsonObject("primaryAccounts"), JmapJson::string));
     }
 
+    /**
+     * Decodes the capability and access flags for one advertised account.
+     * @param element account entry from the session
+     * @return account descriptor
+     */
     private static Account parseAccount(JsonElement element) {
         var account = element.getAsJsonObject();
         return new Account(JmapJson.string(account.get("name")), bool(account.get("isPersonal")),
                 bool(account.get("isReadOnly")), parseCapabilities(account.getAsJsonObject("accountCapabilities")));
     }
 
+    /**
+     * Requires a JSON boolean in the session document.
+     * @param value wire value to inspect
+     * @return decoded flag
+     * @throws IllegalArgumentException if the value is absent or is not a JSON boolean
+     */
     private static boolean bool(JsonElement value) {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
             throw new IllegalArgumentException("Expected a boolean in the JMAP Session");
@@ -243,14 +259,23 @@ public record JmapSession(String username, String state, URI apiUrl, String down
         return value.getAsBoolean();
     }
 
+    /**
+     * Converts a capability object without dropping extension parameters.
+     * @param object parsed JSON object
+     * @return capabilities keyed by URI
+     */
     private static Map<String, Map<String, Object>> parseCapabilities(JsonObject object) {
         return JmapJson.map(object, value -> JmapJson.map(value.getAsJsonObject(), JmapJson::value));
     }
 
+    /**
+     * Takes an immutable snapshot of capability objects and their nested values.
+     * @param source source capability objects keyed by URI
+     * @return frozen capability map
+     */
     private static Map<String, Map<String, Object>> freezeCapabilities(Map<String, Map<String, Object>> source) {
         Map<String, Map<String, Object>> result = new LinkedHashMap<>();
         source.forEach((uri, parameters) -> result.put(uri, JmapJson.freezeMap(parameters)));
         return Map.copyOf(result);
     }
-
 }

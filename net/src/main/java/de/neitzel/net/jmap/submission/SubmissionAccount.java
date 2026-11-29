@@ -1,7 +1,7 @@
 package de.neitzel.net.jmap.submission;
 
-import lombok.Getter;
-import lombok.experimental.Accessors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import de.neitzel.net.jmap.JmapInvocation;
 import de.neitzel.net.jmap.JmapRequest;
@@ -24,12 +24,15 @@ import java.util.concurrent.CompletionException;
 
 import javax.mail.internet.AddressException;
 import javax.mail.internet.InternetAddress;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Standard JMAP Submission Identity and EmailSubmission operations under RFC 8621 §§6–7. */
 public final class SubmissionAccount {
     /** Standard JMAP Submission capability URI (RFC 8621 §1.3.2). */
     public static final String CAPABILITY = "urn:ietf:params:jmap:submission";
 
+    /** Mail account to which the operation is bound. */
     private final MailAccount account;
 
     /**
@@ -55,7 +58,9 @@ public final class SubmissionAccount {
      * Projected Standard JMAP Identity from Identity/get, {@code urn:ietf:params:jmap:submission},
      * RFC 8621 §6.
      */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public final class Identity {
+        /** Account binding that authorized this identity. */
         private final SubmissionAccount issuer = SubmissionAccount.this;
         /**
          * Reads wire Identity.id (Standard JMAP Submission, {@code
@@ -74,11 +79,11 @@ public final class SubmissionAccount {
         @Getter @Accessors(fluent = true)
         private final String email;
 
-        private Identity(String id, String email) {
-            this.id = id;
-            this.email = email;
-        }
-
+        /**
+         * Checks an address against this identity's mailbox or domain pattern.
+         * @param address sender mailbox to authorize
+         * @return whether this identity can submit for the address
+         */
         private boolean permits(String address) {
             int split = address.lastIndexOf('@');
             int ownSplit = email.lastIndexOf('@');
@@ -175,6 +180,7 @@ public final class SubmissionAccount {
      * Java handle for a single Standard JMAP EmailSubmission/set outcome ({@code
      * urn:ietf:params:jmap:submission}, RFC 8621 §7.5).
      */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public final class Submission {
         /**
          * Provides the wire primary and implicit responses for Standard JMAP EmailSubmission/set
@@ -184,10 +190,6 @@ public final class SubmissionAccount {
          */
         @Getter @Accessors(fluent = true)
         private final JmapSetResult result;
-
-        private Submission(JmapSetResult result) {
-            this.result = result;
-        }
 
         /**
          * Obtains the server-assigned wire EmailSubmission.id from created, {@code
@@ -277,6 +279,11 @@ public final class SubmissionAccount {
                 .thenApply(Submission::new);
     }
 
+    /**
+     * Wraps malformed submission evidence in an asynchronous I/O failure.
+     * @param message diagnostic for the invalid response
+     * @return classified response failure
+     */
     private static CompletionException invalid(String message) {
         return new CompletionException(new IOException(message));
     }

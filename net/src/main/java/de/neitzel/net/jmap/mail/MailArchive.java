@@ -10,8 +10,12 @@ import java.util.concurrent.*;
 
 /** Standard JMAP Mail MIME import, thread and message projections (urn:ietf:params:jmap:mail, RFC 8621 §§3–4). */
 public final class MailArchive {
+    /** Mail account to which the operation is bound. */
     private final MailAccount account;
-    private final JmapReader emails, threads;
+    /** Reader bound to Email objects in the selected account. */
+    private final JmapReader emails;
+    /** Reader bound to Thread objects in the selected account. */
+    private final JmapReader threads;
 
     /** Binds mail reads and import to the selected authenticated Mail account.
      * @param account account publishing the standard mail capability */
@@ -129,6 +133,12 @@ public final class MailArchive {
                         });
     }
 
+    /**
+     * Checks the single import's outcome entry in the indicated response field.
+     * @param data parsed response arguments
+     * @param field response map containing the import creation key
+     * @return per-object details or an empty map
+     */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> entry(Map<String, Object> data, String field) {
         var raw = data.get(field);
@@ -140,6 +150,10 @@ public final class MailArchive {
         return null;
     }
 
+    /**
+     * Marks an import whose application cannot be determined.
+     * @return indeterminate import result
+     */
     private static EmailImportResult unknown() {
         return new EmailImportResult(EmailImportResult.Status.UNKNOWN, Map.of(), null);
     }

@@ -10,15 +10,29 @@ import java.util.function.Supplier;
 
 /** Java handle for one cancellable, asynchronous scan of Standard JMAP Core object methods. */
 public final class JmapRead {
+    /** Paged JMAP operation that can register cancellable exchanges. */
     @FunctionalInterface
     interface Work {
+        /**
+         * Executes one paged read using its cancellation handle.
+         * @param read cancellation handle for the current read
+         * @return confirmed pages and completion status
+         * @throws IOException if reading or validating the wire data fails
+         */
         JmapReadResult run(JmapRead read) throws IOException;
     }
 
+    /** Completion stage publishing the read outcome. */
     private final CompletableFuture<JmapReadResult> result = new CompletableFuture<>();
+    /** Current HTTP operation to cancel when the read is cancelled. */
     private CompletableFuture<JmapResponse> pending;
+    /** Whether cancellation has been requested for this read. */
     private boolean cancelled;
 
+    /**
+     * Starts the supplied read on a virtual thread and publishes its outcome.
+     * @param work read operation to run on the worker
+     */
     JmapRead(Work work) {
         Thread.startVirtualThread(() -> {
             try {
@@ -49,6 +63,11 @@ public final class JmapRead {
      */
     public CompletionStage<JmapReadResult> result() { return result.minimalCompletionStage(); }
 
+    /**
+     * Registers one exchange for cancellation and clears it after completion.
+     * @param sender factory that starts the next HTTP exchange
+     * @return server response for this exchange
+     */
     JmapResponse exchange(Supplier<CompletableFuture<JmapResponse>> sender) {
         CompletableFuture<JmapResponse> active;
         synchronized (this) {

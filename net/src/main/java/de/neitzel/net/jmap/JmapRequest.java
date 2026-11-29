@@ -4,11 +4,30 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /** Standard JMAP Core Request envelope (RFC 8620 §3.3, {@code urn:ietf:params:jmap:core}). */
+@Accessors(fluent = true)
 public final class JmapRequest {
+    /**
+     * Reads Standard JMAP Core wire member {@code using} (RFC 8620 §3.3).
+     * @return capabilities declared by this request
+     */
+    @Getter
     private final List<String> using;
-    private final List<JmapInvocation> calls;
+    /** Method invocations in request order.
+     * -- GETTER --
+     * Reads Standard JMAP Core wire member {@code methodCalls} (RFC 8620 §3.3).
+     * @return method invocations in server execution order
+     */
+    @Getter
+    private final List<JmapInvocation> methodCalls;
+    /**
+     * Reads Standard JMAP Core wire member {@code createdIds} (RFC 8620 §3.3).
+     * @return initial server-ID mappings, or null when the property is omitted
+     */
+    @Getter
     private final Map<String, String> createdIds;
 
     /**
@@ -23,27 +42,9 @@ public final class JmapRequest {
         capabilities.add(JmapSession.CORE);
         capabilities.addAll(using);
         this.using = List.copyOf(capabilities);
-        this.calls = List.copyOf(calls);
+        this.methodCalls = List.copyOf(calls);
         this.createdIds = createdIds == null ? null : Map.copyOf(createdIds);
     }
-
-    /**
-     * Reads Standard JMAP Core wire member {@code using} (RFC 8620 §3.3).
-     * @return capabilities declared by this request
-     */
-    public List<String> using() { return using; }
-
-    /**
-     * Reads Standard JMAP Core wire member {@code methodCalls} (RFC 8620 §3.3).
-     * @return method invocations in server execution order
-     */
-    public List<JmapInvocation> methodCalls() { return calls; }
-
-    /**
-     * Reads Standard JMAP Core wire member {@code createdIds} (RFC 8620 §3.3).
-     * @return initial server-ID mappings, or null when the property is omitted
-     */
-    public Map<String, String> createdIds() { return createdIds; }
 
     /**
      * Plans independently sendable Standard JMAP Core Request envelopes in order
@@ -80,14 +81,23 @@ public final class JmapRequest {
         return RequestLimits.from(session).exceeded(this) == null;
     }
 
+    /**
+     * Copies the envelope's capabilities and creation bindings for one batch.
+     * @param part ordered calls retained for this envelope
+     * @return request containing the supplied calls
+     */
     JmapRequest withCalls(List<JmapInvocation> part) {
         return new JmapRequest(using, part, createdIds);
     }
 
+    /**
+     * Encodes the capabilities, ordered calls and optional creation bindings.
+     * @return wire JSON for this envelope
+     */
     String json() {
         var result = new LinkedHashMap<String, Object>();
         result.put("using", using);
-        result.put("methodCalls", calls.stream().map(JmapInvocation::wire).toList());
+        result.put("methodCalls", methodCalls.stream().map(JmapInvocation::wire).toList());
         if (createdIds != null) result.put("createdIds", createdIds);
         return JmapJson.CODEC.toJson(result);
     }

@@ -16,19 +16,32 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks unauthenticated health endpoints and streaming delivery diagnostics. */
 class StalwartDiagnosticsTest {
+    /** Creates an isolated test instance for JUnit. */
+    StalwartDiagnosticsTest() {}
+
+    /** Loopback HTTP listener owned by this fixture. */
     private HttpServer server;
+    /** Administrative HTTP client pointing at the loopback server. */
     private StalwartAccess access;
+    /** Controlled recipient used by the delivery diagnostics fixture. */
     private static final String TARGET = "probe@example.test";
 
+    /**
+     * Starts a fresh loopback server for each test.
+     * @throws IOException if the fixture cannot complete its I/O
+     */
     @BeforeEach void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.start();
         access = new StalwartAccess(URI.create("http://127.0.0.1:"+server.getAddress().getPort()), Duration.ofSeconds(7), () -> "Bearer test");
     }
 
+    /** Closes the fixture client and stops its loopback listener. */
     @AfterEach void stop() { access.close(); server.stop(0); }
 
+    /** Checks that anonymous liveness and readiness requests can yield different results. */
     @Test void distinguishesProcessLivenessFromStorageReadinessWithoutCredentials() {
         var auth = new java.util.concurrent.atomic.AtomicReference<String>("unvisited");
         for (String endpoint : List.of("live","ready")) {
@@ -44,6 +57,7 @@ class StalwartDiagnosticsTest {
         assertNull(auth.get());
     }
 
+    /** Checks streamed target and stage records and the requirement for a final completion frame. */
     @Test void streamsTargetAndStageDataAndRequiresACompletedFrame() {
         var events = new CopyOnWriteArrayList<StalwartDeliveryStage>();
         var frames = new java.util.concurrent.atomic.AtomicReference<>(String.join("\r\n",
@@ -75,6 +89,10 @@ class StalwartDiagnosticsTest {
         assertEquals(403,assertInstanceOf(StalwartHttpException.class,denied.getCause()).status());
     }
 
+    /**
+     * Checks that cancellation prevents later callbacks from an already buffered stream chunk.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void cancellationStopsCallbacksWithinAnAlreadyBufferedBatch() throws Exception {
         var first = new CountDownLatch(1);
         var release = new CountDownLatch(1);
@@ -102,6 +120,10 @@ class StalwartDiagnosticsTest {
         assertFalse(late.await(200,TimeUnit.MILLISECONDS));
     }
 
+    /**
+     * Checks that cancelling a stalled diagnostic stream closes the underlying connection.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void cancellingAStalledStreamClosesTheServerConnection() throws Exception {
         var stage = new CountDownLatch(1);
         var closed = new CountDownLatch(1);

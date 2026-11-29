@@ -1,7 +1,7 @@
 package de.neitzel.net.jmap.mail;
 
-import lombok.Getter;
-import lombok.experimental.Accessors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import de.neitzel.net.jmap.core.JmapSet;
 import de.neitzel.net.jmap.core.JmapSetResult;
@@ -9,13 +9,18 @@ import de.neitzel.net.jmap.core.JmapSetResult;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /**
  * Java proof of a Standard JMAP Mail Email created for a probe or verified by its immutable
  * Message-ID in a selected recipient mailbox (RFC 8621 §§4.1.2.5, 4.1.3). The handle binds cleanup
  * to one authenticated account and one confirmed Email ID.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class ProbeEmail {
+    /** Account or registry binding that supplied this projection. */
     private final MailAccount owner;
     /**
      * Returns wire Email.id (Standard JMAP Mail, {@code urn:ietf:params:jmap:mail}, RFC 8621
@@ -23,36 +28,27 @@ public final class ProbeEmail {
      *
      * @return confirmed local Email ID in this handle's account
      */
-    @Getter @Accessors(fluent = true)
+    @Getter
     private final String id;
-    private final String marker;
+    /** Unique Message-ID distinguishing this probe from other mail.
+     * -- GETTER --
+     * Returns the single generated value of wire Email.messageId (Standard JMAP Mail, {@code
+     * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
+     *
+     * @return opaque correlation header value without angle brackets
+     */
+    @Getter
+    private final String messageId;
     /**
      * Returns the configured wire Email.from email address (Standard JMAP Mail, {@code
      * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
      *
      * @return selected sender address for a JMAP-created probe, or null for a recipient verified by an SMTP marker
      */
-    @Getter @Accessors(fluent = true)
+    @Getter
     private final String from;
+    /** Whether the draft originated in this client's probe creation flow. */
     private final boolean created;
-
-    ProbeEmail(MailAccount owner, String id, String marker, String from, boolean created) {
-        this.owner = owner;
-        this.id = id;
-        this.marker = marker;
-        this.from = from;
-        this.created = created;
-    }
-
-    /**
-     * Returns the single generated value of wire Email.messageId (Standard JMAP Mail, {@code
-     * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
-     *
-     * @return opaque correlation header value without angle brackets
-     */
-    public String messageId() {
-        return marker;
-    }
 
     /**
      * Returns the generated wire Email.subject used as a candidate filter (Standard JMAP Mail,
@@ -61,9 +57,14 @@ public final class ProbeEmail {
      * @return subject containing the same unique token as the Message-ID
      */
     public String subject() {
-        return subjectFor(marker);
+        return subjectFor(messageId);
     }
 
+    /**
+     * Builds the delivery-check subject from the message marker's local part.
+     * @param marker unique delivery probe Message-ID
+     * @return expected probe subject
+     */
     static String subjectFor(String marker) {
         return "JMAP delivery check " + marker.substring(0, marker.indexOf('@'));
     }

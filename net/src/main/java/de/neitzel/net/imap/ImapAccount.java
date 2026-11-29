@@ -1,6 +1,8 @@
 package de.neitzel.net.imap;
 
 import java.util.Objects;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Represents an IMAP account with server configuration, user credentials, and protocol details.
@@ -14,26 +16,58 @@ public class ImapAccount {
      * Specifies the server address for the IMAP account.
      * This typically represents the hostname or IP address
      * of the mail server that handles IMAP communication.
+     * -- GETTER --
+     * Returns the IMAP server address.
+     * @return the IMAP server address
+     * -- SETTER --
+     * Sets the IMAP server address.
+     * @param server the IMAP server address
      */
+    @Getter
+    @Setter
     protected String server;
 
     /**
      * Represents the username or identifier used to authenticate the IMAP account.
      * This value is associated with the user's credentials required to log in
      * to the IMAP server.
+     * -- GETTER --
+     * Returns the authentication username.
+     * @return the authentication username
+     * -- SETTER --
+     * Sets the authentication username.
+     * @param user the authentication username
      */
+    @Getter
+    @Setter
     protected String user;
 
     /**
      * The password associated with the IMAP account.
      * This is used to authenticate the user when connecting to the IMAP server.
+     * -- GETTER --
+     * Returns the authentication password.
+     * @return the authentication password
+     * -- SETTER --
+     * Sets the authentication password.
+     * @param password the authentication password
      */
+    @Getter
+    @Setter
     protected String password;
 
     /**
      * Specifies the protocol used for the IMAP account, such as "IMAP" or "IMAPS".
      * This field determines the communication protocol for interacting with the server.
+     * -- GETTER --
+     * Returns the mail transport protocol.
+     * @return the mail transport protocol
+     * -- SETTER --
+     * Sets the mail transport protocol.
+     * @param protocol the mail transport protocol
      */
+    @Getter
+    @Setter
     protected String protocol;
 
     /**
@@ -91,69 +125,5 @@ public class ImapAccount {
                 user,
                 (password == null || password.isEmpty()) ? "''" : "########",
                 protocol);
-    }
-
-    /**
-     * Returns the IMAP server address.
-     * @return the IMAP server address
-     */
-    public String getServer() {
-        return server;
-    }
-
-    /**
-     * Sets the IMAP server address.
-     * @param server the IMAP server address
-     */
-    public void setServer(String server) {
-        this.server = server;
-    }
-
-    /**
-     * Returns the authentication username.
-     * @return the authentication username
-     */
-    public String getUser() {
-        return user;
-    }
-
-    /**
-     * Sets the authentication username.
-     * @param user the authentication username
-     */
-    public void setUser(String user) {
-        this.user = user;
-    }
-
-    /**
-     * Returns the authentication password.
-     * @return the authentication password
-     */
-    public String getPassword() {
-        return password;
-    }
-
-    /**
-     * Sets the authentication password.
-     * @param password the authentication password
-     */
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    /**
-     * Returns the mail transport protocol.
-     * @return the mail transport protocol
-     */
-    public String getProtocol() {
-        return protocol;
-    }
-
-    /**
-     * Sets the mail transport protocol.
-     * @param protocol the mail transport protocol
-     */
-    public void setProtocol(String protocol) {
-        this.protocol = protocol;
     }
 }

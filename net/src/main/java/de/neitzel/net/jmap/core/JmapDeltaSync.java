@@ -16,13 +16,21 @@ import java.util.function.Consumer;
  * A consumer can durably accept each verified page before a later page fails.
  */
 public final class JmapDeltaSync {
+    /** JMAP transport used for this account binding. */
     private final JmapClient client;
+    /** Advertised endpoints, accounts and capabilities for the active binding. */
     private final JmapSession session;
+    /** Selected account identifier in the discovered session. */
     private final String accountId;
+    /** Object capability required by the selected JMAP data type. */
     private final String capability;
+    /** JMAP object type used when constructing method names. */
     private final String type;
+    /** Core reader bound to this account and type. */
     private final JmapReader reader;
+    /** Capability URIs included in the checkpoint's synchronization scope. */
     private final Set<String> recognized;
+    /** Capability URIs included in each method request. */
     private final List<String> using;
 
     /**
@@ -83,6 +91,13 @@ public final class JmapDeltaSync {
         return job(() -> objectsNow(previous, commit));
     }
 
+    /**
+     * Resumes object changes from a matching checkpoint, reloading when the cursor cannot be used.
+     * @param current last confirmed checkpoint, if available
+     * @param commit consumer persisting each accepted checkpoint
+     * @return latest accepted object checkpoint
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private JmapDeltaCheckpoint objectsNow(
             JmapDeltaCheckpoint current, Consumer<JmapDeltaCheckpoint> commit) throws Exception {
         if (!matches(current, null) || current.state() == null || type.startsWith("x:"))
@@ -183,6 +198,7 @@ public final class JmapDeltaSync {
      * @param reconnectDelay positive pause after an interrupted SSE connection
      * @param commit receives verified collection checkpoints on a background thread
      * @return future that runs until cancelled or a non-recoverable error occurs
+     * @throws IllegalArgumentException if the reconnect delay is zero or negative
      */
     public CompletableFuture<Void> watch(
             JmapDeltaCheckpoint previous,
@@ -235,6 +251,13 @@ public final class JmapDeltaSync {
                 });
     }
 
+    /**
+     * Rebuilds ordered IDs from a consistent read before publishing a replacement checkpoint.
+     * @param requested original query, or null for the full collection
+     * @param commit consumer persisting each accepted checkpoint
+     * @return new full-refresh checkpoint
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private JmapDeltaCheckpoint reload(JmapQuery requested, Consumer<JmapDeltaCheckpoint> commit)
             throws Exception {
         var query = requested == null ? new JmapQuery(256).calculateTotal(true) : requested;
@@ -278,6 +301,11 @@ public final class JmapDeltaSync {
     }
 
     // Some standard data types provide Get and Changes without defining Query.
+    /**
+     * Rebuilds the full collection through Get when Query is unavailable.
+     * @return checkpoint for the returned collection
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private JmapDeltaCheckpoint reloadUsingGet() throws Exception {
         var read = reader.getAll(List.of("id"));
         try {
@@ -291,12 +319,23 @@ public final class JmapDeltaSync {
         }
     }
 
+    /**
+     * Reads collection state through an empty Get request.
+     * @return opaque state or null when omitted
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private String collectionState() throws Exception {
         var args =
                 check(invoke("get", Map.of("ids", List.of(), "properties", List.of("id"))), "get");
         return args.get("state") == null ? null : string(args.get("state"));
     }
 
+    /**
+     * Extracts the query definition for a cursor covering the full result set.
+     * @param query query whose ordered result is being read
+     * @return query arguments used to identify the checkpoint
+     * @throws IllegalArgumentException if an anchor or nonzero initial position would omit part of the query
+     */
     private static Map<String, Object> definition(JmapQuery query) {
         var args = query.page(null);
         if (args.containsKey("anchor")
@@ -309,6 +348,12 @@ public final class JmapDeltaSync {
         return new JmapInvocation("query", definition, "index").arguments();
     }
 
+    /**
+     * Checks endpoint, account, capability scope, object type and query identity.
+     * @param checkpoint last confirmed synchronization cursor and ID set
+     * @param query query whose ordered result is being read
+     * @return whether the checkpoint applies to this synchronization
+     */
     private boolean matches(JmapDeltaCheckpoint checkpoint, Map<String, Object> query) {
         return checkpoint != null
                 && session.apiUrl().equals(checkpoint.endpoint())
@@ -320,6 +365,15 @@ public final class JmapDeltaSync {
                 && Objects.equals(query, checkpoint.query());
     }
 
+    /**
+     * Binds the confirmed IDs and cursor state to the current session and query.
+     * @param query scope of the synchronized query, or null for object changes
+     * @param state server's opaque state token
+     * @param ids ordered object identifiers
+     * @param updated IDs requiring a follow-up Get
+     * @param full whether this was a full reload
+     * @return resumable checkpoint
+     */
     private JmapDeltaCheckpoint snapshot(
             Map<String, Object> query,
             String state,
@@ -339,6 +393,13 @@ public final class JmapDeltaSync {
                 full, recognized);
     }
 
+    /**
+     * Executes a synchronization method in the bound account.
+     * @param method expected JMAP method
+     * @param arguments named invocation arguments
+     * @return correlated method response
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private JmapInvocation invoke(String method, Map<String, ?> arguments) throws Exception {
         var args = new LinkedHashMap<String, Object>(arguments);
         args.put("accountId", accountId);
@@ -354,6 +415,13 @@ public final class JmapDeltaSync {
                 .orElseThrow(() -> new IOException("Missing synchronization response"));
     }
 
+    /**
+     * Requires the expected response method and account.
+     * @param row wire record being decoded
+     * @param method expected JMAP method
+     * @return validated response arguments
+     * @throws IOException if reading or validating the wire data fails
+     */
     private Map<String, Object> check(JmapInvocation row, String method) throws IOException {
         require(
                 row.name().equals(type + "/" + method)
@@ -362,18 +430,35 @@ public final class JmapDeltaSync {
         return row.arguments();
     }
 
+    /**
+     * Recognizes errors for which synchronization can recover with a full read.
+     * @param row wire record being decoded
+     * @return whether a reload is appropriate
+     */
     private static boolean fallback(JmapInvocation row) {
         return row.name().equals("error")
                 && List.of("cannotCalculateChanges", "tooManyChanges", "unknownMethod")
                         .contains(row.arguments().get("type"));
     }
 
+    /**
+     * Delivers a completed checkpoint unless the worker has been interrupted.
+     * @param checkpoint last confirmed synchronization cursor and ID set
+     * @param commit consumer persisting each accepted checkpoint
+     * @throws InterruptedException if the worker is interrupted
+     */
     private static void accept(JmapDeltaCheckpoint checkpoint, Consumer<JmapDeltaCheckpoint> commit)
             throws InterruptedException {
         if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         commit.accept(checkpoint);
     }
 
+    /**
+     * Validates an array of string identifiers in a delta response.
+     * @param value wire value to inspect
+     * @return ordered identifiers
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static List<String> ids(Object value) throws IOException {
         require(value instanceof List<?>, "Missing JMAP ID list");
         var ids = new ArrayList<String>();
@@ -382,20 +467,45 @@ public final class JmapDeltaSync {
         return ids;
     }
 
+    /**
+     * Requires a string in the synchronization response.
+     * @param value wire value to inspect
+     * @return decoded wire string
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static String string(Object value) throws IOException {
         if (value instanceof String s) return s;
         throw new IOException("Expected string in JMAP synchronization response");
     }
 
+    /**
+     * Requires a boolean in the synchronization response.
+     * @param value wire value to inspect
+     * @return decoded wire flag
+     * @throws IOException if reading or validating the wire data fails
+     */
     private static boolean bool(Object value) throws IOException {
         if (value instanceof Boolean b) return b;
         throw new IOException("Expected boolean in JMAP synchronization response");
     }
 
+    /**
+     * Reports malformed synchronization data when the given condition fails.
+     * @param condition condition required for a valid response
+     * @param message diagnostic for the invalid response
+     * @throws IOException if the condition is false
+     */
     private static void require(boolean condition, String message) throws IOException {
         if (!condition) throw new IOException(message);
     }
 
+    /**
+     * Waits for a wire operation and cancels it if the worker is interrupted.
+     * @param operation synchronization work on the selected account
+     * @param <T> result type of the asynchronous operation
+     * @return completed wire result
+     * @throws Exception if the underlying request fails or is interrupted
+     */
     private static <T> T await(CompletableFuture<T> operation) throws Exception {
         try {
             return operation.get();
@@ -411,6 +521,12 @@ public final class JmapDeltaSync {
         }
     }
 
+    /**
+     * Runs a synchronization job on a cancellable virtual thread.
+     * @param operation synchronization work on the selected account
+     * @param <T> result type of the asynchronous operation
+     * @return future linked to the worker
+     */
     private static <T> CompletableFuture<T> job(Callable<T> operation) {
         var result = new CompletableFuture<T>();
         var task =

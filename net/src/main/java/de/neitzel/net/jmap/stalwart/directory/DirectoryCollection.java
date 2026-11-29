@@ -13,10 +13,19 @@ import java.util.function.Function;
  * @param <T> typed projection for the selected registry type
  */
 public final class DirectoryCollection<T> {
+    /** Core reader bound to this account and type. */
     private final JmapReader reader;
+    /** Ordered wire properties requested from the server. */
     private final List<String> projection;
+    /** Conversion from a projected wire row to a directory object. */
     private final Function<Map<String, Object>, T> decoder;
 
+    /**
+     * Binds a typed registry decoder and its property projection to one reader.
+     * @param reader Core reader bound to the registry type
+     * @param projection wire properties requested for each record
+     * @param decoder converter for a projected registry row
+     */
     DirectoryCollection(JmapReader reader, List<String> projection, Function<Map<String, Object>, T> decoder) {
         this.reader = reader;
         this.projection = List.copyOf(projection);

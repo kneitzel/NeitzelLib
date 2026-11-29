@@ -10,8 +10,13 @@ import java.util.Map;
  * The object type and its capability determine which condition properties are available.
  */
 public final class JmapFilter {
+    /** Immutable wire representation of this filter. */
     final Map<String, Object> wire;
 
+    /**
+     * Takes an immutable snapshot of the filter passed to a query.
+     * @param wire wire form of the filter condition or operator
+     */
     private JmapFilter(Map<String, ?> wire) {
         this.wire = new JmapInvocation("Foo/query", wire, "query").arguments();
     }
@@ -52,6 +57,12 @@ public final class JmapFilter {
      */
     public static JmapFilter noneOf(JmapFilter... conditions) { return operator("NOT", conditions); }
 
+    /**
+     * Combines filter conditions into an operator node.
+     * @param name logical operator name
+     * @param conditions filter operands in wire order
+     * @return composite JMAP filter
+     */
     private static JmapFilter operator(String name, JmapFilter[] conditions) {
         return new JmapFilter(Map.of("operator", name, "conditions",
                 Arrays.stream(conditions).map(condition -> condition.wire).toList()));

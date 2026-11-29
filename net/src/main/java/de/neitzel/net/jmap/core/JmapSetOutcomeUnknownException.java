@@ -8,15 +8,21 @@ import java.io.IOException;
  * The caller should reread affected resources before deciding whether to retry.
  */
 public final class JmapSetOutcomeUnknownException extends IOException {
+    /** Serialization version of this exception. */
     private static final long serialVersionUID = 1L;
 
     /** True for the Standard JMAP Core serverPartialFail wire error. */
     private final boolean partial;
 
+    /** Marks a Set outcome as indeterminate so the caller can reconcile the affected state. */
     JmapSetOutcomeUnknownException() {
         this(false);
     }
 
+    /**
+     * Marks a Set outcome as indeterminate so the caller can reconcile the affected state.
+     * @param partial whether available evidence requires a full resynchronization
+     */
     JmapSetOutcomeUnknownException(boolean partial) {
         super(partial ? "JMAP serverPartialFail: full resynchronization required" : "JMAP write outcome unknown");
         this.partial = partial;

@@ -1,30 +1,30 @@
 package de.neitzel.net.stalwart.http;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
 /**
  * Configuration schema served by Stalwart HTTP GET /api/schema/{hash}.
  * Stalwart 1.2.1 hashes the compressed bytes using unpadded base64url SHA-256.
  * The client exposes the validated document as UTF-8 JSON text.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class StalwartSchema {
-    private final String hash;
-    private final String json;
-
-    StalwartSchema(String hash, String json) {
-        this.hash = hash;
-        this.json = json;
-    }
-
     /**
      * Returns the wire path component {@code hash} of Stalwart HTTP 1.2.1 GET /api/schema/{hash}.
      * @return the revision digest
      */
-    public String hash() { return hash; }
-
+    @Getter
+    private final String hash;
     /**
      * Returns the decompressed JSON body of Stalwart HTTP 1.2.1 GET /api/schema/{hash}.
      * @return the validated UTF-8 document
      */
-    public String json() { return json; }
+    @Getter
+    private final String json;
 
     /**
      * Checks the Java adapter's pinned schema revisions for typed writes.

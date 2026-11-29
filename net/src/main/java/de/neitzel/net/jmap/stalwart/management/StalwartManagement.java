@@ -16,8 +16,11 @@ import java.util.Map;
  * <a href="https://github.com/stalwartlabs/stalwart/tree/v1.2.1/resources/schema">versioned Stalwart schema</a>.
  */
 public final class StalwartManagement {
+    /** Reader bound to the system settings singleton. */
     private final JmapReader settings;
+    /** Reader bound to registry task objects. */
     private final JmapReader tasks;
+    /** Reader bound to the server's delivery queue. */
     private final JmapReader queue;
 
     /**
@@ -92,7 +95,10 @@ public final class StalwartManagement {
         return get(queue, ids, List.of("id", "createdAt", "returnPath", "nextRetry", "size", "recipients"), QueuedMessage::new);
     }
 
-    /** Decodes one validated row of a projected Get page. */
+    /**
+     * Decodes one validated row of a projected Get page.
+     * @param <T> projected registry object type
+     */
     private interface Row<T> {
         /**
          * Creates a protocol-specific projection.

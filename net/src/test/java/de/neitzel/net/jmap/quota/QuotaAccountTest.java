@@ -16,7 +16,15 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/** Checks standard Quota reads and queries for an account. */
 class QuotaAccountTest {
+    /** Creates an isolated test instance for JUnit. */
+    QuotaAccountTest() {}
+
+    /**
+     * Exercises read-all and type-filtered quota queries using only standard capabilities.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void readsAllAndQueriesMultipleVisibleQuotaTypesWithoutAnyVendorCapability() throws Exception {
         String mail = "urn:ietf:params:jmap:mail", quota = "urn:ietf:params:jmap:quota";

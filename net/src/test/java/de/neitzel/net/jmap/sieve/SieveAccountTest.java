@@ -15,7 +15,15 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/** Exercises standard Sieve validation, activation and post-write reconciliation. */
 class SieveAccountTest {
+    /** Creates an isolated test instance for JUnit. */
+    SieveAccountTest() {}
+
+    /**
+     * Checks activation of the new script and reconciliation of the implicitly deactivated script.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void changesTheActiveScriptAndReconcilesThePreviousImplicitUpdate() throws Exception {
         try (var wire = new Server()) {
@@ -36,6 +44,10 @@ class SieveAccountTest {
         }
     }
 
+    /**
+     * Distinguishes invalid script content from a rejected validation request and checks active state.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void invalidContentIsDistinctFromRejectedValidationAndLeavesExistingScriptActive()
             throws Exception {
@@ -64,6 +76,10 @@ class SieveAccountTest {
         }
     }
 
+    /**
+     * Checks a confirmed empty active set after deactivation and prevents replay of uncertain writes.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void explicitDeactivationReadsActualEmptyStateAndUncertainWriteIsNeverRepeated()
             throws Exception {
@@ -83,6 +99,10 @@ class SieveAccountTest {
         }
     }
 
+    /**
+     * Rejects incompatible account scopes and blob references before submission.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void rejectsIncompatibleScopesAndBlobReferencesBeforeSending() throws Exception {
         try (var wire = new Server()) {
@@ -122,6 +142,10 @@ class SieveAccountTest {
         }
     }
 
+    /**
+     * Separates malformed activation acknowledgement from subsequent readback failure.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test
     void malformedActivationEvidenceKeepsTheWriteUnknownAndAFailedReadbackSeparate()
             throws Exception {
@@ -138,6 +162,10 @@ class SieveAccountTest {
         }
     }
 
+    /**
+     * Checks the readback requirement when the activation response lacks a positive target change.
+     * @throws Exception if fixture setup, the exchange or teardown fails
+     */
     @Test void activationWithoutAPositiveTargetChangeRequiresSeparateReadback() throws Exception {
         try(var wire=new Server()) {
             wire.missingTarget=true;
@@ -150,15 +178,31 @@ class SieveAccountTest {
 
     /** A standard-only, account-scoped wire server, independent of the library's decoder. */
     private static final class Server implements AutoCloseable {
+        /** Whether the selected activation target is absent from readback. */
         volatile boolean missingTarget;
+        /** Loopback HTTP listener owned by this fixture. */
         final HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        /** HTTP origin of the fixture listener. */
         final URI base = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+        /** JMAP transport used for this account binding. */
         final JmapClient client = new JmapClient(base, Duration.ofSeconds(3), Map.of());
+        /** Method names observed by the loopback server in arrival order. */
         final List<String> methods = new CopyOnWriteArrayList<>();
+        /** ID of the active script simulated by the fixture. */
         volatile String active = "previous";
+        /** Whether the fixture has accepted the script creation. */
         boolean created;
-        volatile boolean loseReply, extraUpdate, failReads;
+        /** Whether to drop the next write acknowledgement. */
+        volatile boolean loseReply;
+        /** Whether the fixture adds an unexpected implicit update. */
+        volatile boolean extraUpdate;
+        /** Whether subsequent fixture reads should fail. */
+        volatile boolean failReads;
 
+        /**
+         * Starts the Sieve fixture with stateful query, Get and Set responses.
+         * @throws Exception if fixture setup, the exchange or teardown fails
+         */
         Server() throws Exception {
             server.createContext(
                     "/api",
@@ -288,6 +332,10 @@ class SieveAccountTest {
             server.start();
         }
 
+        /**
+         * Binds the Sieve client to the fixture's capability and account.
+         * @return fixture Sieve account
+         */
         SieveAccount account() {
             String cap = "urn:ietf:params:jmap:sieve";
             var session =
@@ -322,6 +370,7 @@ class SieveAccountTest {
             return new SieveAccount(client, session, "a");
         }
 
+        /** Stops the Sieve listener and closes the client transport. */
         @Override
         public void close() {
             server.stop(0);
