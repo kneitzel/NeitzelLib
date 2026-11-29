@@ -83,7 +83,7 @@ Configuration helpers for legacy Log4j 1 applications.
 
 ### net
 
-IMAP account monitoring, new-message events and message utilities built on JavaMail.
+Standard [JMAP Session discovery and HTTP transport](net/README.md), IMAP account monitoring, new-message events and message utilities built on JavaMail.
 
 ### quarkus
 

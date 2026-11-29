@@ -1,0 +1,42 @@
+# Network utilities
+
+## Connect to a JMAP server
+
+Use Java 25 and the `de.neitzel.lib:net` artifact. A server origin, a
+deadline and a source of Authorization header values configure the client.
+Only origins explicitly present in the credentials map receive a header.
+A source can return a fresh token for each request. Use an empty map to
+connect anonymously.
+
+```java
+URI origin = URI.create("https://mail.example.org");
+try (var client = new JmapClient(origin, Duration.ofSeconds(10),
+        Map.of(origin, () -> "Bearer " + accessToken))) {
+    JmapSession session = client.discover().join();
+    String mail = "urn:ietf:params:jmap:mail";
+    String accountId = session.primaryAccounts().get(mail);
+    if (accountId != null) {
+        String jsonResponse = client.callAccount(session, accountId, mail,
+                "Mailbox/get", Map.of("properties", List.of("name"))).join();
+        // Process the ordered JMAP methodResponses in jsonResponse.
+    }
+}
+```
+
+Import `de.neitzel.net.jmap.JmapClient`, `de.neitzel.net.jmap.JmapSession`,
+`java.net.URI`, `java.time.Duration`, `java.util.Map` and `java.util.List`.
+The example assumes an access token supplied by the application. For a
+known Session URL use `openSession(uri)`. Discovery starts with
+`/.well-known/jmap`; the client follows up to five Session redirects.
+The Session publishes the API URL and templates. Keep the client open
+until its futures complete. Desktop applications can attach asynchronous
+continuations to keep the JavaFX application thread responsive.
+
+A future may be cancelled. A deadline produces `TimeoutException`.
+A rejected credential produces `JmapHttpException` with HTTP status 401.
+`join()` wraps exceptional completion in `CompletionException`, except
+for explicit cancellation. Check the returned wire envelope for
+method-level errors even after an HTTP success.
+
+The normative wire contract is [RFC 8620 §§2–3](https://www.rfc-editor.org/rfc/rfc8620.html).
+Extension capability parameters are available under the advertised URI.
