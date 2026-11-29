@@ -1,6 +1,7 @@
 package de.neitzel.fx.grid.filter;
 
 import de.neitzel.grid.FilterCondition;
+import de.neitzel.fx.i18n.Messages;
 
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -50,10 +51,37 @@ public final class FilterPopup implements AutoCloseable {
                 if (a != b) close();
             };
 
+    /**
+     * Creates the filter popup for an opener attached to a visible window.
+     * @param opener owner of the popup
+     * @param editor editor for the column's draft
+     * @param options visibility and dismissal policy for popup actions
+     * @param validate verifies the proposed condition before committing
+     * @param commit applies a validated condition or clears it when null
+     */
     public FilterPopup(
             Node opener,
             FilterEditor editor,
             Options options,
+            Consumer<FilterCondition> validate,
+            Consumer<FilterCondition> commit) {
+        this(opener, editor, options, DataGridMessages.forLocale(java.util.Locale.ENGLISH), validate, commit);
+    }
+
+    /**
+     * Creates the filter popup for an opener attached to a visible window.
+     * @param opener owner of the popup
+     * @param editor editor for the column's draft
+     * @param options visibility and dismissal policy for popup actions
+     * @param validate verifies the proposed condition before committing
+     * @param commit applies a validated condition or clears it when null
+     * @param messages language of the popup actions
+     */
+    public FilterPopup(
+            Node opener,
+            FilterEditor editor,
+            Options options,
+            Messages messages,
             Consumer<FilterCondition> validate,
             Consumer<FilterCondition> commit) {
         requireFx();
@@ -67,9 +95,9 @@ public final class FilterPopup implements AutoCloseable {
                 || !opener.getScene().getWindow().isShowing())
             throw new IllegalArgumentException("Filter opener needs a visible owner window");
         owner = opener.getScene().getWindow();
-        Button ok = new Button("OK"),
-                cancel = new Button("Cancel"),
-                clear = new Button("Clear filter");
+        Button ok = new Button(messages.text("ok")),
+                cancel = new Button(messages.text("cancel")),
+                clear = new Button(messages.text("clearFilter"));
         ok.setId("filter-ok");
         cancel.setId("filter-cancel");
         clear.setId("filter-clear");

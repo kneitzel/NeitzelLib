@@ -1,6 +1,7 @@
 package de.neitzel.fx.view;
 
 import de.neitzel.grid.ColumnWidth;
+import de.neitzel.fx.i18n.Messages;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -12,10 +13,16 @@ import java.util.*;
 final class GridColumnSettings<K, T> {
     private final Dialog<Void> dialog = new Dialog<>();
 
-    GridColumnSettings(DataGrid<K, T> grid, TableResults<K, T> renderer) {
-        dialog.setTitle("Column settings");
+    /**
+     * Builds a dialog for the current column configuration.
+     * @param grid owning grid
+     * @param renderer current layout and grouping state
+     * @param messages language of the dialog
+     */
+    GridColumnSettings(DataGrid<K, T> grid, TableResults<K, T> renderer, Messages messages) {
+        dialog.setTitle(messages.text("settingsTitle"));
         if (grid.getScene() != null) dialog.initOwner(grid.getScene().getWindow());
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.getDialogPane().getButtonTypes().add(new ButtonType(messages.text("close"), ButtonBar.ButtonData.CANCEL_CLOSE));
         ComboBox<ResultColumn> column = new ComboBox<>();
         column.getItems().setAll(renderer.definitions());
         column.setConverter(
@@ -28,18 +35,18 @@ final class GridColumnSettings<K, T> {
                         throw new UnsupportedOperationException();
                     }
                 });
-        column.setAccessibleText("Column");
+        column.setAccessibleText(messages.text("column"));
         column.setId("gridSettingsColumn");
         Spinner<Double> width = new Spinner<>();
         width.setEditable(true);
-        width.setAccessibleText("Column width");
-        Button apply = new Button("Apply width"),
-                left = new Button("Move left"),
-                right = new Button("Move right"),
-                group = new Button("Group by column"),
-                earlier = new Button("Earlier grouping level"),
-                later = new Button("Later grouping level"),
-                remove = new Button("Remove grouping");
+        width.setAccessibleText(messages.text("width"));
+        Button apply = new Button(messages.text("applyWidth")),
+                left = new Button(messages.text("left")),
+                right = new Button(messages.text("right")),
+                group = new Button(messages.text("group")),
+                earlier = new Button(messages.text("earlier")),
+                later = new Button(messages.text("later")),
+                remove = new Button(messages.text("ungroup"));
         Label description = new Label(), message = new Label();
         message.setWrapText(true);
         Runnable update =
@@ -55,14 +62,8 @@ final class GridColumnSettings<K, T> {
                     int index = renderer.columnOrder().indexOf(c.id()),
                             level = renderer.groupingColumns().indexOf(c.id());
                     description.setText(
-                            "Position "
-                                    + (index + 1)
-                                    + (c.fixedPosition() >= 0 ? " (fixed)" : "")
-                                    + " · "
-                                    + c.minimumWidth()
-                                    + "–"
-                                    + c.maximumWidth()
-                                    + " px");
+                            messages.text("position", index + 1, c.fixedPosition() >= 0 ? " " + messages.text("fixed") : "",
+                                    Double.toString(c.minimumWidth()), Double.toString(c.maximumWidth())));
                     left.setDisable(!canMove(renderer, c.id(), index - 1));
                     right.setDisable(!canMove(renderer, c.id(), index + 1));
                     group.setDisable(!renderer.canGroup(c.id()) || level >= 0);
@@ -77,7 +78,7 @@ final class GridColumnSettings<K, T> {
                 action -> {
                     try {
                         action.run();
-                        message.setText("Applied.");
+                        message.setText(messages.text("applied"));
                     } catch (RuntimeException failure) {
                         message.setText(failure.getMessage());
                     }
@@ -112,11 +113,11 @@ final class GridColumnSettings<K, T> {
         VBox content =
                 new VBox(
                         10,
-                        new Label("Column"),
+                        new Label(messages.text("column")),
                         column,
                         description,
                         new HBox(8, left, right),
-                        new Label("Width in pixels"),
+                        new Label(messages.text("pixels")),
                         new HBox(8, width, apply),
                         new HBox(8, group, remove),
                         new HBox(8, earlier, later),

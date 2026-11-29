@@ -1,6 +1,7 @@
 package de.neitzel.fx.grid.filter;
 
 import de.neitzel.grid.*;
+import de.neitzel.fx.i18n.Messages;
 
 import java.util.*;
 import java.util.function.Function;
@@ -62,8 +63,22 @@ public final class FilterEditors {
         return builtIns(Set.of());
     }
 
-    /** Application-declared adapter support; every concrete condition is still source-validated. */
+    /**
+     * Builds the English editor registry for the specified adapters.
+     * @param adapters execution adapters that can evaluate these conditions
+     * @return registry of text and numeric editors
+     */
     public static FilterEditors builtIns(Set<String> adapters) {
+        return builtIns(adapters, DataGridMessages.forLocale(Locale.ENGLISH));
+    }
+
+    /**
+     * Builds text and numeric editors in the language selected when a popup opens.
+     * @param adapters execution adapters that can evaluate these conditions
+     * @param messages live catalog shared by the owning grid
+     * @return registry with localized built-in editor factories
+     */
+    public static FilterEditors builtIns(Set<String> adapters, Messages messages) {
         var editors = new FilterEditors();
         for (String id : List.of("neitzel.text", "neitzel.number"))
             editors.register(
@@ -71,7 +86,7 @@ public final class FilterEditors {
                             id,
                             new FilterCapabilities(true, true, adapters),
                             Set.of(id, "neitzel.missing", "neitzel.values"),
-                            BuiltInFilterEditor::load));
+                            context -> BuiltInFilterEditor.load(context, messages)));
         return editors;
     }
 }

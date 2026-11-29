@@ -45,6 +45,27 @@ class FilterEditorsTest {
                         : config.checklist());
     }
 
+    /**
+     * Checks translated FXML and operator choices while keeping the committed condition portable.
+     * @throws Exception if the editor cannot be exercised on the FX thread
+     */
+    @Test
+    void germanFilterDisplaysTranslatedLabelsAndEmitsTheStandardOperator() throws Exception {
+        DataGridTest.fx(() -> {
+            var editors = FilterEditors.builtIns(Set.of(), DataGridMessages.forLocale(Locale.GERMAN));
+            try (var editor = editors.require("neitzel.text").factory().apply(context(FilterColumn.text(), null))) {
+                assertEquals("Filterwert", node(editor, "operand", TextField.class).getAccessibleText());
+                choice(editor, "mode", "Comparison");
+                choice(editor, "operator", "CONTAINS");
+                @SuppressWarnings("unchecked")
+                var operator = (ComboBox<String>) editor.view().lookup("#operator");
+                assertEquals("Enthält", operator.getConverter().toString(operator.getValue()));
+                node(editor, "operand", TextField.class).setText("Test");
+                assertEquals(new TextFilter("x", TextFilter.Operator.CONTAINS, "Test", false), editor.draft());
+            }
+        });
+    }
+
     @Test
     void realFxmlPreservesLiteralTextAndExactLocaleNumbers() throws Exception {
         DataGridTest.fx(
