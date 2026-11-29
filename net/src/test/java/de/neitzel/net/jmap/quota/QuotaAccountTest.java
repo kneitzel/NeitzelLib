@@ -69,7 +69,7 @@ class QuotaAccountTest {
                             "",
                             "",
                             "",
-                            Map.of(JmapSession.CORE, Map.of()),
+                            Map.of(JmapSession.CORE, Map.of(), mail, Map.of(), quota, Map.of()),
                             Map.of(
                                     "a",
                                             new JmapSession.Account(
@@ -81,6 +81,10 @@ class QuotaAccountTest {
                                             new JmapSession.Account(
                                                     "B", true, false, Map.of(mail, Map.of()))),
                             Map.of());
+            var incomplete = new JmapSession(session.username(), session.state(), session.apiUrl(),
+                    "", "", "", Map.of(JmapSession.CORE, Map.of()), session.accounts(), Map.of());
+            assertThrows(IllegalArgumentException.class,() -> new QuotaAccount(client,incomplete,"a",List.of(mail)));
+            assertTrue(calls.isEmpty());
             var account = new QuotaAccount(client, session, "a", List.of(mail));
             var result = account.get(null).join();
             assertEquals("q", result.state());

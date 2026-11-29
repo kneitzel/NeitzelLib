@@ -26,6 +26,9 @@ public final class QuotaAccount {
      */
     public QuotaAccount(
             JmapClient client, JmapSession session, String accountId, List<String> recognized) {
+        if (!session.capabilities().containsKey(CAPABILITY)
+                || !session.capabilities().keySet().containsAll(recognized))
+            throw new IllegalArgumentException("Quota or recognized data capability not advertised by the Session");
         sync = new JmapDeltaSync(client, session, accountId, CAPABILITY, "Quota", recognized);
         reader = new JmapReader(client, session, accountId, CAPABILITY, "Quota", recognized);
     }
