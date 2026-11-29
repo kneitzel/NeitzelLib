@@ -273,3 +273,23 @@ the notification. For multi-page changes, fetch and commit the reported
 `updated()` IDs at each checkpoint. Both `Principal.fields()` and
 `ShareNotification.fields()` preserve extension fields. Run the neutral example
 with `./mvnw -pl net -Dtest=SharingAccountTest test`. [RFC 9670](https://www.rfc-editor.org/rfc/rfc9670.html)
+
+### Contacts
+
+`ContactBooks` binds Standard JMAP AddressBook and JSContact operations to one
+account. Read `addressBooks(null)` to enumerate books and their `myRights`.
+Pass a returned book to `cardsIn(book)`, then fetch its IDs using `cards(ids)`.
+A card retains every JSContact email key, its metadata and unknown properties.
+For a targeted edit use the observed ContactCard state:
+
+```java
+var read = contacts.cards(List.of(cardId)).join();
+var card = read.records().get(cardId);
+var change = contacts.updateEmail(book, card, emailKey, newAddress, read.outcome().state()).join();
+```
+
+The patch modifies only `emails/{propertyId}/address`. The client checks
+membership and the selected book's reported write permission and preserves
+the server's individual object errors in the result. The neutral loopback
+test runs with `./mvnw -pl net -Dtest=ContactBooksTest test`.
+[RFC 9610](https://www.rfc-editor.org/rfc/rfc9610.html)
