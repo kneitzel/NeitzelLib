@@ -78,18 +78,14 @@ public final class JmapDeltaSync {
             List<String> created = ids(args.get("created")),
                     updated = ids(args.get("updated")),
                     destroyed = ids(args.get("destroyed"));
-            require(
-                    Collections.disjoint(created, destroyed)
-                            && Collections.disjoint(created, updated)
-                            && Collections.disjoint(updated, destroyed),
-                    "Overlapping Changes sets");
+            // RFC 8620 §5.2 permits an ID to occur in multiple change groups.
+            var changed = new LinkedHashSet<>(created);
+            changed.addAll(updated);
+            changed.removeAll(destroyed);
             var index = new LinkedHashSet<>(current.ids());
             index.removeAll(destroyed);
-            index.addAll(created);
-            index.addAll(updated);
-            var changed = new ArrayList<>(created);
-            changed.addAll(updated);
-            current = snapshot(null, state, List.copyOf(index), changed, false);
+            index.addAll(changed);
+            current = snapshot(null, state, List.copyOf(index), List.copyOf(changed), false);
             accept(current, commit);
             if (!more) return current;
         } while (true);
@@ -127,6 +123,7 @@ public final class JmapDeltaSync {
                     index.removeAll(ids(args.get("removed")));
                     var added = new ArrayList<String>();
                     require(args.get("added") instanceof List<?>, "Missing queryChanges additions");
+                    int previousPosition = -1;
                     for (var item : (List<?>) args.get("added")) {
                         if (!(item instanceof Map<?, ?> row)
                                 || !(row.get("index") instanceof BigDecimal n))
@@ -134,8 +131,11 @@ public final class JmapDeltaSync {
                         String id = string(row.get("id"));
                         int position = n.intValueExact();
                         require(
-                                position >= 0 && position <= index.size() && !index.contains(id),
+                                position > previousPosition
+                                        && position <= index.size()
+                                        && !index.contains(id),
                                 "Invalid queryChanges position or ID");
+                        previousPosition = position;
                         index.add(position, id);
                         added.add(id);
                     }
@@ -225,6 +225,13 @@ public final class JmapDeltaSync {
                 read.cancel();
                 throw interrupted;
             }
+            if (requested == null
+                    && scan.methodError() != null
+                    && "unknownMethod".equals(scan.methodError().arguments().get("type"))) {
+                var result = reloadUsingGet();
+                accept(result, commit);
+                return result;
+            }
             if (scan.status() == JmapReadResult.Status.STATE_CHANGED) continue;
             require(
                     scan.status() == JmapReadResult.Status.COMPLETE,
@@ -245,6 +252,20 @@ public final class JmapDeltaSync {
             return checkpoint;
         }
         throw new IOException("JMAP collection changed repeatedly during reconciliation");
+    }
+
+    // Some standard data types provide Get and Changes without defining Query.
+    private JmapDeltaCheckpoint reloadUsingGet() throws Exception {
+        var args = check(invoke("get", Map.of("properties", List.of("id"))), "get");
+        require(args.get("list") instanceof List<?>, "Missing full Get result");
+        var ids = new ArrayList<String>();
+        for (var entry : (List<?>) args.get("list")) {
+            if (!(entry instanceof Map<?, ?> record))
+                throw new IOException("Invalid full Get record");
+            ids.add(string(record.get("id")));
+        }
+        require(ids(args.get("notFound")).isEmpty(), "Incomplete full Get");
+        return snapshot(null, string(args.get("state")), ids, ids, true);
     }
 
     private String collectionState() throws Exception {

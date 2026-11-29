@@ -154,6 +154,50 @@ class JmapDeltaTest {
     }
 
     @Test
+    void coalescesUpdatesAndRemovalsAcrossPermittedOverlappingChangeLists() {
+        answers.set(this::full);
+        var sync = sync("a");
+        var first = sync.objects(null, ignored -> {}).join();
+        answers.set(
+                (m, a) ->
+                        "{'accountId':'a','oldState':'s1','newState':'s2','hasMoreChanges':false,"
+                            + "'created':['both','gone'],'updated':['both','x'],'destroyed':['gone','x']}");
+        var changed = sync.objects(first, ignored -> {}).join();
+        assertEquals(List.of("both"), changed.updated());
+        assertEquals(List.of("both"), changed.ids());
+    }
+
+    @Test
+    void rejectsMalformedOrderedAdditionsBeforeCheckpointing() {
+        answers.set(this::full);
+        var sync = sync("a");
+        var query = new JmapQuery(10);
+        var first = sync.query(query, null, ignored -> {}).join();
+        answers.set(
+                (m, a) ->
+                        "{'accountId':'a','oldQueryState':'q1','newQueryState':'q2','removed':[],"
+                                + "'added':[{'id':'b','index':0},{'id':'c','index':0}]}");
+        var saved = new AtomicBoolean();
+        assertThrows(
+                CompletionException.class,
+                () -> sync.query(query, first, value -> saved.set(true)).join());
+        assertFalse(saved.get());
+    }
+
+    @Test
+    void unfilteredCollectionCanRecoverThroughGetIfQueryIsUnsupported() {
+        var sync = sync("a");
+        answers.set((m, a) -> m.endsWith("/query") ? "error{'type':'unknownMethod'}" : full(m, a));
+        var full = sync.objects(null, ignored -> {}).join();
+        assertEquals("s1", full.state());
+        assertEquals(List.of("x"), full.ids());
+        assertTrue(full.fullRefresh());
+        assertThrows(
+                CompletionException.class,
+                () -> sync.query(new JmapQuery(10), null, ignored -> {}).join());
+    }
+
+    @Test
     void reloadsRegistryIdsWithoutAssumingAChangesMethod() {
         answers.set(this::full);
         var registry = new JmapDeltaSync(client, session, "a", "cap", "x:Domain");

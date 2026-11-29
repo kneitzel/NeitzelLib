@@ -18,7 +18,7 @@ import java.util.*;
  * @param query the immutable filter and sort defining the query, null for the collection
  * @param state the opaque state or queryState, null when the server does not support changes
  * @param ids ordered current object IDs
- * @param updated wire updated IDs since the previous object checkpoint, or all IDs on full refresh
+ * @param updated surviving created or updated IDs, query additions, or all IDs on full refresh
  * @param fullRefresh whether this checkpoint came from a full reconciliation
  */
 public record JmapDeltaCheckpoint(
@@ -42,7 +42,7 @@ public record JmapDeltaCheckpoint(
      * @param query the immutable filter and sort defining the query, null for the collection
      * @param state the opaque state or queryState, null when the server does not support changes
      * @param ids ordered current object IDs
-     * @param updated wire updated IDs since the previous object checkpoint, or all IDs on full refresh
+     * @param updated surviving created or updated IDs, query additions, or all IDs on full refresh
      * @param fullRefresh whether this checkpoint came from a full reconciliation
      * @throws NullPointerException for missing mandatory scope or ID values
      * @throws IllegalArgumentException for duplicate IDs or invalid query values
@@ -125,8 +125,8 @@ public record JmapDeltaCheckpoint(
     }
 
     /**
-     * Returns wire updated IDs since the previous object checkpoint, or all IDs on full refresh for this Standard JMAP Core checkpoint (RFC 8620 §§5.2, 5.6).
-     * @return wire updated IDs since the previous object checkpoint, or all IDs on full refresh
+     * Returns surviving created or updated IDs, query additions, or all IDs on full refresh for this Standard JMAP Core checkpoint (RFC 8620 §§5.2, 5.6).
+     * @return surviving created or updated IDs, query additions, or all IDs on full refresh
      */
     public List<String> updated() {
         return updated;
