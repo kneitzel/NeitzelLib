@@ -10,6 +10,7 @@ import java.io.IOException;
  */
 public final class JmapHttpException extends IOException {
     private static final long serialVersionUID = 1L;
+    /** HTTP response status accompanying the failed request. */
     private final int status;
 
     JmapHttpException(int status) {

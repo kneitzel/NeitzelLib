@@ -12,8 +12,11 @@ import java.util.Map;
  */
 public final class JmapRequestException extends IOException {
     private static final long serialVersionUID = 1L;
+    /** HTTP response status accompanying the failed request. */
     private final int status;
+    /** Wire problem type URI reference (RFC 7807 §3.1). */
     private final String type;
+    /** Immutable copy of the wire problem document (RFC 8620 §3.6.1). */
     private final Map<String, Object> properties;
 
     private JmapRequestException(int status, String type, Map<String, Object> properties) {
