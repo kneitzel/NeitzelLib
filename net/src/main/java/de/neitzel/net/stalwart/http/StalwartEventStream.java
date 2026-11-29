@@ -20,7 +20,7 @@ final class StalwartEventStream {
 
     @FunctionalInterface
     interface Event {
-        boolean accept(String name, String data) throws IOException;
+        boolean accept(String name, String data, java.util.function.BooleanSupplier stopped) throws IOException;
     }
 
     private StalwartEventStream() { }
@@ -39,7 +39,7 @@ final class StalwartEventStream {
                     String media = response.headers().firstValue("Content-Type").orElse("").split(";",2)[0];
                     if (!media.trim().equalsIgnoreCase("text/event-stream")) throw new IOException("Expected Stalwart event stream");
                     var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-                    consume(reader,onEvent);
+                    consume(reader,onEvent,result::isDone);
                 } finally {
                     active.set(null);
                 }
@@ -62,13 +62,14 @@ final class StalwartEventStream {
         return result;
     }
 
-    private static void consume(BufferedReader reader, Event onEvent) throws IOException {
+    private static void consume(BufferedReader reader, Event onEvent, java.util.function.BooleanSupplier stopped) throws IOException {
         var data = new StringBuilder();
         var name = "";
         var line = new StringBuilder();
         boolean skipLf = false;
         boolean first = true;
         for (int ch; (ch=reader.read()) != -1;) {
+            if (stopped.getAsBoolean()) return;
             if (first) {
                 first = false;
                 if (ch == 0xfeff) continue;
@@ -84,7 +85,7 @@ final class StalwartEventStream {
                 continue;
             }
             if (line.isEmpty()) {
-                if (!data.isEmpty() && onEvent.accept(name, data.substring(0,data.length()-1))) return;
+                if (!data.isEmpty() && onEvent.accept(name, data.substring(0,data.length()-1), stopped)) return;
                 data.setLength(0);
                 name = "";
             } else if (line.charAt(0) != ':') {

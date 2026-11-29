@@ -8,7 +8,7 @@ package de.neitzel.net.stalwart.http;
  * @param target the diagnostic domain or recipient supplied by the caller
  * @param type the Stalwart wire stage identifier, including unknown future values
  * @param observedAt the client timestamp when the server event arrived
- * @param elapsedMillis the optional server-reported step duration in milliseconds
+ * @param elapsedMillis the server duration in milliseconds, or null
  * @param reason the optional server diagnostic reason
  * @param hostname the optional selected mail exchanger hostname
  * @param remoteIp the optional selected exchanger IP address
@@ -20,6 +20,18 @@ public record StalwartDeliveryStage(String target,
                                     String reason,
                                     String hostname,
                                     String remoteIp) {
+    /**
+     * Constructs a directly observed stage of the Stalwart 1.2.1 MX diagnostic.
+     * @param target local copy of the configured remote test domain or recipient
+     * @param type wire {@code type}, the case-sensitive Stalwart stage identifier
+     * @param observedAt local client clock time when this stage arrived
+     * @param elapsedMillis wire {@code elapsed} in milliseconds, null when absent
+     * @param reason wire {@code reason}, or null when this stage supplies none
+     * @param hostname wire {@code hostname}, or null when this stage supplies none
+     * @param remoteIp wire {@code remoteIp}, or null when this stage supplies none
+     */
+    public StalwartDeliveryStage { }
+
     /**
      * Returns the diagnostic domain or recipient supplied by the caller for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
      * @return the diagnostic domain or recipient supplied by the caller
@@ -39,25 +51,25 @@ public record StalwartDeliveryStage(String target,
     public java.time.Instant observedAt() { return observedAt; }
 
     /**
-     * Returns the optional server-reported step duration in milliseconds for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
-     * @return the optional server-reported step duration in milliseconds
+     * Returns wire {@code elapsed}, the optional server-reported duration in milliseconds, for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
+     * @return the server duration in milliseconds, or null
      */
     public Long elapsedMillis() { return elapsedMillis; }
 
     /**
-     * Returns the optional server diagnostic reason for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
+     * Returns optional wire {@code reason} for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
      * @return the optional server diagnostic reason
      */
     public String reason() { return reason; }
 
     /**
-     * Returns the optional selected mail exchanger hostname for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
+     * Returns optional wire {@code hostname} for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
      * @return the optional selected mail exchanger hostname
      */
     public String hostname() { return hostname; }
 
     /**
-     * Returns the optional selected exchanger IP address for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
+     * Returns optional wire {@code remoteIp} for Stalwart HTTP 1.2.1 GET /api/live/delivery/{target}.
      * @return the optional selected exchanger IP address
      */
     public String remoteIp() { return remoteIp; }

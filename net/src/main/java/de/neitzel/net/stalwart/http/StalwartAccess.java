@@ -263,7 +263,7 @@ public final class StalwartAccess implements AutoCloseable {
                 || Character.isISOControl(c) || c == '<' || c == '>')) throw new IllegalArgumentException("Invalid target");
         String path = "/api/live/delivery/" + URLEncoder.encode(target, StandardCharsets.UTF_8).replace("+","%20");
         return StalwartEventStream.receive(http, authorized(path,"text/event-stream").GET().build(), timeout,
-                (name,data) -> {
+                (name,data,stopped) -> {
                     if (!name.equals("event")) return false;
                     com.google.gson.JsonArray batch;
                     try {
@@ -272,6 +272,7 @@ public final class StalwartAccess implements AutoCloseable {
                         throw new IOException("Invalid Stalwart delivery event");
                     }
                     for (var item : batch) {
+                        if (stopped.getAsBoolean()) return true;
                         StalwartDeliveryStage stage;
                         try {
                             var object = item.getAsJsonObject();
@@ -283,6 +284,7 @@ public final class StalwartAccess implements AutoCloseable {
                         } catch (RuntimeException invalid) {
                             throw new IOException("Invalid Stalwart delivery stage");
                         }
+                        if (stopped.getAsBoolean()) return true;
                         stages.accept(stage);
                         if (stage.type().equals("completed")) return true;
                     }

@@ -75,6 +75,33 @@ class StalwartDiagnosticsTest {
         assertEquals(403,assertInstanceOf(StalwartHttpException.class,denied.getCause()).status());
     }
 
+    @Test void cancellationStopsCallbacksWithinAnAlreadyBufferedBatch() throws Exception {
+        var first = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var late = new CountDownLatch(1);
+        server.createContext("/api/live/delivery/", ex -> {
+            try (ex) {
+                ex.getResponseHeaders().set("Content-Type","text/event-stream");
+                byte[] data = "event: event\ndata: [{\"type\":\"ehloStart\"},{\"type\":\"completed\"}]\n\n"
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200,data.length);
+                ex.getResponseBody().write(data);
+            }
+        });
+        var task = access.diagnoseDelivery(TARGET, event -> {
+            if (event.type().equals("completed")) late.countDown();
+            else {
+                first.countDown();
+                try { release.await(2,TimeUnit.SECONDS); }
+                catch (InterruptedException ignored) { /* Caller deliberately clears interrupt status. */ }
+            }
+        });
+        assertTrue(first.await(2,TimeUnit.SECONDS));
+        assertTrue(task.cancel(true));
+        release.countDown();
+        assertFalse(late.await(200,TimeUnit.MILLISECONDS));
+    }
+
     @Test void cancellingAStalledStreamClosesTheServerConnection() throws Exception {
         var stage = new CountDownLatch(1);
         var closed = new CountDownLatch(1);
