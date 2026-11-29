@@ -76,3 +76,20 @@ rejection raises `JmapRequestException`. Method errors arrive as invocations
 named `error`, alongside other successful and implicit responses.
 
 See also [Stalwart management access](STALWART.md) for API keys, OAuth and schema qualification.
+
+### Binary files
+
+A client streams files through the Session's published endpoints. Keep the
+source stable until the upload future completes. The following example uses
+an already selected account, an open client and two local paths:
+
+```java
+var blob = client.upload(session, accountId, "application/pdf", source).join();
+client.download(session, blob.accountId(), blob.blobId(), blob.type(), "Report.pdf", destination).join();
+```
+
+The download writes a temporary sibling and replaces the destination after
+receiving the whole body. Keep the returned future to cancel a slow transfer.
+A denied upload completes exceptionally with the HTTP status. A busy
+upload slot can be retried by the caller after another transfer finishes.
+[Standard JMAP Core binary transfers](https://www.rfc-editor.org/rfc/rfc8620.html#section-6)

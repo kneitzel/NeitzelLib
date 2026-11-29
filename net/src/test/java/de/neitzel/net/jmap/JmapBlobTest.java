@@ -1,0 +1,155 @@
+package de.neitzel.net.jmap;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class JmapBlobTest {
+    @TempDir Path storage;
+    private HttpServer server;
+    private URI origin;
+
+    @BeforeEach
+    void start() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.start();
+        origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private JmapSession session(int limit) {
+        return new JmapSession("test", "s", origin.resolve("/api"),
+                origin + "/files/{accountId}/{blobId}/{name}?type={type}",
+                origin + "/uploads/{accountId}", "", Map.of(JmapSession.CORE, Map.of(
+                "maxSizeUpload", limit, "maxConcurrentUpload", 1)),
+                Map.of("A", new JmapSession.Account("test", true, false, Map.of())), Map.of());
+    }
+
+    @Test
+    void streamsBinaryFileThroughPublishedTemplatesWithoutSharingAnotherOriginsCredential() throws Exception {
+        Path source = storage.resolve("source");
+        Path stored = storage.resolve("uploaded");
+        Path target = storage.resolve("download");
+        byte[] block = new byte[8192];
+        new java.util.Random(123).nextBytes(block);
+        try (var out = Files.newOutputStream(source)) {
+            for (int n = 0; n < 512; n++) out.write(block);
+        }
+        var header = new AtomicReference<String>("unvisited");
+        server.createContext("/uploads/A", exchange -> {
+            try (exchange) {
+                header.set(exchange.getRequestHeaders().getFirst("Authorization"));
+                Files.copy(exchange.getRequestBody(), stored);
+                byte[] json = ("{\"accountId\":\"A\",\"blobId\":\"B\",\"type\":\"application/octet-stream\","
+                        + "\"size\":" + Files.size(stored) + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(201, json.length);
+                exchange.getResponseBody().write(json);
+            }
+        });
+        var download = new AtomicReference<String>();
+        server.createContext("/files/A/B/", exchange -> {
+            try (exchange) {
+                download.set(exchange.getRequestURI().toASCIIString());
+                exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
+                exchange.sendResponseHeaders(200, Files.size(stored));
+                Files.copy(stored, exchange.getResponseBody());
+            }
+        });
+        URI other = URI.create("https://example.test");
+        try (var client = new JmapClient(other, Duration.ofSeconds(5), Map.of(other, () -> "Bearer example"))) {
+            var session = session(4 * 1024 * 1024);
+            var blob = client.upload(session, "A", "application/octet-stream", source).join();
+            assertNull(header.get());
+            assertEquals(Files.size(source), blob.size());
+            assertEquals("B", blob.blobId());
+            assertEquals(blob, client.download(session, "A", blob.blobId(), blob.type(), "Dok ö/?", target).join());
+            assertEquals(-1, Files.mismatch(source, target));
+            assertEquals("/files/A/B/Dok%20%C3%B6%2F%3F?type=application%2Foctet-stream", download.get());
+            assertInstanceOf(IllegalArgumentException.class, assertThrows(CompletionException.class,
+                    () -> client.upload(session(10), "A", blob.type(), source).join()).getCause());
+        }
+    }
+
+    @Test
+    void appliesAccountLimitAndReleasesASlotOnARejectedUpload() throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        server.createContext("/uploads/A", exchange -> {
+            try (exchange) {
+                entered.countDown();
+                release.await(4, TimeUnit.SECONDS);
+                exchange.sendResponseHeaders(403, -1);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        var base = session(4096);
+        var account = new JmapSession.Account("personal", true, false,
+                Map.of(JmapSession.CORE, Map.of("maxSizeUpload", 4, "maxConcurrentUpload", 1)));
+        var session = new JmapSession(base.username(), base.state(), base.apiUrl(), base.downloadUrl(),
+                base.uploadUrl(), "", base.capabilities(), Map.of("A", account), Map.of());
+        var file = Files.writeString(storage.resolve("content"), "short");
+        try (var client = new JmapClient(origin, Duration.ofSeconds(6), Map.of())) {
+            assertInstanceOf(IllegalArgumentException.class, assertThrows(CompletionException.class,
+                    () -> client.upload(session, "A", "text/plain", file).join()).getCause());
+            Files.writeString(file, "four");
+            var pending = client.upload(session, "A", "text/plain", file);
+            assertTrue(entered.await(3, TimeUnit.SECONDS));
+            assertInstanceOf(IllegalStateException.class, assertThrows(CompletionException.class,
+                    () -> client.upload(session, "A", "text/plain", file).join()).getCause());
+            release.countDown();
+            assertEquals(403, assertInstanceOf(JmapHttpException.class, assertThrows(CompletionException.class,
+                    pending::join).getCause()).status());
+            assertEquals(403, assertInstanceOf(JmapHttpException.class, assertThrows(CompletionException.class,
+                    () -> client.upload(session, "A", "text/plain", file).join()).getCause()).status());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
+    void cancellationClosesAStalledDownloadAndPreservesExistingTarget() throws Exception {
+        var started = new CountDownLatch(1);
+        var disconnected = new CountDownLatch(1);
+        server.createContext("/files", exchange -> {
+            try (exchange) {
+                exchange.sendResponseHeaders(200, 0);
+                byte[] block = new byte[8192];
+                do {
+                    exchange.getResponseBody().write(block);
+                    exchange.getResponseBody().flush();
+                    started.countDown();
+                } while (true);
+            } catch (IOException done) {
+                disconnected.countDown();
+            }
+        });
+        var target = Files.writeString(storage.resolve("destination"), "original");
+        try (var client = new JmapClient(origin, Duration.ofSeconds(10), Map.of())) {
+            var task = client.download(session(1), "A", "id", "text/plain", "probe", target);
+            assertTrue(started.await(4, TimeUnit.SECONDS));
+            assertTrue(task.cancel(true));
+            assertTrue(disconnected.await(4, TimeUnit.SECONDS));
+        }
+        assertEquals("original", Files.readString(target));
+    }
+}
