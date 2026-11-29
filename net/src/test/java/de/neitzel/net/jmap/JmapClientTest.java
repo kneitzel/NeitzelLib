@@ -62,6 +62,7 @@ class JmapClientTest {
             assertEquals("A", session.primaryAccounts().get(CAPABILITY));
             assertEquals(2, session.accounts().size());
             assertTrue(session.accounts().get("B").readOnly());
+            assertFalse(session.capabilities().containsKey(CAPABILITY));
             assertFalse(session.accounts().get("B").capabilities().containsKey("urn:example:other"));
             assertEquals(3, ((Number) session.capabilities().get(CORE).get("maxCallsInRequest")).intValue());
             assertEquals(origin + "/upload/{accountId}", session.uploadUrl());
@@ -148,7 +149,7 @@ class JmapClientTest {
 
     private String sessionJson() {
         return """
-                {"capabilities":{"urn:ietf:params:jmap:core":{"maxCallsInRequest":3},"urn:example:test":{},
+                {"capabilities":{"urn:ietf:params:jmap:core":{"maxCallsInRequest":3},
                 "urn:example:other":{}},"username":"someone","state":"S",
                 "accounts":{"A":{"name":"First","isPersonal":true,"isReadOnly":false,
                 "accountCapabilities":{"urn:example:test":{},"urn:example:other":{}}},

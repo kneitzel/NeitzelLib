@@ -40,3 +40,7 @@ method-level errors even after an HTTP success.
 
 The normative wire contract is [RFC 8620 §§2–3](https://www.rfc-editor.org/rfc/rfc8620.html).
 Extension capability parameters are available under the advertised URI.
+
+For an account-scoped method, check the selected account’s
+`accountCapabilities`. Stalwart 1.2.1 can advertise a method capability
+there while omitting it from the server-wide capability map.

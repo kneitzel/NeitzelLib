@@ -115,7 +115,9 @@ public final class JmapClient implements AutoCloseable {
     /**
      * Calls one account-scoped Standard JMAP or extension method at the Session's
      * published {@code apiUrl} (RFC 8620 §§2–3). Adds {@code accountId} and
-     * declares Core and the supplied capability in {@code using}. The response
+     * declares Core and the supplied capability in {@code using}. The selected
+     * account must advertise this method capability in {@code accountCapabilities}.
+     * Some servers omit it from the server-wide list. The response
      * is the complete wire envelope, including any method-level errors.
      *
      * @param session the Session whose endpoint and account capabilities apply
@@ -130,8 +132,7 @@ public final class JmapClient implements AutoCloseable {
     public CompletableFuture<String> callAccount(JmapSession session, String accountId, String capability,
                                                  String method, Map<String, ?> arguments) {
         var account = session.accounts().get(accountId);
-        if (account == null || !session.capabilities().containsKey(capability)
-                || !account.capabilities().containsKey(capability)) {
+        if (account == null || !account.capabilities().containsKey(capability)) {
             throw new IllegalArgumentException("Account or capability unavailable");
         }
         if (arguments.containsKey("accountId")) {
