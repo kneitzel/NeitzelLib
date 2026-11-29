@@ -19,9 +19,11 @@ spoken label.
 
 ## Translations and placement failures
 
-Set `DockingOptions.resourceBundle` before attaching the manager. Its String
-entries are captured at attachment, so replacing the options bundle afterward
-does not alter an existing manager. Unspecified built-in keys use the library's
+Set `DockingOptions.resourceBundle` before attaching the manager. The manager
+captures the string entries of a regular resource bundle at attachment. Passing
+`Localizer.forClass(...)` instead gives the manager a live message catalog.
+Existing tab context menus resolve their action labels in the current language
+each time they open, including when opened with Shift+F10. Unspecified built-in keys use the library's
 English defaults. The tab header's close button also uses `dock.action.close`
 as its accessible action name, including after a transfer into a floating window.
 Action keys include `dock.action.move`, `split`, `close`,

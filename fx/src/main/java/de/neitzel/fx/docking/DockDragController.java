@@ -91,6 +91,10 @@ final class DockDragController {
         ContextMenu menu = new ContextMenu(destinations, splits, close,
                 new MenuItem(manager.message("dock.action.float")), new MenuItem(manager.message("dock.action.return")), pin);
         menu.setOnShowing(event -> {
+            destinations.setText(manager.message("dock.action.move"));
+            splits.setText(manager.message("dock.action.split"));
+            close.setText(manager.message("dock.action.close"));
+            pin.setText(manager.message("dock.action.pin"));
             currentGroup(id).ifPresent(group -> {
                 pin.setSelected(group.mode() == DockGroupMode.DOCKED);
                 pin.setDisable(!manager.canToggleGroupMode(group.id()));

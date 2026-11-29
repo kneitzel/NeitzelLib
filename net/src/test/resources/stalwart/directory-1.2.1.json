@@ -1,0 +1,22 @@
+{
+  "x:Domain": [
+    {"id":"home","name":"home.example","enable":false,"aliases":{"other.example":true},"createdAt":"2025-06-04T00:00:00Z"},
+    {"id":"remote","name":"other.test","enable":true,"aliases":{}}
+  ],
+  "x:Account": [
+    {"id":"user","@type":"User","name":"alex","domainId":"home","emailAddress":"alex@home.example",
+     "memberGroupIds":{"team":true},"aliases":{"0":{"name":"support","domainId":"home","enable":true},
+     "7":{"name":"info","domainId":"remote","enable":false,"description":"External"}},"credentials":{"0":{"secret":"LEAK-SENTINEL"}}},
+    {"id":"team","@type":"Group","name":"team","domainId":"home","emailAddress":"team@home.example","aliases":{}},
+    {"id":"room","@type":"Resource","name":"Room","kind":"room","delegateIds":{"user":true},"domainId":"remote","aliases":{}},
+    {"id":"future","@type":"FutureKind","name":"next","domainId":"remote","aliases":{}}
+  ],
+  "x:MailingList": [
+    {"id":"news","name":"news","domainId":"home","emailAddress":"news@home.example","recipients":{"outside@example.net":true},
+     "aliases":{"5":{"name":"updates","domainId":"remote","enable":true}}}
+  ],
+  "x:DkimSignature": [
+    {"id":"sig","@type":"Dkim2MlDsa44","domainId":"home","selector":"s1","stage":"active","createdAt":"2025-05-03T10:00:00Z",
+     "nextTransitionAt":"2026-12-01T12:00:00Z","privateKey":{"text":"LEAK-SENTINEL"}}
+  ]
+}

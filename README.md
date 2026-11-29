@@ -83,7 +83,7 @@ Configuration helpers for legacy Log4j 1 applications.
 
 ### net
 
-IMAP account monitoring, new-message events and message utilities built on JavaMail.
+JMAP clients for Core, Mail, Submission, Sieve, Contacts, Quota and sharing. Stalwart-specific adapters expose directory administration, queue and telemetry. IMAP account monitoring and new-message events use JavaMail. [Network module guide](net/README.md) · [Stalwart administration guide](net/STALWART.md)
 
 ### quarkus
 
