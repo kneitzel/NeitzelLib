@@ -96,3 +96,38 @@ receiving the whole body. Keep the returned future to cancel a slow transfer.
 A denied upload completes exceptionally with the HTTP status. A busy
 upload slot can be retried by the caller after another transfer finishes.
 [Standard JMAP Core binary transfers](https://www.rfc-editor.org/rfc/rfc8620.html#section-6)
+
+## Read projected objects with JMAP Query and Get
+
+Use `de.neitzel.net.jmap.core.JmapReader` for a selected account, object type and
+capability. In the example below, `mail` is the account's JMAP Mail capability
+URI. The sort property belongs to the Mailbox type. All requests use the limits
+published by the supplied Session.
+
+```java
+var mailboxes = new JmapReader(client, session, accountId, mail, "Mailbox");
+var load = mailboxes.query(new JmapQuery(100).sortBy("name", true, null));
+var query = load.result().toCompletableFuture().join();
+if (query.status() == JmapReadResult.Status.COMPLETE) {
+    var records = mailboxes.get(query.ids(), List.of("name", "parentId"))
+            .result().toCompletableFuture().join();
+    // Check records.status(), then inspect records.objects() and records.notFound().
+}
+```
+
+Import `JmapReader`, `JmapQuery` and `JmapReadResult` from
+`de.neitzel.net.jmap.core`. The example waits on the calling thread.
+A UI can subscribe to the returned completion stage and call `load.cancel()`
+to interrupt the active exchange. Cancellation retains validated pages with
+status `CANCELLED`. A repeated page reports `NO_PROGRESS`. When a revision
+changes during a scan, `STATE_CHANGED` returns the earlier data for comparison
+and signals that another read or a delta sync is needed. Object types that omit
+a revision expose a null `state()`. A rejected filter or unavailable method
+returns `METHOD_ERROR` and the server invocation in `methodError()`.
+
+The query may begin at a signed position or relative to an anchor. It advances
+by the received ID count even when the server returns short pages and omits
+`total`. Get divides explicit IDs by `maxObjectsInGet` and the UTF-8 envelope
+limit. A null projection requests all fields. For directory and administrative
+records, pass an explicit allowlist of properties.
+[Standard object methods in RFC 8620](https://www.rfc-editor.org/rfc/rfc8620.html#section-5)

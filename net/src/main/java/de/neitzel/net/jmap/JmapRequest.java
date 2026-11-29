@@ -68,6 +68,18 @@ public final class JmapRequest {
         return BatchPlanner.partition(this, RequestLimits.from(session));
     }
 
+    /**
+     * Checks Standard JMAP Core wire limits {@code maxCallsInRequest} and
+     * {@code maxSizeRequest} before transmission (RFC 8620 §2,
+     * {@code urn:ietf:params:jmap:core}). Size is measured in serialized UTF-8 octets.
+     * @param session Session publishing the limits
+     * @return true if this complete envelope fits both limits
+     * @throws IllegalArgumentException for an invalid advertised limit
+     */
+    public boolean fits(JmapSession session) {
+        return RequestLimits.from(session).exceeded(this) == null;
+    }
+
     JmapRequest withCalls(List<JmapInvocation> part) {
         return new JmapRequest(using, part, createdIds);
     }

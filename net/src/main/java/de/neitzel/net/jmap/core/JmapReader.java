@@ -1,0 +1,270 @@
+package de.neitzel.net.jmap.core;
+
+import de.neitzel.net.jmap.JmapClient;
+import de.neitzel.net.jmap.JmapInvocation;
+import de.neitzel.net.jmap.JmapRequest;
+import de.neitzel.net.jmap.JmapSession;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CancellationException;
+
+import static de.neitzel.net.jmap.core.JmapReadResult.Status;
+
+/**
+ * Standard JMAP Core {@code Foo/query} and {@code Foo/get} for one selected
+ * object type and account ({@code urn:ietf:params:jmap:core}, RFC 8620 §§5.1,
+ * 5.5). Extension capabilities define their own supported types and methods.
+ * Each call creates an independent asynchronous operation.
+ */
+public final class JmapReader {
+    private final JmapClient client;
+    private final JmapSession session;
+    private final String accountId;
+    private final String capability;
+    private final String objectType;
+
+    /**
+     * Selects the account and capability for Standard JMAP Core object methods (RFC 8620 §§2, 5).
+     * @param client authenticated transport kept open throughout each read
+     * @param session Session publishing the endpoint, capabilities and limits
+     * @param accountId wire {@code accountId} in the Session
+     * @param capability capability URI for the object type, included in wire {@code using}
+     * @param objectType wire type name preceding {@code /query} or {@code /get}
+     * @throws IllegalArgumentException if the selected account or capability is unavailable, or the type is blank
+     * @throws NullPointerException for a null argument
+     */
+    public JmapReader(JmapClient client, JmapSession session, String accountId, String capability, String objectType) {
+        this.client = Objects.requireNonNull(client);
+        this.session = Objects.requireNonNull(session);
+        this.accountId = Objects.requireNonNull(accountId);
+        this.capability = Objects.requireNonNull(capability);
+        this.objectType = Objects.requireNonNull(objectType);
+        var account = session.accounts().get(accountId);
+        if (account == null || !account.capabilities().containsKey(capability)) {
+            throw new IllegalArgumentException("Account or capability unavailable");
+        }
+        if (objectType.isBlank()) throw new IllegalArgumentException("Empty JMAP object type");
+    }
+
+    /**
+     * Scans Standard JMAP Core {@code Foo/query} from the selected starting point
+     * (RFC 8620 §5.5). A short page advances by its actual number of IDs. An empty
+     * page or a confirmed {@code total} ends the scan. Overlap, a changed state,
+     * and method errors leave a distinguishable partial result.
+     * @param query filter, sort, paging and total preferences
+     * @return cancellable Java operation delivering ordered IDs
+     * @throws NullPointerException for a null query
+     */
+    public JmapRead query(JmapQuery query) {
+        Objects.requireNonNull(query);
+        return new JmapRead(read -> {
+            var pages = new Pages();
+            Long next = null;
+            try {
+                while (true) {
+                    var page = query.page(next);
+                    var response = invoke(read, request("query", page));
+                    var stopped = pages.inspect(response, "queryState");
+                    if (stopped != null) return pages.finish(stopped);
+                    var args = response.arguments();
+                    var ids = strings(args.get("ids"));
+                    long position = unsigned(args.get("position"));
+                    if (!ids.isEmpty() && page.get("position") instanceof Number expected && expected.longValue() >= 0
+                            && position != expected.longValue()) return pages.finish(Status.NO_PROGRESS);
+                    var unique = new LinkedHashSet<>(ids);
+                    if (unique.size() != ids.size() || !java.util.Collections.disjoint(pages.ids, unique)) {
+                        return pages.finish(Status.NO_PROGRESS);
+                    }
+                    next = position + ids.size();
+                    Long total = args.get("total") == null ? null : unsigned(args.get("total"));
+                    if (next > JmapQuery.MAX_INT || !ids.isEmpty() && total != null && next > total) {
+                        throw new IOException("Invalid JMAP query page range");
+                    }
+                    pages.ids.addAll(unique);
+                    if (ids.isEmpty() || next.equals(total)) {
+                        return pages.finish(Status.COMPLETE);
+                    }
+                }
+            } catch (CancellationException cancelled) {
+                return pages.finish(Status.CANCELLED);
+            }
+        });
+    }
+
+    /**
+     * Projects identified objects with Standard JMAP Core {@code Foo/get}
+     * (RFC 8620 §§2, 5.1), respecting {@code maxObjectsInGet} and the serialized {@code maxSizeRequest}. Duplicate IDs
+     * are fetched once. Only explicitly projected fields plus {@code id} are retained.
+     * @param ids wire {@code ids} in requested order. An empty list completes locally
+     * @param properties wire {@code properties}. Null requests all fields. An empty list requests only IDs
+     * @return cancellable Java operation with confirmed objects and wire {@code notFound} per requested ID
+     * @throws NullPointerException for null IDs, the null ID list, or a null property name
+     * @throws IllegalArgumentException for an invalid published Get limit
+     */
+    public JmapRead get(List<String> ids, List<String> properties) {
+        var ordered = List.copyOf(new LinkedHashSet<>(ids));
+        var projection = properties == null ? null : List.copyOf(properties);
+        int chunk = getLimit();
+        return new JmapRead(read -> {
+            var pages = new Pages();
+            try {
+                for (int start = 0; start < ordered.size();) {
+                    int end = start + Math.min(chunk, ordered.size() - start);
+                    var batch = fittingBatch(ordered.subList(start, end), projection);
+                    var response = invoke(read, batch.request);
+                    var stopped = pages.inspect(response, "state");
+                    if (stopped != null) return pages.finish(stopped);
+                    pages.acceptObjects(response.arguments(), batch.ids, projection);
+                    start += batch.ids.size();
+                }
+                return pages.finish(Status.COMPLETE);
+            } catch (CancellationException cancelled) {
+                return pages.finish(Status.CANCELLED);
+            }
+        });
+    }
+
+    private int getLimit() {
+        Object value = session.capabilities().get(JmapSession.CORE).get("maxObjectsInGet");
+        if (value == null) return Integer.MAX_VALUE;
+        if (value instanceof BigDecimal number) {
+            try {
+                long n = number.longValueExact();
+                if (n > 0) return (int) Math.min(n, Integer.MAX_VALUE);
+            } catch (ArithmeticException ignored) {
+                // Report invalid wire values consistently below.
+            }
+        }
+        throw new IllegalArgumentException("Invalid maxObjectsInGet");
+    }
+
+    private record GetBatch(List<String> ids, JmapRequest request) {}
+
+    private GetBatch fittingBatch(List<String> candidates, List<String> projection) {
+        var whole = getBatch(candidates, projection);
+        if (candidates.size() == 1 || whole.request.fits(session)) return whole;
+        // Serialized size increases with every extra ID; retain the longest fitting prefix.
+        int low = 1;
+        int high = candidates.size() - 1;
+        while (low < high) {
+            int mid = low + (high - low + 1) / 2;
+            if (getBatch(candidates.subList(0, mid), projection).request.fits(session)) low = mid;
+            else high = mid - 1;
+        }
+        return getBatch(candidates.subList(0, low), projection);
+    }
+
+    private GetBatch getBatch(List<String> ids, List<String> projection) {
+        var args = new LinkedHashMap<String, Object>();
+        args.put("ids", ids);
+        if (projection != null) args.put("properties", projection);
+        return new GetBatch(ids, request("get", args));
+    }
+
+    private JmapRequest request(String suffix, Map<String, Object> args) {
+        args.put("accountId", accountId);
+        var call = new JmapInvocation(objectType + "/" + suffix, args, "read");
+        return new JmapRequest(List.of(capability), List.of(call), null);
+    }
+
+    private JmapInvocation invoke(JmapRead read, JmapRequest envelope) throws IOException {
+        var call = envelope.methodCalls().getFirst();
+        var responses = read.exchange(() -> client.execute(session, envelope)).methodResponses();
+        if (responses.isEmpty()) throw new IOException("Missing JMAP method response");
+        var response = responses.getFirst();
+        if (!response.callId().equals(call.callId())) throw new IOException("Unexpected JMAP method call ID");
+        if ("error".equals(response.name()) && response.arguments().get("type") instanceof String) return response;
+        if (!call.name().equals(response.name()) || !accountId.equals(response.arguments().get("accountId"))) {
+            throw new IOException("Unexpected JMAP method or response account");
+        }
+        return response;
+    }
+
+    private static long unsigned(Object value) throws IOException {
+        if (value instanceof BigDecimal number && number.signum() >= 0) {
+            try {
+                long n = number.longValueExact();
+                if (n <= JmapQuery.MAX_INT) return n;
+            } catch (ArithmeticException ignored) {
+                // Fractional and out-of-range JSON numbers cannot represent positions.
+            }
+        }
+        throw new IOException("Invalid unsigned integer in JMAP method response");
+    }
+
+    private static List<String> strings(Object value) throws IOException {
+        if (!(value instanceof List<?> list)) throw new IOException("Missing or invalid JMAP ID array");
+        var result = new ArrayList<String>(list.size());
+        for (Object id : list) {
+            if (!(id instanceof String text)) throw new IOException("Invalid JMAP ID");
+            result.add(text);
+        }
+        return result;
+    }
+
+    private static final class Pages {
+        private final LinkedHashSet<String> ids = new LinkedHashSet<>();
+        private final Map<String, Map<String, Object>> objects = new LinkedHashMap<>();
+        private final List<String> notFound = new ArrayList<>();
+        private String state;
+        private boolean sawPage;
+        private JmapInvocation error;
+
+        Status inspect(JmapInvocation response, String stateKey) throws IOException {
+            if ("error".equals(response.name())) {
+                error = response;
+                return Status.METHOD_ERROR;
+            }
+            Object revision = response.arguments().get(stateKey);
+            if (revision != null && !(revision instanceof String)) throw new IOException("Invalid JMAP state");
+            if (sawPage && !Objects.equals(state, revision)) return Status.STATE_CHANGED;
+            state = (String) revision;
+            sawPage = true;
+            return null;
+        }
+
+        void acceptObjects(Map<String, Object> args, List<String> batch, List<String> projection) throws IOException {
+            if (!(args.get("list") instanceof List<?> list)) throw new IOException("Missing JMAP Get list");
+            var found = new HashMap<String, Map<String, Object>>();
+            for (Object item : list) {
+                if (!(item instanceof Map<?, ?> row) || !(row.get("id") instanceof String id)) {
+                    throw new IOException("Invalid JMAP Get record");
+                }
+                var projected = new LinkedHashMap<String, Object>();
+                row.forEach((key, value) -> {
+                    if (projection == null || "id".equals(key) || projection.contains(key)) {
+                        projected.put((String) key, value);
+                    }
+                });
+                if (found.put(id, java.util.Collections.unmodifiableMap(projected)) != null) {
+                    throw new IOException("Duplicate JMAP Get record");
+                }
+            }
+            var missing = args.get("notFound") == null ? List.<String>of() : strings(args.get("notFound"));
+            var absent = new HashSet<>(missing);
+            var expected = new HashSet<>(batch);
+            if (absent.size() != missing.size() || !expected.containsAll(absent) || !expected.containsAll(found.keySet())
+                    || found.size() + absent.size() != batch.size() || !java.util.Collections.disjoint(absent, found.keySet())) {
+                throw new IOException("JMAP Get did not account for exactly the requested IDs");
+            }
+            for (String id : batch) {
+                if (absent.contains(id)) notFound.add(id);
+                else objects.put(id, found.get(id));
+            }
+            ids.addAll(batch);
+        }
+
+        JmapReadResult finish(Status status) {
+            return new JmapReadResult(status, List.copyOf(ids), objects, notFound, state, error);
+        }
+    }
+}
