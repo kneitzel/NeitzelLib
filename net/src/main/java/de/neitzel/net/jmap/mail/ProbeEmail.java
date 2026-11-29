@@ -30,7 +30,7 @@ public final class ProbeEmail {
      * Returns the configured wire Email.from email address (Standard JMAP Mail, {@code
      * urn:ietf:params:jmap:mail}, RFC 8621 §4.1.3).
      *
-     * @return sender address selected when the original probe was created
+     * @return selected sender address for a JMAP-created probe, or null for a recipient verified by an SMTP marker
      */
     @Getter @Accessors(fluent = true)
     private final String from;

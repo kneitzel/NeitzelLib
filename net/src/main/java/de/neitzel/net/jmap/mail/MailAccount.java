@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
@@ -106,7 +105,7 @@ public final class MailAccount {
      */
     public CompletableFuture<ProbeEmail> createProbe(
             String draftsMailboxId, String from, String to) {
-        String marker = UUID.randomUUID().toString().replace("-", "") + "@jmap-probe.invalid";
+        String marker = ProbeMarker.create().messageId();
         var draft =
                 Map.of(
                         "mailboxIds",
@@ -167,6 +166,18 @@ public final class MailAccount {
      */
     public CompletableFuture<List<ProbeEmail>> findReceived(String mailboxId, ProbeEmail original) {
         return findMatches(mailboxId, original.messageId(), original.from(), false);
+    }
+
+    /**
+     * Verifies delivery of a locally generated SMTP probe in this Standard JMAP account.
+     * Uses Email/query by subject followed by Email/get with exact messageId and mailboxIds
+     * comparison (RFC 8621 §§4.2, 4.4, urn:ietf:params:jmap:mail).
+     * @param mailboxId destination mailbox ID in this account
+     * @param marker locally generated marker used by the sending transport
+     * @return verified recipient-side Email handles, empty when no exact match is visible
+     */
+    public CompletableFuture<List<ProbeEmail>> findReceived(String mailboxId, ProbeMarker marker) {
+        return findMatches(mailboxId,marker.messageId(),null,false);
     }
 
     CompletableFuture<Optional<ProbeEmail>> findDraft(

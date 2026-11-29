@@ -5,6 +5,8 @@ import lombok.experimental.Accessors;
 
 import de.neitzel.net.jmap.JmapInvocation;
 import de.neitzel.net.jmap.JmapRequest;
+import de.neitzel.net.jmap.core.JmapReadResult;
+import de.neitzel.net.jmap.core.JmapReader;
 import de.neitzel.net.jmap.core.JmapSet;
 import de.neitzel.net.jmap.core.JmapSetResult;
 import de.neitzel.net.jmap.mail.MailAccount;
@@ -196,6 +198,22 @@ public final class SubmissionAccount {
         public Optional<String> id() {
             var row = result.created().get("probe");
             return row == null ? Optional.empty() : Optional.of((String) row.get("id"));
+        }
+
+        /**
+         * Reads deliveryStatus and dsnBlobIds from this accepted EmailSubmission via
+         * Standard JMAP Submission (RFC 8621 §§7, 7.2, urn:ietf:params:jmap:submission).
+         * The delivered field is recipient-specific. A DSN reference alone does not establish failure.
+         * @return projected Get outcome, including missing record or denied access
+         * @throws IllegalStateException when no accepted EmailSubmission ID exists
+         */
+        public CompletableFuture<JmapReadResult> deliveryReport() {
+            var ownId=id().orElseThrow(()->new IllegalStateException("No accepted submission to inspect"));
+            var read=new JmapReader(account.client(),account.session(),account.accountId(),CAPABILITY,"EmailSubmission",
+                    List.of(MailAccount.CAPABILITY)).get(List.of(ownId),List.of("id","deliveryStatus","dsnBlobIds"));
+            var future=read.result().toCompletableFuture();
+            future.whenComplete((value,error)->{if(future.isCancelled())read.cancel();});
+            return future;
         }
 
         /**

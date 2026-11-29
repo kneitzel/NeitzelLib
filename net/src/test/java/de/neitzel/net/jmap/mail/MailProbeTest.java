@@ -95,6 +95,19 @@ class MailProbeTest {
         }
     }
 
+    @Test void findsOnlyTheExactGeneratedSmtpMarkerInTheSelectedJmapMailbox() throws Exception {
+        try(var wire=new Wire("target",MAIL)){
+            var marker=ProbeMarker.create();
+            var account=new MailAccount(wire.client,wire.session,"target");
+            wire.reply=c->c.get(0).getAsString().endsWith("/query") ? wire.result(c,
+                    "\"queryState\":\"s\",\"position\":0,\"total\":2,\"ids\":[\"mail\",\"other\"]")
+                    :wire.result(c,"\"state\":\"s\",\"list\":[{\"id\":\"mail\",\"mailboxIds\":{\"inbox\":true},\"messageId\":[\""
+                    +marker.messageId()+"\"]},{\"id\":\"other\",\"mailboxIds\":{\"inbox\":true},\"messageId\":[\"unrelated@example.test\"]}],\"notFound\":[]");
+            var matches=account.findReceived("inbox",marker).join();
+            assertEquals(List.of("mail"),matches.stream().map(ProbeEmail::id).toList());
+            assertEquals(marker.subject(),matches.getFirst().subject());
+        }
+    }
     @Test
     void selectsTheMailboxRoleInTheRequestedMailAccount() throws Exception {
         try (var wire = new Wire("sender", MAIL)) {
@@ -449,6 +462,9 @@ class MailProbeTest {
                             .getAsJsonObject("#probe")
                             .get("keywords/$draft")
                             .isJsonNull());
+            wire.reply = c -> wire.result(c,"\"state\":\"s\",\"list\":[{\"id\":\"submitted\",\"deliveryStatus\":{\"to@example.test\":{\"delivered\":\"no\"}},\"dsnBlobIds\":[]}],\"notFound\":[]");
+            var report=accepted.deliveryReport().join().objects().get("submitted");
+            assertEquals(Map.of("to@example.test",Map.of("delivered","no")), report.get("deliveryStatus"));
             wire.reply =
                     c ->
                             wire.result(
