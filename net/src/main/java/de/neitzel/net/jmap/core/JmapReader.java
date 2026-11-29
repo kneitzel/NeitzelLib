@@ -58,7 +58,7 @@ public final class JmapReader {
     /**
      * Scans Standard JMAP Core {@code Foo/query} from the selected starting point
      * (RFC 8620 §5.5). A short page advances by its actual number of IDs. An empty
-     * page or a confirmed {@code total} ends the scan. Overlap, a changed state,
+     * page consistent with the reported {@code total}, or reaching that total, ends the scan. Overlap, a changed state,
      * and method errors leave a distinguishable partial result.
      * @param query filter, sort, paging and total preferences
      * @return cancellable Java operation delivering ordered IDs
@@ -90,6 +90,9 @@ public final class JmapReader {
                         throw new IOException("Invalid JMAP query page range");
                     }
                     pages.ids.addAll(unique);
+                    if (ids.isEmpty() && total != null && position < total) {
+                        return pages.finish(Status.NO_PROGRESS);
+                    }
                     if (ids.isEmpty() || next.equals(total)) {
                         return pages.finish(Status.COMPLETE);
                     }

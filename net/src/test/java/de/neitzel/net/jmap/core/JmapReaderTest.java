@@ -94,6 +94,19 @@ class JmapReaderTest {
     }
 
     @Test
+    void stopsWithPartialResultsWhenAnEmptyPageContradictsTheKnownTotal() {
+        reply = call -> {
+            int position = call.get(1).getAsJsonObject().get("position").getAsInt();
+            String ids = position == 0 ? "[\"a\"]" : "[]";
+            return "\"Thing/query\",{\"accountId\":\"a\",\"queryState\":\"v\",\"total\":3,\"position\":"
+                    + position + ",\"ids\":" + ids + "}";
+        };
+        var result = reader.query(new JmapQuery(2).calculateTotal(true)).result().toCompletableFuture().join();
+        assertEquals(JmapReadResult.Status.NO_PROGRESS, result.status());
+        assertEquals(List.of("a"), result.ids());
+    }
+
+    @Test
     void repeatedPageAndUnsupportedFilterAreDistinguishableFromEmptyResult() {
         reply = call -> page(0, "a");
         var repeated = reader.query(new JmapQuery(2)).result().toCompletableFuture().join();
