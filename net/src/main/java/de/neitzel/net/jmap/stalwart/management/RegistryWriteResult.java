@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param status the classified outcome of this single registry write
  * @param id the affected wire ID, including the server-assigned ID on creation, or null when unavailable
  * @param code the wire error type or local refusal reason, or null on success
- * @param links ordered wire linkedObjects with their reported type and ID, including inaccessible targets
+ * @param links ordered wire linkedObjects with canonical JMAP type and reported ID, including inaccessible targets
  */
 public record RegistryWriteResult(
         Status status, String id, String code, List<DirectoryReference> links) {
@@ -21,7 +21,7 @@ public record RegistryWriteResult(
      * @param status the classified outcome of this single registry write
      * @param id the affected wire ID, including the server-assigned ID on creation, or null when unavailable
      * @param code the wire error type or local refusal reason, or null on success
-     * @param links ordered wire linkedObjects with their reported type and ID, including inaccessible targets
+     * @param links ordered wire linkedObjects with canonical JMAP type and reported ID, including inaccessible targets
      * @throws NullPointerException for a null status, link list or link
      */
     public RegistryWriteResult {
@@ -54,8 +54,8 @@ public record RegistryWriteResult(
     }
 
     /**
-     * Returns ordered wire linkedObjects with their reported type and ID, including inaccessible targets for Stalwart 1.2.1 registry /set.
-     * @return ordered wire linkedObjects with their reported type and ID, including inaccessible targets
+     * Returns ordered wire linkedObjects with canonical JMAP type and reported ID, including inaccessible targets for Stalwart 1.2.1 registry /set.
+     * @return ordered wire linkedObjects with canonical JMAP type and reported ID, including inaccessible targets
      */
     public List<DirectoryReference> links() {
         return links;

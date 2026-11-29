@@ -319,7 +319,10 @@ public final class RegistryWriter {
                                                         : 0;
                                 if (status >= 400 && status < 500)
                                     return new RegistryWriteResult(
-                                            REJECTED, key, "http" + status, List.of());
+                                            REJECTED,
+                                            operation.equals("Create") ? null : key,
+                                            "http" + status,
+                                            List.of());
                                 return unknown();
                             }
                             var first =
@@ -332,7 +335,7 @@ public final class RegistryWriter {
                                     && row.arguments().get("type") instanceof String type) {
                                 return new RegistryWriteResult(
                                         type.equals("serverPartialFail") ? UNKNOWN : REJECTED,
-                                        key,
+                                        operation.equals("Create") ? null : key,
                                         type,
                                         List.of());
                             }
@@ -357,30 +360,70 @@ public final class RegistryWriter {
                 };
         Object field = data.get(success);
         String failure = "not" + Character.toUpperCase(success.charAt(0)) + success.substring(1);
-        Object rejected = data.get(failure) instanceof Map<?, ?> errors ? errors.get(key) : null;
-        boolean ok =
-                field instanceof Map<?, ?> rows && rows.containsKey(key)
-                        || field instanceof List<?> ids && ids.contains(key);
-        if (ok && rejected != null) return unknown();
-        if (rejected instanceof Map<?, ?> error && error.get("type") instanceof String type) {
+        Object failures = data.get(failure);
+        boolean hasFailure = !empty(failures);
+        boolean hasSuccess = !empty(field);
+        if (hasFailure == hasSuccess) return unknown();
+        // The request contained exactly one action; evidence for another action is inconsistent.
+        for (String name :
+                List.of(
+                        "created",
+                        "updated",
+                        "destroyed",
+                        "notCreated",
+                        "notUpdated",
+                        "notDestroyed")) {
+            if (!name.equals(success) && !name.equals(failure) && !empty(data.get(name)))
+                return unknown();
+        }
+        if (hasFailure) {
+            if (!(failures instanceof Map<?, ?> errors)
+                    || !errors.keySet().equals(Set.of(key))
+                    || !(errors.get(key) instanceof Map<?, ?> error)
+                    || !(error.get("type") instanceof String type)) {
+                return unknown();
+            }
             var links = new ArrayList<DirectoryReference>();
-            if (error.get("linkedObjects") instanceof List<?> refs) {
+            Object linked = error.get("linkedObjects");
+            if (linked != null) {
+                if (!(linked instanceof List<?> refs)) return unknown();
                 for (var ref : refs) {
                     if (!(ref instanceof Map<?, ?> link)
                             || !(link.get("object") instanceof String object)
-                            || !(link.get("id") instanceof String id)) return unknown();
-                    links.add(new DirectoryReference(object, id));
+                            || object.isBlank()
+                            || !(link.get("id") instanceof String id)
+                            || id.isBlank()) return unknown();
+                    // Stalwart 1.2.1 serializes the registry type as e.g. "Account".
+                    links.add(
+                            new DirectoryReference(
+                                    object.contains(":") ? object : "x:" + object, id));
                 }
             }
-            return new RegistryWriteResult(REJECTED, key, type, links);
+            return new RegistryWriteResult(
+                    REJECTED, operation.equals("Create") ? null : key, type, links);
         }
-        if (!ok) return unknown();
-        if (operation.equals("Create")) {
-            Object created = ((Map<?, ?>) field).get(key);
-            if (!(created instanceof Map<?, ?> object) || !(object.get("id") instanceof String id))
-                return unknown();
-            return new RegistryWriteResult(APPLIED, id, null, List.of());
+        if (operation.equals("Destroy")) {
+            return List.of(key).equals(field)
+                    ? new RegistryWriteResult(APPLIED, key, null, List.of())
+                    : unknown();
         }
-        return new RegistryWriteResult(APPLIED, key, null, List.of());
+        if (!(field instanceof Map<?, ?> rows) || !rows.keySet().equals(Set.of(key)))
+            return unknown();
+        Object value = rows.get(key);
+        if (operation.equals("Update")) {
+            return value == null || value instanceof Map<?, ?>
+                    ? new RegistryWriteResult(APPLIED, key, null, List.of())
+                    : unknown();
+        }
+        if (!(value instanceof Map<?, ?> object)
+                || !(object.get("id") instanceof String id)
+                || id.isBlank()) return unknown();
+        return new RegistryWriteResult(APPLIED, id, null, List.of());
+    }
+
+    private static boolean empty(Object value) {
+        return value == null
+                || value instanceof Map<?, ?> map && map.isEmpty()
+                || value instanceof List<?> list && list.isEmpty();
     }
 }

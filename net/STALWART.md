@@ -209,7 +209,7 @@ assigned by Stalwart. The registry can omit standard JMAP revision fields.
 After the write, read back the same target and compare the affected fields.
 For an unknown outcome, reconcile before presenting a retry. The adapter
 never automatically resubmits a write. For `objectIsLinked`, follow each
-returned type/ID in server order when the operator has permission to read it.
+returned type/ID in server order (the registry wire type Account becomes x:Account) when the operator has permission to read it.
 
 Alias changes target the original owner's ID and stored key. An edit patches
 the known leaves of that entry. Before adding, confirm that the selected key

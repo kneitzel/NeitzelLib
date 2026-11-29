@@ -107,6 +107,27 @@ class RegistryWriterTest {
     }
 
     @Test
+    void doesNotConfirmMalformedOrUnexpectedRegistryResults() {
+        var w = writer(hash);
+        for (String update :
+                List.of(
+                        "[\"singleton\"]",
+                        "{\"singleton\":false}",
+                        "{\"singleton\":null,\"extra\":null}")) {
+            reply.set("{\"accountId\":\"a\",\"updated\":" + update + "}");
+            assertEquals(RegistryWriteResult.Status.UNKNOWN, w.defaultDomain("d").join().status());
+        }
+        reply.set("{\"accountId\":\"a\",\"destroyed\":{\"d\":null}}");
+        assertEquals(RegistryWriteResult.Status.UNKNOWN, w.destroy(DOMAIN, "d").join().status());
+        reply.set("{\"accountId\":\"a\",\"created\":[\"new\"]}");
+        assertEquals(RegistryWriteResult.Status.UNKNOWN, w.createDomain("test").join().status());
+        reply.set("{\"accountId\":\"a\",\"notCreated\":{\"new\":{\"type\":\"forbidden\"}}}");
+        var refusal = w.createDomain("test").join();
+        assertNull(refusal.id());
+        assertEquals(RegistryWriteResult.Status.REJECTED, refusal.status());
+    }
+
+    @Test
     void emitsOnlyTargetedPatchesAndAcceptsARegistryReplyWithoutStates() {
         var writer = writer(hash);
         reply.set("{\"accountId\":\"a\",\"updated\":{\"singleton\":null}}");
@@ -140,7 +161,7 @@ class RegistryWriterTest {
         var writer = writer(hash);
         reply.set(
                 "{\"accountId\":\"a\",\"notDestroyed\":{\"domain\":{\"type\":\"objectIsLinked\",\"linkedObjects\":["
-                    + "{\"object\":\"x:Account\",\"id\":\"hidden\"},{\"object\":\"x:MailingList\",\"id\":\"l\"}]}}}");
+                    + "{\"object\":\"Account\",\"id\":\"hidden\"},{\"object\":\"MailingList\",\"id\":\"l\"}]}}}");
         var result = writer.destroy(DOMAIN, "domain").join();
         assertEquals("objectIsLinked", result.code());
         assertEquals(
