@@ -1,5 +1,6 @@
 package de.neitzel.net.jmap.core;
 
+import de.neitzel.net.jmap.JmapInvocation;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import java.util.Set;
  * deeply immutable; vendor error details can contain sensitive values.
  */
 public final class JmapSetResult {
+    private final List<JmapInvocation> methodResponses;
     private final String accountId;
     private final String oldState;
     private final String newState;
@@ -23,7 +25,8 @@ public final class JmapSetResult {
     private final Map<String, Map<String, Object>> notUpdated;
     private final Map<String, Map<String, Object>> notDestroyed;
 
-    JmapSetResult(Map<String, Object> wire, Map<String, Object> requested) {
+    JmapSetResult(Map<String, Object> wire, Map<String, Object> requested, List<JmapInvocation> methodResponses) {
+        this.methodResponses = List.copyOf(methodResponses);
         accountId = (String) wire.get("accountId");
         oldState = state(wire.get("oldState"));
         newState = state(wire.get("newState"));
@@ -103,6 +106,14 @@ public final class JmapSetResult {
         }
         return Collections.unmodifiableMap(result);
     }
+
+    /**
+     * Preserves the Standard JMAP Core wire methodResponses in their original order (RFC 8620 §§3.4, 3.6).
+     * Includes implicit operations and their errors, such as Email/set following EmailSubmission/set
+     * ({@code urn:ietf:params:jmap:submission}, RFC 8621 §7.5). Response properties may be sensitive.
+     * @return immutable response invocations, including the primary set response
+     */
+    public List<JmapInvocation> methodResponses() { return methodResponses; }
 
     /**
      * Reads Standard JMAP Core wire property {@code accountId} (RFC 8620 §5.3).

@@ -1,0 +1,39 @@
+package de.neitzel.net.jmap.mail;
+
+import java.io.IOException;
+import java.util.Map;
+
+/**
+ * Object-level Standard JMAP Mail Email/set rejection in wire notCreated (RFC 8620 §5.3, RFC 8621
+ * §4.6).
+ */
+public final class ProbeCreationException extends IOException {
+    private static final long serialVersionUID = 1L;
+    private final Map<String, Object> details;
+
+    ProbeCreationException(Map<String, Object> details) {
+        super("Server declined creation of the probe Email");
+        this.details = details;
+    }
+
+    /**
+     * Returns wire SetError.type from Email/set notCreated (Standard JMAP Mail, {@code
+     * urn:ietf:params:jmap:mail}, RFC 8621 §4.6).
+     *
+     * @return server rejection identifier
+     */
+    public String type() {
+        return (String) details.get("type");
+    }
+
+    /**
+     * Returns the original wire SetError from Email/set (Standard JMAP Mail, {@code
+     * urn:ietf:params:jmap:mail}, RFC 8620 §5.3). Additional server fields can contain sensitive
+     * diagnostics.
+     *
+     * @return immutable error properties
+     */
+    public Map<String, Object> details() {
+        return details;
+    }
+}
