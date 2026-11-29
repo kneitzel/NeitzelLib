@@ -26,7 +26,7 @@ public final class ContactCard {
                 && Boolean.TRUE.equals(books.get(id));
     }
 
-    /** Reads the JSContact emails property with stable property IDs (RFC 9553 §2.4.1).
+    /** Reads the JSContact emails property with stable property IDs (RFC 9553 §2.3.1).
      * @return immutable email objects by JSContact property ID, retaining contexts and unknown fields */
     @SuppressWarnings("unchecked")
     public Map<String, Map<String, Object>> emails() {
