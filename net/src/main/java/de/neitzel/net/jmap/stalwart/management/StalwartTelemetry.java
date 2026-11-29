@@ -65,6 +65,8 @@ public final class StalwartTelemetry {
      * Queries and projects Stalwart 1.2.1 x:Log, x:Trace or x:Metric using
      * {@code urn:stalwart:jmap}; the source identifies both required permissions.
      * Trace/Metric require Enterprise and their respective history stores.
+     * Logs use exclusive file-offset anchors. At most 32 log pages are read per invocation;
+     * reaching this bound or revisiting IDs returns the available records with GAP status.
      * @param source historical registry source
      * @param query caller's filter, time window, order and page size
      * @return observation with status, node, edition and projected wire rows
@@ -89,6 +91,10 @@ public final class StalwartTelemetry {
         terminal.whenComplete((value,error) -> {
             if (terminal.isCancelled() && active.get() != null) active.get().cancel();
         });
+        if (source == Source.LOG) {
+            logPage(reader, query, projection, new java.util.LinkedHashSet<>(), 0, active, terminal);
+            return terminal;
+        }
         var first = reader.query(query);
         active.set(first);
         first.result().thenCompose(ids -> {
@@ -110,6 +116,41 @@ public final class StalwartTelemetry {
             else terminal.completeExceptionally(error);
         });
         return terminal;
+    }
+
+    // Stalwart 1.2.1 uses exclusive file-offset anchors. Its total is the configured
+    // maximum and a short page can be followed by another page.
+    private void logPage(JmapReader reader, JmapQuery query, List<String> projection,
+                         java.util.LinkedHashSet<String> ids, int pages,
+                         AtomicReference<JmapRead> active, CompletableFuture<TelemetrySnapshot> result) {
+        if (result.isDone()) return;
+        var page = reader.queryPage(query);
+        active.set(page);
+        if (result.isCancelled()) page.cancel();
+        page.result().thenAccept(retrieved -> {
+            if (result.isDone()) return;
+            var status = classify(retrieved);
+            boolean overlap = !java.util.Collections.disjoint(ids, retrieved.ids());
+            ids.addAll(retrieved.ids());
+            if (status == Status.AVAILABLE && !retrieved.ids().isEmpty() && !overlap && pages < 31) {
+                logPage(reader, query.fromAnchor(retrieved.ids().getLast(), 0), projection, ids,
+                        pages + 1, active, result);
+            } else if (ids.isEmpty()) {
+                result.complete(snapshot(Source.LOG, status == Status.AVAILABLE ? Status.EMPTY : status, List.of()));
+            } else {
+                boolean complete = status == Status.AVAILABLE && retrieved.ids().isEmpty();
+                var fetch = reader.get(List.copyOf(ids), projection);
+                active.set(fetch);
+                if (result.isCancelled()) fetch.cancel();
+                fetch.result().whenComplete((records, failure) -> {
+                    if (failure != null) result.completeExceptionally(failure);
+                    else {
+                        var outcome = complete && records.notFound().isEmpty() ? classify(records) : Status.GAP;
+                        result.complete(snapshot(Source.LOG, outcome, List.copyOf(records.objects().values())));
+                    }
+                });
+            }
+        }).exceptionally(error -> { result.completeExceptionally(error); return null; });
     }
 
     /** Reads the query/get method error without exposing server-supplied messages in diagnostics. */
