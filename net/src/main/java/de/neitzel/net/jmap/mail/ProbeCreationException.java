@@ -9,6 +9,7 @@ import java.util.Map;
  */
 public final class ProbeCreationException extends IOException {
     private static final long serialVersionUID = 1L;
+    /** Immutable wire SetError associated with the rejected creation ID. */
     private final Map<String, Object> details;
 
     ProbeCreationException(Map<String, Object> details) {
