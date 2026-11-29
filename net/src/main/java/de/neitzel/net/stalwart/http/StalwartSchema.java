@@ -14,10 +14,16 @@ public final class StalwartSchema {
         this.json = json;
     }
 
-    /** @return the wire path component {@code hash} of Stalwart HTTP 1.2.1 GET /api/schema/{hash} */
+    /**
+     * Returns the wire path component {@code hash} of Stalwart HTTP 1.2.1 GET /api/schema/{hash}.
+     * @return the revision digest
+     */
     public String hash() { return hash; }
 
-    /** @return the decompressed JSON body of Stalwart HTTP 1.2.1 GET /api/schema/{hash} */
+    /**
+     * Returns the decompressed JSON body of Stalwart HTTP 1.2.1 GET /api/schema/{hash}.
+     * @return the validated UTF-8 document
+     */
     public String json() { return json; }
 
     /**

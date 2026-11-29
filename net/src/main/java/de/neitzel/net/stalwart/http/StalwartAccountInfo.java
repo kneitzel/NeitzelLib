@@ -24,12 +24,21 @@ public record StalwartAccountInfo(Set<String> permissions, String edition, Strin
         Objects.requireNonNull(locale);
     }
 
-    /** @return effective wire {@code permissions} from Stalwart HTTP 1.2.1 GET /api/account */
+    /**
+     * Returns effective wire {@code permissions} from Stalwart HTTP 1.2.1 GET /api/account.
+     * @return the granted wire permissions
+     */
     public Set<String> permissions() { return permissions; }
 
-    /** @return wire {@code edition} from Stalwart HTTP 1.2.1 GET /api/account */
+    /**
+     * Returns wire {@code edition} from Stalwart HTTP 1.2.1 GET /api/account.
+     * @return the edition identifier
+     */
     public String edition() { return edition; }
 
-    /** @return wire {@code locale} from Stalwart HTTP 1.2.1 GET /api/account */
+    /**
+     * Returns wire {@code locale} from Stalwart HTTP 1.2.1 GET /api/account.
+     * @return the account locale
+     */
     public String locale() { return locale; }
 }

@@ -20,7 +20,10 @@ public final class StalwartHttpException extends IOException {
         this.oauthError = oauthError;
     }
 
-    /** @return HTTP response status from the Stalwart endpoint */
+    /**
+     * Returns HTTP response status from the Stalwart endpoint.
+     * @return the numeric status code
+     */
     public int status() { return status; }
 
     /**
@@ -29,6 +32,9 @@ public final class StalwartHttpException extends IOException {
      */
     public boolean requiresSignIn() { return status == 401 || "invalid_grant".equals(oauthError); }
 
-    /** @return recognized OAuth 2.0 wire {@code error} from POST /auth/token, or an empty string */
+    /**
+     * Returns recognized OAuth 2.0 wire {@code error} from POST /auth/token, or an empty string.
+     * @return the OAuth error identifier if recognized
+     */
     public String oauthError() { return oauthError; }
 }

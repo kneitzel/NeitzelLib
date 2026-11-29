@@ -20,15 +20,27 @@ public final class StalwartTokens {
         this.scopes = Set.copyOf(scopes);
     }
 
-    /** @return secret wire {@code access_token} from Stalwart OAuth POST /auth/token (RFC 6749 §5.1) */
+    /**
+     * Returns secret wire {@code access_token} from Stalwart OAuth POST /auth/token (RFC 6749 §5.1).
+     * @return the secret access token
+     */
     public String accessToken() { return accessToken; }
 
-    /** @return secret wire {@code refresh_token} from Stalwart OAuth POST /auth/token, or null if absent (RFC 6749 §5.1) */
+    /**
+     * Returns secret wire {@code refresh_token} from Stalwart OAuth POST /auth/token, or null if absent (RFC 6749 §5.1).
+     * @return the secret refresh token if present
+     */
     public String refreshToken() { return refreshToken; }
 
-    /** @return lifetime in seconds from wire {@code expires_in}, Stalwart OAuth POST /auth/token (RFC 6749 §5.1) */
+    /**
+     * Returns lifetime in seconds from wire {@code expires_in}, Stalwart OAuth POST /auth/token (RFC 6749 §5.1).
+     * @return the token lifetime in seconds
+     */
     public long expiresIn() { return expiresIn; }
 
-    /** @return granted scopes parsed from wire {@code scope}, Stalwart OAuth POST /auth/token (RFC 6749 §5.1) */
+    /**
+     * Returns granted scopes parsed from wire {@code scope}, Stalwart OAuth POST /auth/token (RFC 6749 §5.1).
+     * @return an immutable set of scope identifiers
+     */
     public Set<String> scopes() { return scopes; }
 }
