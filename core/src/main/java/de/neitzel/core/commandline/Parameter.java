@@ -129,7 +129,7 @@ public class Parameter {
      * of specific commands when invoked. If this flag is enabled, a custom callback
      * method for displaying help context is automatically associated with the parameter.
      * @param isHelpCommand indicates whether the parameter is designated as the help command
-     */@return indicates whether the parameter is designated as the help command
+     * @return indicates whether the parameter is designated as the help command
      */
     private boolean isHelpCommand;
 
@@ -151,7 +151,7 @@ public class Parameter {
      * unmatched argument should be handled as a default parameter value, simplifying
      * the handling of positional arguments or other unnamed input data.
      * @param isDefaultParameter indicates whether the parameter is designated as the default parameter
-     */@return indicates whether the parameter is designated as the default parameter
+     * @return indicates whether the parameter is designated as the default parameter
      */
     private boolean isDefaultParameter;
 

@@ -2437,13 +2437,7 @@ public class TrimmingResultSet implements ResultSet {
         return resultSet.getObject(columnLabel, type);
     }
 
-    /**
-     * Updates the designated column with an object value. The update will be applied to the column
-     * specified by the given column index. This method allows specifying a SQL target type and a scale
-     * or length for the object being updated.
-     *
-     * @param columnIndex the index of the column to update
-     */
+    /** {@inheritDoc} */
     @Override
     public void updateObject(final int columnIndex, final Object x, final SQLType targetSqlType, final int scaleOrLength)
             throws SQLException {
@@ -2572,12 +2566,7 @@ public class TrimmingResultSet implements ResultSet {
         resultSet.updateCharacterStream(columnLabel, reader);
     }
 
-    /**
-     * Retrieves the value of the designated column in the current row of this ResultSet object
-     * as a <code>java.net.URL</code> object.
-     *
-     * @param columnIndex the index of the column from which the URL is to be retrieved, where
-     */
+    /** {@inheritDoc} */
     @Override
     public URL getURL(final int columnIndex) throws SQLException {
         return resultSet.getURL(columnIndex);
