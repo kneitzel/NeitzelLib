@@ -44,3 +44,5 @@ Extension capability parameters are available under the advertised URI.
 For an account-scoped method, check the selected account’s
 `accountCapabilities`. Stalwart 1.2.1 can advertise a method capability
 there while omitting it from the server-wide capability map.
+
+See also [Stalwart management access](STALWART.md) for API keys, OAuth and schema qualification.
