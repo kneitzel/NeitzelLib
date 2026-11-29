@@ -23,22 +23,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class JsonConfiguration {
     /**
-     * The name of the application.
-     * This variable is used to identify the application and is incorporated into various configurations,
-     * such as the naming of directories or files associated with the application's settings.
-     * It is finalized and set during the construction of the {@code JsonConfiguration} instance and cannot be changed afterward.
+     * Application name used to form the hidden settings directory beneath the configured home directory.
+     *
+     * @param appName application name to prefix with a dot when locating {@code config.json}
      */
     private final String appName;
 
     /**
-     * The filesystem path representing the home directory utilized by the application.
-     * This directory serves as the location where application-specific configuration files
-     * and data are stored. The path is initialized when the {@code JsonConfiguration} instance
-     * is constructed, based on the settings provided through the {@code JsonConfigurationBuilder}.
-     * It can be customized to a user-specified value or defaults to the user's home directory.
-     * <p>
-     * The {@code homeDir} variable is integral in determining the location of the main configuration
-     * file and other related resources used by the application.
+     * Parent directory containing the hidden settings directory for this application.
+     *
+     * @param homeDir directory beneath which the application reads and writes its settings
      */
     private final String homeDir;
 
@@ -50,7 +44,7 @@ public class JsonConfiguration {
      * allowing for flexible assignment and retrieval of values associated with specific
      * configuration keys. It is initialized as a final instance, ensuring it cannot be
      * reassigned after creation.
-     * @param settings options retained for the group or view
+     * @param settings mutable map from application setting keys to JSON-encoded values
      */
     private final Map<String, String> settings;
 
@@ -65,7 +59,7 @@ public class JsonConfiguration {
      * <p>
      * Adapters can be registered to customize the behavior of (de)serialization
      * for specific types.
-     * @param gson jSON engine used for serializing persisted grid configuration
+     * @param gson serializer for application settings and their containing configuration file
      */
     private final Gson gson;
 
