@@ -49,6 +49,8 @@ class MailProbeTest {
                                     envelope.getAsJsonArray("methodCalls").get(0).getAsJsonArray();
                             calls.add(call);
                             String result = reply.apply(call);
+                            if (result == null)
+                                return; // Server committed the write but lost its response.
                             byte[] body =
                                     ("{\"sessionState\":\"S\",\"methodResponses\":["
                                                     + result
@@ -202,6 +204,127 @@ class MailProbeTest {
             assertEquals(
                     "overQuota",
                     assertInstanceOf(ProbeCreationException.class, failure.getCause()).type());
+        }
+    }
+
+    @Test
+    void recoversOnlyTheCommittedDraftWhenItsCreateResponseIsLost() throws Exception {
+        try (var wire = new Wire("source", MAIL)) {
+            var sender = new MailAccount(wire.client, wire.session, "source");
+            var stored = new java.util.concurrent.atomic.AtomicReference<String>();
+            wire.reply =
+                    call -> {
+                        stored.set(
+                                call.get(1)
+                                        .getAsJsonObject()
+                                        .getAsJsonObject("create")
+                                        .getAsJsonObject("probe")
+                                        .getAsJsonArray("messageId")
+                                        .get(0)
+                                        .getAsString());
+                        return null;
+                    };
+            var failed =
+                    assertThrows(
+                            java.util.concurrent.CompletionException.class,
+                            () ->
+                                    sender.createProbe(
+                                                    "drafts", "from@example.org", "to@example.org")
+                                            .join());
+            var unknown =
+                    assertInstanceOf(ProbeDraftOutcomeUnknownException.class, failed.getCause());
+            assertEquals(stored.get(), unknown.messageId());
+            assertEquals("drafts", unknown.draftsMailboxId());
+            assertEquals(1, wire.calls.size());
+
+            wire.reply =
+                    call ->
+                            switch (call.get(0).getAsString()) {
+                                case "Email/query" ->
+                                        wire.result(
+                                                call,
+                                                "\"queryState\":\"s\",\"position\":0,\"total\":2,\"ids\":[\"other\",\"owned\"]");
+                                case "Email/get" ->
+                                        wire.result(
+                                                call,
+                                                "\"state\":\"s\",\"list\":[{\"id\":\"other\",\"mailboxIds\":{\"drafts\":true},"
+                                                    + "\"messageId\":[\"unrelated@example.org\"]},{\"id\":\"owned\",\"mailboxIds\":{\"drafts\":true},"
+                                                    + "\"messageId\":[\""
+                                                        + stored.get()
+                                                        + "\"]}]");
+                                default ->
+                                        throw new AssertionError(
+                                                "Unexpected write during reconciliation");
+                            };
+            var found = unknown.findDraft().join().orElseThrow();
+            assertTrue(found.isDraftOf(sender));
+            assertEquals(stored.get(), found.messageId());
+            assertEquals("owned", found.id());
+            var query = wire.calls.get(1).get(1).getAsJsonObject();
+            assertEquals("source", query.get("accountId").getAsString());
+            assertEquals("drafts", query.getAsJsonObject("filter").get("inMailbox").getAsString());
+            assertEquals(
+                    found.subject(), query.getAsJsonObject("filter").get("subject").getAsString());
+            wire.reply = call -> wire.result(call, "\"newState\":\"t\",\"destroyed\":[\"owned\"]");
+            assertEquals(List.of("owned"), found.destroy().join().destroyed());
+            assertEquals(
+                    "[\"owned\"]",
+                    wire.calls.getLast().get(1).getAsJsonObject().get("destroy").toString());
+            assertEquals(
+                    List.of("Email/set", "Email/query", "Email/get", "Email/set"),
+                    wire.calls.stream().map(c -> c.get(0).getAsString()).toList());
+        }
+    }
+
+    @Test
+    void emptyAndAmbiguousReconciliationNeverIssueAnotherWrite() throws Exception {
+        try (var wire = new Wire("source", MAIL)) {
+            var account = new MailAccount(wire.client, wire.session, "source");
+            wire.reply = call -> null;
+            var failed =
+                    assertThrows(
+                            java.util.concurrent.CompletionException.class,
+                            () ->
+                                    account.createProbe(
+                                                    "drafts", "from@example.org", "to@example.org")
+                                            .join());
+            var unknown =
+                    assertInstanceOf(ProbeDraftOutcomeUnknownException.class, failed.getCause());
+
+            wire.reply =
+                    call ->
+                            wire.result(
+                                    call,
+                                    "\"queryState\":\"s\",\"position\":0,\"total\":0,\"ids\":[]");
+            assertTrue(unknown.findDraft().join().isEmpty());
+
+            wire.reply =
+                    call -> {
+                        if (call.get(0).getAsString().equals("Email/query")) {
+                            return wire.result(
+                                    call,
+                                    "\"queryState\":\"s\",\"position\":0,\"total\":2,\"ids\":[\"1\",\"2\"]");
+                        }
+                        String membership =
+                                "\",\"mailboxIds\":{\"drafts\":true},\"messageId\":[\""
+                                        + unknown.messageId()
+                                        + "\"]}";
+                        return wire.result(
+                                call,
+                                "\"state\":\"s\",\"list\":[{\"id\":\"1"
+                                        + membership
+                                        + ",{\"id\":\"2"
+                                        + membership
+                                        + "]");
+                    };
+            var multiple =
+                    assertThrows(
+                            java.util.concurrent.CompletionException.class,
+                            () -> unknown.findDraft().join());
+            assertEquals("Ambiguous probe draft", multiple.getCause().getMessage());
+            assertEquals(
+                    List.of("Email/set", "Email/query", "Email/query", "Email/get"),
+                    wire.calls.stream().map(c -> c.get(0).getAsString()).toList());
         }
     }
 

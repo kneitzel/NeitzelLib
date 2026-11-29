@@ -179,6 +179,13 @@ if (submission.id().isPresent()) {
 }
 ```
 
+If `createProbe(...).join()` throws a `CompletionException` whose cause is
+`ProbeDraftOutcomeUnknownException`, the server may already have created the draft.
+Call `unknown.findDraft().join()` on that exception to look up the original Message-ID in the
+original sender account and draft mailbox. A unique match provides the handle for targeted
+cleanup. An empty result can be checked again against the caller's deadline. Each lookup
+performs only reads. Starting another creation would allocate a new Message-ID.
+
 The generated subject contains an unpredictable per-probe token. The recipient searches this
 subject in the designated mailbox, then projects only ID, mailbox membership and Message-ID.
 Only exact header matches still belonging to that mailbox produce a receipt handle. The caller

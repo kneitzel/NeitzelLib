@@ -1,14 +1,15 @@
 package de.neitzel.net.jmap.mail;
 
-import lombok.Getter;
-import lombok.experimental.Accessors;
-
 import de.neitzel.net.jmap.JmapClient;
 import de.neitzel.net.jmap.JmapSession;
 import de.neitzel.net.jmap.core.JmapQuery;
 import de.neitzel.net.jmap.core.JmapReadResult;
 import de.neitzel.net.jmap.core.JmapReader;
 import de.neitzel.net.jmap.core.JmapSet;
+import de.neitzel.net.jmap.core.JmapSetOutcomeUnknownException;
+
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -30,21 +31,26 @@ public final class MailAccount {
      *
      * @return client used by this account and its Standard JMAP Submission extension
      */
-    @Getter @Accessors(fluent = true)
+    @Getter
+    @Accessors(fluent = true)
     private final JmapClient client;
+
     /**
      * Provides the Standard JMAP Session from RFC 8620 §2.
      *
      * @return authenticated Session associated with this account
      */
-    @Getter @Accessors(fluent = true)
+    @Getter
+    @Accessors(fluent = true)
     private final JmapSession session;
+
     /**
      * Returns wire accountId for Standard JMAP Mail and Submission operations (RFC 8620 §§2, 5).
      *
      * @return opaque selected account identifier
      */
-    @Getter @Accessors(fluent = true)
+    @Getter
+    @Accessors(fluent = true)
     private final String accountId;
 
     /**
@@ -89,7 +95,9 @@ public final class MailAccount {
     /**
      * Creates one Standard JMAP Mail Email using Email/set ({@code urn:ietf:params:jmap:mail}, RFC
      * 8621 §§4.1, 4.6). Sets mailboxIds, from, to, subject, a newly generated messageId and a
-     * minimal fixed text body. Requires write access to the selected draft mailbox.
+     * minimal fixed text body. Requires write access to the selected draft mailbox. An inconclusive
+     * write completes exceptionally with {@link ProbeDraftOutcomeUnknownException}, which retains
+     * the original account, mailbox and correlation header for read-only reconciliation.
      *
      * @param draftsMailboxId target wire Mailbox.id for the outgoing probe
      * @param from sender address for wire Email.from
@@ -130,6 +138,19 @@ public final class MailAccount {
                                     marker,
                                     from,
                                     true);
+                        })
+                .exceptionallyCompose(
+                        failure -> {
+                            var cause =
+                                    failure instanceof CompletionException
+                                            ? failure.getCause()
+                                            : failure;
+                            if (cause instanceof JmapSetOutcomeUnknownException unknown) {
+                                return CompletableFuture.failedFuture(
+                                        new ProbeDraftOutcomeUnknownException(
+                                                unknown, this, draftsMailboxId, marker, from));
+                            }
+                            return CompletableFuture.failedFuture(cause);
                         });
     }
 
@@ -145,7 +166,22 @@ public final class MailAccount {
      * @return confirmed recipient-side Email handles, empty when no exact header was found
      */
     public CompletableFuture<List<ProbeEmail>> findReceived(String mailboxId, ProbeEmail original) {
-        var filter = Map.of("inMailbox", mailboxId, "subject", original.subject());
+        return findMatches(mailboxId, original.messageId(), original.from(), false);
+    }
+
+    CompletableFuture<Optional<ProbeEmail>> findDraft(
+            String mailboxId, String marker, String from) {
+        return findMatches(mailboxId, marker, from, true)
+                .thenApply(
+                        matches -> {
+                            if (matches.size() > 1) throw invalid("Ambiguous probe draft");
+                            return matches.stream().findFirst();
+                        });
+    }
+
+    private CompletableFuture<List<ProbeEmail>> findMatches(
+            String mailboxId, String marker, String from, boolean draft) {
+        var filter = Map.of("inMailbox", mailboxId, "subject", ProbeEmail.subjectFor(marker));
         var email = reader("Email");
         return email.query(new JmapQuery(64).filter(filter).calculateTotal(true))
                 .result()
@@ -164,19 +200,14 @@ public final class MailAccount {
                             contents.objects()
                                     .forEach(
                                             (id, row) -> {
-                                                if (List.of(original.messageId())
-                                                                .equals(row.get("messageId"))
+                                                if (List.of(marker).equals(row.get("messageId"))
                                                         && row.get("mailboxIds")
                                                                 instanceof Map<?, ?> memberships
                                                         && Boolean.TRUE.equals(
                                                                 memberships.get(mailboxId))) {
                                                     matches.add(
                                                             new ProbeEmail(
-                                                                    this,
-                                                                    id,
-                                                                    original.messageId(),
-                                                                    original.from(),
-                                                                    false));
+                                                                    this, id, marker, from, draft));
                                                 }
                                             });
                             return List.copyOf(matches);
