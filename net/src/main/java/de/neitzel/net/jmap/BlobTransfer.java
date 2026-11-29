@@ -114,13 +114,27 @@ final class BlobTransfer {
         return value.getAsString();
     }
 
-    void download(BlobPublication publication, JmapSession session, String accountId, String blobId,
-                  String type, String name, Path target)
-            throws IOException, InterruptedException {
+    private HttpRequest downloadRequest(JmapSession session,String accountId,String blobId,String type,String name) {
         account(session, accountId);
         URI uri = expand(session.downloadUrl(), Map.of("accountId", accountId, "blobId", blobId,
                 "type", type, "name", name));
-        var message = request.apply(uri).GET().build();
+        return request.apply(uri).GET().build();
+    }
+
+    <T> T read(JmapSession session,String accountId,String blobId,String type,String name,JmapBlobReader<T> consume)
+            throws IOException, InterruptedException {
+        var request = downloadRequest(session,accountId,blobId,type,name);
+        var response=http.send(request,HttpResponse.BodyHandlers.ofInputStream());
+        try(var input=response.body()) {
+            if(response.statusCode()!=200)throw new JmapHttpException(response.statusCode());
+            return consume.read(input);
+        }
+    }
+
+    void download(BlobPublication publication, JmapSession session, String accountId, String blobId,
+                  String type, String name, Path target)
+            throws IOException, InterruptedException {
+        var message = downloadRequest(session,accountId,blobId,type,name);
         Path tmp = Files.createTempFile(target.toAbsolutePath().getParent(), ".jmap-blob-", ".tmp");
         try {
             var response = http.send(message, info -> info.statusCode() == 200

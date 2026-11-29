@@ -202,6 +202,24 @@ public final class JmapClient implements AutoCloseable {
         return result;
     }
 
+    /**
+     * Streams the binary response of Standard JMAP Core downloadUrl (RFC 8620 §6.2) to a
+     * worker-thread callback. The HTTP body closes when the callback returns or fails.
+     * @param session discovered JMAP Session
+     * @param accountId account containing the blob
+     * @param blobId wire blob reference
+     * @param type requested MIME media type
+     * @param name filename for URI template expansion
+     * @param consume callback that consumes the stream within its lifetime
+     * @param <T> consumer result type
+     * @return cancellable future, exceptional on transfer or consumer failure
+     */
+    public <T> CompletableFuture<T> readBlob(JmapSession session,String accountId,String blobId,String type,
+                                              String name,JmapBlobReader<T> consume) {
+        Objects.requireNonNull(consume);
+        return async(()->blobs.read(session,accountId,blobId,type,name,consume));
+    }
+
     private CompletableFuture<String> post(URI endpoint, String json) {
         return async(() -> requestBody(send(endpoint, json)));
     }

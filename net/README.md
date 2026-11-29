@@ -334,3 +334,21 @@ the library attempts one Get and reports an unknown write outcome. If Get also f
 the observed server state and may include changes made by another client.
 
 Run the standalone wire qualification with `./mvnw -pl net -Dtest=SieveAccountTest test`.
+
+### MIME import, threads and selective reads
+
+`MailArchive` binds raw MIME and thread operations to a Standard JMAP
+`MailAccount`. Upload a file with `upload(path)`, then pass the resulting
+blob and the desired mailbox ID to `importBlob(blob, mailboxId, state)`.
+Upload failures happen before import. An import rejection retains its error
+type and any `existingId`. If the write outcome is unknown, reconcile the
+mailbox before another attempt. A server can normalize a message, in which
+case the confirmed Email's blob ID differs from the upload ID.
+
+Use `headers(ids)` for header-only reads, `threads(ids)` for ordered thread
+membership, or `bodyStructure(ids)` for MIME part metadata. To consume an
+attachment without buffering it, pass its blob ID and a sink to
+`readBlob(id, type, name, input -> input.transferTo(output))`. The input
+stream is valid for the duration of the callback. Run the MIME/attachment
+example with `./mvnw -pl net -Dtest=MailArchiveTest test`.
+[RFC 8621](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.8)
