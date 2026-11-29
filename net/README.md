@@ -246,3 +246,25 @@ if (result.outcome().status() == JmapReadResult.Status.COMPLETE) {
 recognized data capabilities forces a fresh query. From the repository root,
 `./mvnw -pl net -Dtest=QuotaAccountTest test` runs a standalone loopback example
 with two quota resources and no vendor credentials. [RFC 9425](https://www.rfc-editor.org/rfc/rfc9425.html)
+
+### Principals and sharing
+
+Standard JMAP sharing uses `urn:ietf:params:jmap:principals` (RFC 9670) on a
+specific principal account. These three API types have separate roles:
+
+```java
+JmapSession.Account account = session.accounts().get(principalAccountId);
+var sharing = new SharingAccount(client, session, principalAccountId);
+Principal person = sharing.principals(List.of(personId)).join().records().get(personId);
+// DirectoryAccount belongs to the separate Stalwart management API.
+var notes = sharing.notificationChanges().objects(savedState, checkpointStore::commit).join();
+var changes = sharing.notifications(notes.updated()).join();
+```
+
+Use `outcome().notFound()` and `outcome().methodError()` to distinguish a
+missing ID from an explicit server refusal. A notification's `objectAccountId`
+identifies the affected shared object. It can differ from the account storing
+the notification. For multi-page changes, fetch and commit the reported
+`updated()` IDs at each checkpoint. Both `Principal.fields()` and
+`ShareNotification.fields()` preserve extension fields. Run the neutral example
+with `./mvnw -pl net -Dtest=SharingAccountTest test`. [RFC 9670](https://www.rfc-editor.org/rfc/rfc9670.html)
