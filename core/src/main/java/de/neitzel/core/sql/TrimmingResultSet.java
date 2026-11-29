@@ -289,9 +289,7 @@ public class TrimmingResultSet implements ResultSet {
         return null;
     }
 
-    /**
-     * Retrieves the value of the designated
-     */
+    /** {@inheritDoc} */
     @Override
     public InputStream getBinaryStream(final int columnIndex) throws SQLException {
         return resultSet.getBinaryStream(columnIndex);
@@ -1504,10 +1502,7 @@ public class TrimmingResultSet implements ResultSet {
         resultSet.updateInt(columnLabel, x);
     }
 
-    /**
-     * Updates the designated column with a specified long value. The updater methods are used
-     * to update column values in the current row or the insert row
-     */
+    /** {@inheritDoc} */
     @Override
     public void updateLong(final String columnLabel, final long x) throws SQLException {
         resultSet.updateLong(columnLabel, x);
@@ -2316,12 +2311,7 @@ public class TrimmingResultSet implements ResultSet {
         resultSet.updateBlob(columnLabel, inputStream);
     }
 
-    /**
-     * Updates the designated column with a Clob value. The data will be read from the provided Reader
-     * object for the specified number of characters.
-     *
-     * @param columnIndex the index of the column to update, starting from 1
-     */
+    /** {@inheritDoc} */
     @Override
     public void updateClob(final int columnIndex, final Reader reader, final long length) throws SQLException {
         resultSet.updateClob(columnIndex, reader, length);
@@ -2441,14 +2431,7 @@ public class TrimmingResultSet implements ResultSet {
         return resultSet.getObject(columnIndex, type);
     }
 
-    /**
-     * Retrieves an object from the specified column label in the result set and casts it to the provided type.
-     *
-     * @param columnLabel the label for the column from which the object will be retrieved
-     * @param type        the class of the object to be retrieved
-     * @return the object retrieved from the specified column, cast to the specified type
-     * @throws SQLException if a database access error occurs or the column label is not valid
-     */
+    /** {@inheritDoc} */
     @Override
     public <T> T getObject(final String columnLabel, final Class<T> type) throws SQLException {
         return resultSet.getObject(columnLabel, type);
@@ -2467,18 +2450,7 @@ public class TrimmingResultSet implements ResultSet {
         resultSet.updateObject(columnIndex, x, targetSqlType, scaleOrLength);
     }
 
-    /**
-     * Updates the designated column with an object value.
-     * The object will be converted to the specified SQL type before being updated.
-     *
-     * @param columnLabel   the label for the column to be updated
-     * @param x             the object containing the value to be stored in the specified column
-     * @param targetSqlType the SQL type to convert the object to
-     * @param scaleOrLength for numeric data, this is the number of digits after the decimal point;
-     *                      for non-numeric data, this is the length of the data
-     * @throws SQLException if a database access error occurs, this method is called on a closed ResultSet,
-     *                      or the target SQL type is invalid
-     */
+    /** {@inheritDoc} */
     @Override
     public void updateObject(final String columnLabel, final Object x, final SQLType targetSqlType, final int scaleOrLength)
             throws SQLException {
@@ -2611,13 +2583,7 @@ public class TrimmingResultSet implements ResultSet {
         return resultSet.getURL(columnIndex);
     }
 
-    /**
-     * Retrieves the value of the designated column as a URL object.
-     *
-     * @param columnLabel the label for the column, which is the column name defined during table creation
-     * @return the column value as a URL object, or null if the SQL value is SQL NULL
-     * @throws SQLException if a database access error occurs or the columnLabel is not valid
-     */
+    /** {@inheritDoc} */
     @Override
     public URL getURL(final String columnLabel) throws SQLException {
         return resultSet.getURL(columnLabel);

@@ -80,7 +80,7 @@ class PartialRestoreTest {
      * @param id identifier used to look up this entry
      * @param first one of the two ordered children or operands
      * @param second one of the two ordered children or operands
-     * @return the resulting dock split definition
+     * @return split definition for the two supplied branches
      */
     private static DockSplitDefinition split(String id, DockLayoutNode first, DockLayoutNode second) {
         DockSplitDefinition split = new DockSplitDefinition(); split.setDestinationId(id);

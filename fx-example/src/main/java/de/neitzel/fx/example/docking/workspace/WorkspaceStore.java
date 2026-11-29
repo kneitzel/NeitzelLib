@@ -12,9 +12,12 @@ import java.util.Optional;
 
 /** Application-owned storage used by the reference workspace; it is not a library serialization API. */
 public final class WorkspaceStore {
-    /** Json shared by {@code read()} and {@code save()}. */
+    /** Gson instance with the workspace variant adapters installed. */
     private static final com.google.gson.Gson JSON = WorkspaceJson.create();
-    /** Destination carrying the stored workspace representation. */
+    /**
+     * Destination carrying the stored workspace representation.
+     * @return destination carrying the stored workspace representation
+     */
     @Getter private final Path file;
 
     /**

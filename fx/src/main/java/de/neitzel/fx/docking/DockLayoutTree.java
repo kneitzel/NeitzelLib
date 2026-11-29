@@ -170,7 +170,7 @@ final class DockLayoutTree {
      *
      * @param state current immutable operation status
      * @param factory creates a fresh instance when the owner needs it
-     * @return the resulting branch
+     * @return branch reconstructed from the persisted layout node
      */
     private Branch buildSnapshot(LayoutSnapshot.Branch state,
                                  java.util.function.Function<LayoutSnapshot.Group, DockingManager.Group> factory) {
@@ -269,7 +269,7 @@ final class DockLayoutTree {
      * @param first one of the two ordered children or operands
      * @param second one of the two ordered children or operands
      * @param orientation axis along which the children are split
-     * @return the resulting split
+     * @return new split branch containing the existing and incoming groups
      */
     private Split split(Branch first, Branch second, Orientation orientation) {
         Split split = new Split(first, second, orientation);
@@ -405,7 +405,7 @@ final class DockLayoutTree {
      * Collapses redundant layout branches after structural changes.
      *
      * @param source source of the values used by the operation
-     * @return the normalize result for the supplied state
+     * @return identifiers of groups removed during layout normalization
      */
     List<DockGroupId> normalize(DockGroupId source) {
         return normalize(source, group -> group.tabs().getTabs().isEmpty());
@@ -416,7 +416,7 @@ final class DockLayoutTree {
      *
      * @param source source of the values used by the operation
      * @param isEmpty predicate identifying branches without resident content
-     * @return the normalize result for the supplied state
+     * @return identifiers of groups removed during layout normalization
      */
     List<DockGroupId> normalize(DockGroupId source, java.util.function.Predicate<DockingManager.Group> isEmpty) {
         Branch emptied = find(source);
@@ -445,7 +445,7 @@ final class DockLayoutTree {
      * @param emptied branch that lost its last dockable
      * @param removed collects group identifiers eliminated during normalization
      * @param isEmpty predicate identifying branches without resident content
-     * @return the resulting branch
+     * @return normalized layout after redundant branches have been removed
      */
     private Branch normalize(Branch branch, Branch emptied, List<DockGroupId> removed,
                              java.util.function.Predicate<DockingManager.Group> isEmpty) {
@@ -681,7 +681,7 @@ final class DockLayoutTree {
      * Traverses the layout to locate a matching branch.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting branch
+     * @return matching branch when the target belongs to the layout
      */
     private Branch find(DockGroupId id) {
         for (Root root : roots) {
@@ -696,7 +696,7 @@ final class DockLayoutTree {
      *
      * @param branch subtree of the docking layout
      * @param id identifier used to look up this entry
-     * @return the resulting branch
+     * @return matching branch when the target belongs to the layout
      */
     private static Branch find(Branch branch, DockGroupId id) {
         if (branch instanceof Leaf leaf) return leaf.group.id().equals(id) ? leaf : null;
@@ -722,7 +722,7 @@ final class DockLayoutTree {
      * @param branch subtree of the docking layout
      * @param old state observed before applying the change
      * @param replacement new state taking the place of the previous value
-     * @return the resulting branch
+     * @return updated subtree containing the replacement branch
      */
     private static Branch replace(Branch branch, Branch old, Branch replacement) {
         if (branch == old) return replacement;

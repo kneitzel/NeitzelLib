@@ -43,7 +43,7 @@ public record GroupPath(List<Segment> segments) {
      *
      * @param column column definition or identifier for the target value
      * @param value value to read or apply
-     * @return the resulting group path
+     * @return new path with the requested column and typed value appended
      */
     public GroupPath child(String column, FilterValue value) {
         var next = new ArrayList<>(segments);

@@ -13,16 +13,35 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 public final class DataGridColumn {
-    /** Identifier used to look up this entry. */
+    /**
+     * Identifier used to look up this entry.
+     * @return identifier used to look up this entry
+     * @param id identifier used to look up this entry
+     */
     private String id;
-    /** Column or tab header targeted by the interaction. */
+    /**
+     * Column or tab header targeted by the interaction.
+     * @return column or tab header targeted by the interaction
+     * @param header column or tab header targeted by the interaction
+     */
     private String header;
-    /** Property key to read from the model or native element. */
+    /**
+     * Property key to read from the model or native element.
+     * @return property key to read from the model or native element
+     * @param attribute property key to read from the model or native element
+     */
     private String attribute;
-    /** Group attribute used by {@code groupValue()}. */
+    /**
+     * Model attribute used as the column's typed grouping value.
+     * @return model attribute used as the column's typed grouping value
+     * @param groupAttribute model attribute used as the column's typed grouping value
+     */
     private String groupAttribute;
 
-    /** Group labels used by {@code groupLabel()}. */
+    /**
+     * Mapping used to produce display labels for grouping values.
+     * @return mapping used to produce display labels for grouping values
+     */
     @Setter(lombok.AccessLevel.NONE)
     private final java.util.Map<String, String> groupLabels = new java.util.LinkedHashMap<>();
 
@@ -35,23 +54,59 @@ public final class DataGridColumn {
                 java.util.Objects.requireNonNull(entry.getValue(), "group label"));
     }
 
-    /** Extent in logical pixels. */
+    /**
+     * Extent in logical pixels.
+     * @return extent in logical pixels
+     * @param width extent in logical pixels
+     */
     private double width = 150;
-    /** Bound on the allowed column width in logical pixels. */
+    /**
+     * Bound on the allowed column width in logical pixels.
+     * @return bound on the allowed column width in logical pixels
+     * @param minimumWidth bound on the allowed column width in logical pixels
+     */
     private double minimumWidth = 80;
-    /** Bound on the allowed column width in logical pixels. */
+    /**
+     * Bound on the allowed column width in logical pixels.
+     * @return bound on the allowed column width in logical pixels
+     * @param maximumWidth bound on the allowed column width in logical pixels
+     */
     private double maximumWidth = 1200;
-    /** Constraint on repositioning this column. */
+    /**
+     * Constraint on repositioning this column.
+     * @return constraint on repositioning this column
+     * @param fixedPosition constraint on repositioning this column
+     */
     private int fixedPosition = -1;
-    /** Discriminator selecting the applicable representation. */
+    /**
+     * Discriminator selecting the applicable representation.
+     * @return discriminator selecting the applicable representation
+     * @param kind discriminator selecting the applicable representation
+     */
     private MemoryColumn.Kind kind = MemoryColumn.Kind.TEXT;
-    /** Filterable retained by {@code DataGridColumn}. */
+    /**
+     * Whether this column exposes filter editing.
+     * @return whether this column exposes filter editing
+     * @param filterable whether this column exposes filter editing
+     */
     private boolean filterable = true;
-    /** Candidate enumeration policy for the filter editor. */
+    /**
+     * Candidate enumeration policy for the filter editor.
+     * @return candidate enumeration policy for the filter editor
+     * @param checklist candidate enumeration policy for the filter editor
+     */
     private FilterColumn.Checklist checklist = FilterColumn.Checklist.DISABLED;
-    /** Candidate values available for selection. */
+    /**
+     * Candidate values available for selection.
+     * @return candidate values available for selection
+     * @param candidates candidate values available for selection
+     */
     private FilterCandidates.Provider candidates;
-    /** Kind of value expected by the caller. */
+    /**
+     * Kind of value expected by the caller.
+     * @return kind of value expected by the caller
+     * @param type kind of value expected by the caller
+     */
     private String type;
 
     /**
@@ -80,7 +135,7 @@ public final class DataGridColumn {
      *
      * @param row source row being read or displayed
      * @param attribute property key to read from the model or native element
-     * @return the resulting object
+     * @return model value found at the mapped column attribute
      */
     static Object read(Object row, String attribute) {
         if (row == null) return null;
@@ -105,7 +160,7 @@ public final class DataGridColumn {
      * Extracts the typed key used to place a row into a group.
      *
      * @param row source row being read or displayed
-     * @return the resulting filter value
+     * @return typed value identifying the row's group
      */
     FilterValue groupValue(Object row) {
         return scalar(groupAttribute == null ? getValue(row) : read(row, groupAttribute));
@@ -115,7 +170,7 @@ public final class DataGridColumn {
      * Formats a grouping value for display in a heading.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return display caption for the typed group value
      */
     String groupLabel(FilterValue value) {
         String display = GroupColumn.display(value);
@@ -136,7 +191,7 @@ public final class DataGridColumn {
      * Converts the model attribute into the scalar type defined for the column.
      *
      * @param value value to read or apply
-     * @return the resulting filter value
+     * @return typed scalar corresponding to the supplied model value
      */
     private FilterValue scalar(Object value) {
         if (value == null) return null;

@@ -20,7 +20,7 @@ import java.util.concurrent.*;
 public final class ProductGridDemo extends VBox implements AutoCloseable {
     /** Grid whose query or presentation is being exercised. */
     public final DataGrid<Long, Product> grid;
-    /** Themes shared by {@code install()} and {@code close()}. */
+    /** Theme descriptors or manager used to switch the running scene's presentation. */
     public final ThemeManager themes = new ThemeManager();
     /** Choice control used to change the running demo configuration. */
     public final ComboBox<String> sourcePicker = new ComboBox<>();
@@ -420,7 +420,7 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
      * Converts an earlier saved setup to the current grid definition.
      *
      * @param old state observed before applying the change
-     * @return the resulting grid setup
+     * @return setup migrated to the example's current schema
      */
     private static GridSetup migrateLegacy(GridSetup old) {
         var columns =
@@ -459,10 +459,10 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
     }
 
     /**
-     * Changes the selected product's name.
+     * Maps the legacy product column identifier to the current category identifier.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting string
+     * @return the current column identifier, replacing the old group identifier with category
      */
     private static String rename(String id) {
         return id.equals("group") ? "category" : id;

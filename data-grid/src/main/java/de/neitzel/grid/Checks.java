@@ -9,7 +9,7 @@ final class Checks {
      * Validates an identifier before it is persisted or used as a lookup key.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return validated identifier for subsequent lookup or query construction
      */
     static String id(String value) {
         if (value == null || value.isBlank())

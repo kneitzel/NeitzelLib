@@ -50,9 +50,9 @@ public final class TableResults<K, T> implements AutoCloseable {
     private final Map<String, ColumnWidth> widths = new LinkedHashMap<>();
     /** Column identifiers in desired display order. */
     private List<String> order;
-    /** Hidden columns used by {@code visibleOrder()}. */
+    /** Column identities omitted from the current visible order. */
     private final Set<String> hiddenColumns = new HashSet<>();
-    /** Entries shared by {@code visibleKeys()} and {@code keyPressed()}. */
+    /** Rendered rows and their installed input handlers. */
     private List<Entry<K, T>> entries = List.of();
     /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
@@ -80,50 +80,50 @@ public final class TableResults<K, T> implements AutoCloseable {
             new ReadOnlyObjectWrapper<>();
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Rows interactive shared by {@code choose()} and {@code keyPressed()}. */
+    /** Whether the displayed rows accept input gestures. */
     private boolean rowsInteractive = true;
-    /** Column separators shared by {@code enableColumnSeparators()} and {@code headerNodes()}. */
+    /** Header and body separators representing committed column widths. */
     private boolean columnSeparators;
-    /** Filter columns used by {@code headerNodes()}. */
+    /** Mappings of column identifiers to filter definitions. */
     private Set<String> filterColumns = Set.of();
-    /** Filtered columns used by {@code markFilter()}. */
+    /** Column identities that currently display an active filter marker. */
     private Set<String> filteredColumns = Set.of();
-    /** Sort keys used by {@code headerText()}. */
+    /** Ordered source sort keys reflected in the headers. */
     private List<SortKey> sortKeys = List.of();
-    /** Filter request used by {@code headerNodes()}. */
+    /** Callback requesting a new grid query after a header interaction. */
     private java.util.function.BiConsumer<String, Node> filterRequest = (id, node) -> {};
-    /** Sort request used by {@code headerNodes()}. */
+    /** Callback requesting a new grid query after a header interaction. */
     private java.util.function.Consumer<String> sortRequest = id -> {};
-    /** Header menu factory used by {@code headerNodes()}. */
+    /** Supplies context actions for the selected result column. */
     private BiFunction<String, HBox, ContextMenu> headerMenuFactory;
-    /** Header menu shared by {@code replaceHeader()} and {@code headerNodes()}. */
+    /** Context menu currently shown for a result header. */
     private ContextMenu headerMenu;
 
-    /** Group columns shared by {@code show()} and {@code canGroup()}. */
+    /** Column mappings participating in the current group hierarchy. */
     private List<GroupColumn<T>> groupColumns = List.of();
     /** Ordered group definitions and expansion state. */
     private List<String> grouping = List.of();
-    /** Grouping enabled shared by {@code canGroup()} and {@code groupingEnabled()}. */
+    /** Whether group headings are projected into the result surface. */
     private boolean groupingEnabled;
     /** Initial expansion policy for group paths without a saved choice. */
     private boolean defaultCollapsed = true;
     /** Maximum number of inactive group choices kept for later reuse. */
     private int inactiveHistoryLimit = 1000;
-    /** Expansion shared by {@code show()} and {@code groupingSetup()}. */
+    /** Expansion choices retained across result-page updates. */
     private GroupExpansion expansion = new GroupExpansion(true, 1000);
-    /** Captured shared by {@code show()} and {@code configureGrouping()}. */
+    /** Row keys and group values captured for the current projection. */
     private GroupProjection.Snapshot<K, T> captured = GroupProjection.capture(List.of(), List.of());
-    /** Group tree shared by {@code show()} and {@code regroup()}. */
+    /** Hierarchy built from captured rows and grouping columns. */
     private List<GroupProjection.Node<K, T>> groupTree = List.of();
-    /** Disclosure shared by {@code show()} and {@code descendantContainsFocus()}. */
+    /** Controls representing expansion state for rendered group headings. */
     private final Map<GroupPath, Button> disclosure = new HashMap<>();
-    /** Layout committed used by {@code resetExpansion()}. */
+    /** Callback notified after an accepted layout edit. */
     private Runnable layoutCommitted = () -> {};
-    /** Interaction message used by {@code message()}. */
+    /** Consumer of user-visible feedback from result interactions. */
     private java.util.function.Consumer<String> interactionMessage = ignored -> {};
-    /** Gestures shared by {@code headerNodes()} and {@code gestures()}. */
+    /** Event handling for sorting, grouping and reordering column headers. */
     private final ResultHeaderGestures gestures;
-    /** Scroll alignment used by {@code close()}. */
+    /** Keeps result header and body viewports aligned. */
     private final ResultScrollAlignment scrollAlignment;
 
     /**
@@ -677,7 +677,7 @@ public final class TableResults<K, T> implements AutoCloseable {
      * default-vs-explicit intent.
      * @param id identifier used to look up this entry
      * @param width extent in logical pixels
-     * @return the resulting double
+     * @return effective width in logical pixels after applying the column constraints
      */
     public double setColumnWidth(String id, ColumnWidth width) {
         checkOpen();
@@ -947,9 +947,9 @@ public final class TableResults<K, T> implements AutoCloseable {
     }
 
     /**
-     * Exposes gestures.
+     * Exposes event handling for sorting, grouping and reordering column headers.
      *
-     * @return gestures
+     * @return event handling for sorting, grouping and reordering column headers
      */
     ResultHeaderGestures gestures() {
         return gestures;
@@ -1151,7 +1151,7 @@ public final class TableResults<K, T> implements AutoCloseable {
      *
      * @param ancestor enclosing node whose subtree is searched
      * @param node scene-graph node participating in the operation
-     * @return the outcome of the descendant check
+     * @return whether the node belongs to the ancestor's subtree
      */
     private static boolean descendant(Node ancestor, Node node) {
         for (Node current = node; current != null; current = current.getParent())
@@ -1202,10 +1202,10 @@ public final class TableResults<K, T> implements AutoCloseable {
     }
 
     /**
-     * Moves focus to the heading for a group path.
+     * Finds the group heading or ancestor path associated with the focused content.
      *
      * @param focus node or focus policy used for activation
-     * @return the resulting group path
+     * @return group path associated with the focused node, if any
      */
     private GroupPath focusPath(Node focus) {
         for (var entry : entries)

@@ -87,7 +87,7 @@ public record JdbcColumn(
      * Validates a simple SQL identifier before building a query from it.
      *
      * @param name name used to resolve the requested entry
-     * @return the resulting string
+     * @return validated identifier for subsequent lookup or query construction
      */
     static String identifier(String name) {
         if (name == null || !name.matches("[A-Za-z_][A-Za-z0-9_]*"))

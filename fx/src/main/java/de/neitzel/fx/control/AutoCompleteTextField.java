@@ -18,7 +18,7 @@ import javafx.stage.Popup;
 
 /** A free-form field offering case-insensitive prefix matches from an observable list. */
 public final class AutoCompleteTextField extends TextField {
-    /** Constant for row height used by {@code AutoCompleteTextField}. */
+    /** Estimated completion-row height used to size the suggestions popup. */
     private static final int ROW_HEIGHT = 26;
     /** Completion choices available to the input control. */
     private final ObservableList<String> suggestions = FXCollections.observableArrayList();

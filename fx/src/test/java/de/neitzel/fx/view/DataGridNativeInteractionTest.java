@@ -45,25 +45,25 @@ class DataGridNativeInteractionTest {
     Stage stage;
     /** Input driver used to reproduce the interaction. */
     Robot robot;
-    /** Pointer shared by {@code open()} and {@code close()}. */
+    /** Native input driver controlling the grid fixture. */
     java.awt.Robot pointer;
     /** Grid whose query or presentation is being exercised. */
     DataGrid<Long, Item> grid;
-    /** Themes shared by {@code open()} and {@code close()}. */
+    /** Theme descriptors or manager used to switch the running scene's presentation. */
     ThemeManager themes;
     /** Root node of the owned presentation or layout subtree. */
     VBox root;
-    /** Drag done shared by {@code close()} and {@code begin()}. */
+    /** Signals completion of the native header gesture. */
     CountDownLatch dragDone;
-    /** Fx failures shared by {@code open()} and {@code close()}. */
+    /** JavaFX callback errors collected for the teardown assertion. */
     final List<Throwable> fxFailures = new CopyOnWriteArrayList<>();
-    /** Previous exception handler shared by {@code open()} and {@code close()}. */
+    /** Uncaught-exception handler restored at test teardown. */
     Thread.UncaughtExceptionHandler previousExceptionHandler;
     /** Editors currently associated with open documents. */
     Map<Long, TextField> editors = new HashMap<>();
     /** Counter recording submitted queries. */
     AtomicInteger queries = new AtomicInteger();
-    /** Created shared by {@code open()} and {@code close()}. */
+    /** Count of resources or rows constructed by the fixture. */
     AtomicInteger created = new AtomicInteger();
     /** Set after listeners and UI resources have been detached. */
     AtomicInteger disposed = new AtomicInteger();
@@ -630,7 +630,7 @@ class DataGridNativeInteractionTest {
      * Checks that the event target belongs to the currently displayed test controls.
      *
      * @param window window associated with the operation
-     * @return the outcome of the belongs to fixture check
+     * @return whether the node belongs to a window opened by the current fixture
      */
     private boolean belongsToFixture(javafx.stage.Window window) {
         for (var current = window; current != null; ) {
@@ -646,7 +646,7 @@ class DataGridNativeInteractionTest {
     /**
      * Provides the press step used by {@code DataGridNativeInteractionTest}.
      *
-     * @param p p
+     * @param p screen position to receive the mouse press
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private void press(Point2D p) throws Exception {
@@ -795,7 +795,7 @@ class DataGridNativeInteractionTest {
      *
      * @param <V> type of the associated value
      * @param action operation to execute when the caller is ready
-     * @return the resulting v
+     * @return value produced on the JavaFX application thread
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static <V> V fx(Callable<V> action) throws Exception {

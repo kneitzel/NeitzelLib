@@ -124,7 +124,7 @@ public class GeneratedViewModelTest {
         /**
          * Initializes the specific fixture for {@code GeneratedViewModelTest}.
          *
-         * @param n n
+         * @param n specialized model whose generated view model is extended
          */
         public Specific(Special n) {
             super(n);

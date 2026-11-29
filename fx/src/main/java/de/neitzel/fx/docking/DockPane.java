@@ -12,7 +12,11 @@ import lombok.Setter;
 
 /** Embeddable docking area whose definition is captured when a manager attaches. */
 public final class DockPane extends Region {
-    /** Docking arrangement declared before dynamic moves or restore. */
+    /**
+     * Docking arrangement declared before dynamic moves or restore.
+     * @return docking arrangement declared before dynamic moves or restore
+     * @param initialLayout docking arrangement declared before dynamic moves or restore
+     */
     @Getter @Setter private DockLayout initialLayout = new DockLayout();
     /** JavaFX nodes presenting the current group contents. */
     final BorderPane surface = new BorderPane();

@@ -15,7 +15,7 @@ final class DockSnapshotValidation {
      *
      * @param snapshot state captured before subsequent changes
      * @param validateSettings validates the settings of a saved group before installation
-     * @return the resulting dock failure
+     * @return diagnostic indicating why the snapshot cannot be restored, if any
      */
     static DockFailure validate(LayoutSnapshot snapshot, Consumer<LayoutSnapshot.Group> validateSettings) {
         if (snapshot.version() != LayoutSnapshot.CURRENT_VERSION) {

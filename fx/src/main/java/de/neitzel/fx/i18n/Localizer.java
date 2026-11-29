@@ -68,7 +68,7 @@ public final class Localizer {
     private final ReadOnlyObjectWrapper<Locale> locale;
     /** Value used when the preferred choice is unavailable. */
     final Locale fallback;
-    /** Catalogs used by {@code forView()}. */
+    /** Message catalogs registered for lookup by the localizer. */
     private final List<Catalog> catalogs;
 
     /**

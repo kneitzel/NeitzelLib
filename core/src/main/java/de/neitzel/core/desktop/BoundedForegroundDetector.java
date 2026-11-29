@@ -20,25 +20,25 @@ final class BoundedForegroundDetector implements ForegroundDetector {
     private boolean closed;
 
     /**
-     * Creates the bounded foreground detector with creates a fresh instance when the owner needs it.
+     * Confines native desktop observations to one worker and creates the native backend there on first use.
      *
-     * @param factory creates a fresh instance when the owner needs it
+     * @param factory supplier invoked lazily on the native worker to create its detector
      */
     BoundedForegroundDetector(Supplier<ForegroundDetector> factory) { this.factory = factory; }
 
     /**
-     * Captures the current state for use independently of later changes.
+     * Samples focus on the native worker within its time limit. A busy, closed, failed or timed-out detector returns an unavailable snapshot with a diagnostic.
      *
-     * @return the current state for use independently of later changes
+     * @return observed focus, or a snapshot with no application or window and a diagnostic when unavailable
      */
     public synchronized Snapshot snapshot() {
         return query(() -> detector().snapshot(), new Snapshot(null, null, false, limitation()));
     }
 
     /**
-     * Enumerates applications and windows together so callers can present a manual selection.
+     * Queries the native worker within its time limit. If the worker is busy, closed, fails or times out, the inventory is marked unavailable and both lists are empty.
      *
-     * @return the resulting inventory
+     * @return observed applications and windows, or empty lists and a diagnostic when unavailable
      */
     public synchronized Inventory inventory() {
         return query(() -> detector().inventory(), new Inventory(List.of(), List.of(), false, limitation()));
@@ -67,9 +67,9 @@ final class BoundedForegroundDetector implements ForegroundDetector {
      * Runs a native observation within the detector's time limit.
      *
      * @param <T> element type handled by this operation
-     * @param operation operation to execute when the caller is ready
+     * @param operation native observation to run on the detector worker
      * @param unavailable outcome to use if native observation cannot complete
-     * @return the resulting t
+     * @return native result, or the supplied unavailable value if observation cannot complete within the bound
      */
     private <T> T query(Callable<T> operation, T unavailable) {
         if (closed || (active != null && !active.isDone())) return unavailable;

@@ -32,6 +32,8 @@ public class Parameter {
      * <p>
      * The value of `name` is case-insensitive and can be used alongside aliases to
      * recognize and process parameters provided in the command-line input.
+     * @return primary case-insensitive command-line option name
+     * @param name primary case-insensitive command-line option name
      */
     private String name;
 
@@ -44,6 +46,8 @@ public class Parameter {
      * <p>
      * It is primarily used in validation logic within the command-line parser
      * to ensure the required input is received for proper processing of the parameter.
+     * @return specifies the minimum number of values required for this parameter
+     * @param minNumberValues specifies the minimum number of values required for this parameter
      */
     private int minNumberValues;
 
@@ -56,6 +60,8 @@ public class Parameter {
      * <p>
      * A value of 0 implies that the parameter does not support any values, while a positive
      * value indicates the exact maximum limit of acceptable values.
+     * @return specifies the maximum number of values that the corresponding parameter can accept
+     * @param maxNumberValues specifies the maximum number of values that the corresponding parameter can accept
      */
     private int maxNumberValues;
 
@@ -68,6 +74,8 @@ public class Parameter {
      * <p>
      * If set to {@code false}, the parameter can be specified only once
      * during command-line parsing.
+     * @return indicates whether the parameter allows multiple entries
+     * @param multipleEntries indicates whether the parameter allows multiple entries
      */
     private boolean multipleEntries;
 
@@ -77,6 +85,8 @@ public class Parameter {
      * This description provides a brief summary to help users understand the
      * essential role of the parameter within the command-line parser. It is typically
      * displayed in usage instructions, help messages, or command summaries.
+     * @return a concise, human-readable description of the parameter's purpose and functionality
+     * @param shortDescription a concise, human-readable description of the parameter's purpose and functionality
      */
     private String shortDescription;
 
@@ -87,6 +97,8 @@ public class Parameter {
      * how it fits into the overall command-line application, and any nuances
      * associated with its use. It is displayed when help or additional documentation
      * for a specific parameter is requested.
+     * @return a detailed, extended description of the parameter's purpose and usage
+     * @param longDescription a detailed, extended description of the parameter's purpose and usage
      */
     private String longDescription;
 
@@ -103,6 +115,8 @@ public class Parameter {
      * This field is typically set for the `Parameter` class to enable custom handling
      * of parameter-specific logic, such as invoking a help command or performing
      * business logic with the values parsed from the command-line arguments.
+     * @return callback invoked when the event occurs
+     * @param callback callback invoked when the event occurs
      */
     private Consumer<List<String>> callback;
 
@@ -114,6 +128,8 @@ public class Parameter {
      * provides users with information about available options or detailed descriptions
      * of specific commands when invoked. If this flag is enabled, a custom callback
      * method for displaying help context is automatically associated with the parameter.
+     * @param isHelpCommand indicates whether the parameter is designated as the help command
+     */@return indicates whether the parameter is designated as the help command
      */
     private boolean isHelpCommand;
 
@@ -134,6 +150,8 @@ public class Parameter {
      * This property is utilized during the parsing process to determine whether an
      * unmatched argument should be handled as a default parameter value, simplifying
      * the handling of positional arguments or other unnamed input data.
+     * @param isDefaultParameter indicates whether the parameter is designated as the default parameter
+     */@return indicates whether the parameter is designated as the default parameter
      */
     private boolean isDefaultParameter;
 
@@ -147,6 +165,8 @@ public class Parameter {
      * <p>
      * The aliases associated with a parameter allow greater flexibility
      * and user convenience when specifying parameters during command-line execution.
+     * @return a list of alias names associated with a parameter
+     * @param aliasList a list of alias names associated with a parameter
      */
     @Singular("alias")
     private List<String> aliasList;

@@ -43,7 +43,7 @@ import static de.neitzel.fx.example.docking.workspace.ReferenceWorkspaceTest.onF
 class NativeReferenceWorkspaceTest {
     /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
-    /** Keys used by {@code actualDragTypingAndKeyboardReturnKeepTheEditorUntilEveryCloseAnswer()}. */
+    /** Keyboard input used to verify focus survives the native interaction. */
     private static final int[] KEYS = {KeyEvent.VK_DOWN, KeyEvent.VK_ENTER, KeyEvent.VK_1, KeyEvent.VK_2};
 
     /**
@@ -188,7 +188,7 @@ class NativeReferenceWorkspaceTest {
      * Provides the command step used by {@code NativeReferenceWorkspaceTest}.
      *
      * @param robot input driver used to reproduce the interaction
-     * @param f f
+     * @param f reference workspace receiving the native menu action
      * @param action operation to execute when the caller is ready
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -221,7 +221,7 @@ class NativeReferenceWorkspaceTest {
      * Runs the action while the expected fixture owns native focus.
      *
      * @param menu menu presenting the target actions
-     * @return the resulting string
+     * @return action result captured while the target owns native focus
      */
     private static String focusedAction(ContextMenu menu) {
         return menu.getSkin().getNode().lookupAll(".menu-item:focused").stream()

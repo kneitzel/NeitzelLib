@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /** Language selection shared by desktop windows. Only a changed user selection shows a notice. */
 public final class LanguageMenu {
-    /** Constant for catalog used by {@code LanguageMenu}. */
+    /** Resource catalog supplying language-menu labels. */
     public static final Localizer.Catalog CATALOG = new Localizer.Catalog(LanguageMenu.class, "NeitzelLib-fx", "de.neitzel.fx");
 
     /** Creates a language menu instance. */

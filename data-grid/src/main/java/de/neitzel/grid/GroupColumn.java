@@ -36,7 +36,7 @@ public record GroupColumn<T>(
      * @param <T> element type handled by this operation
      * @param id identifier used to look up this entry
      * @param reader function extracting the mapped value from a row
-     * @return the resulting group column
+     * @return column mapping that extracts the specified type from each grouped model
      */
     public static <T> GroupColumn<T> text(String id, Function<T, String> reader) {
         return new GroupColumn<>(
@@ -55,7 +55,7 @@ public record GroupColumn<T>(
      * @param <T> element type handled by this operation
      * @param id identifier used to look up this entry
      * @param reader function extracting the mapped value from a row
-     * @return the resulting group column
+     * @return column mapping that extracts the specified type from each grouped model
      */
     public static <T> GroupColumn<T> integer(String id, Function<T, Long> reader) {
         return new GroupColumn<>(
@@ -74,7 +74,7 @@ public record GroupColumn<T>(
      * @param <T> element type handled by this operation
      * @param id identifier used to look up this entry
      * @param reader function extracting the mapped value from a row
-     * @return the resulting group column
+     * @return column mapping that extracts the specified type from each grouped model
      */
     public static <T> GroupColumn<T> decimal(String id, Function<T, java.math.BigDecimal> reader) {
         return new GroupColumn<>(
@@ -93,7 +93,7 @@ public record GroupColumn<T>(
      * @param <T> element type handled by this operation
      * @param id identifier used to look up this entry
      * @param reader function extracting the mapped value from a row
-     * @return the resulting group column
+     * @return column mapping that extracts the specified type from each grouped model
      */
     public static <T> GroupColumn<T> bool(String id, Function<T, Boolean> reader) {
         return new GroupColumn<>(
@@ -127,7 +127,7 @@ public record GroupColumn<T>(
      * Formats a group value for its heading independently of its identity.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return display label corresponding to the typed grouping value
      */
     public static String display(FilterValue value) {
         return switch (value) {
@@ -144,7 +144,7 @@ public record GroupColumn<T>(
      *
      * @param a left typed comparison operand
      * @param b right typed comparison operand
-     * @return the resulting int
+     * @return negative, zero or positive comparison result in the requested ordering
      */
     public static int compare(FilterValue a, FilterValue b) {
         if (a == null) return b == null ? 0 : 1;

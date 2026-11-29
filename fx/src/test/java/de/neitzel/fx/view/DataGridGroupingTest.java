@@ -46,7 +46,7 @@ class DataGridGroupingTest {
      *
      * @param <V> type of the associated value
      * @param action operation to execute when the caller is ready
-     * @return the resulting v
+     * @return value produced on the JavaFX application thread
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     static <V> V fx(Callable<V> action) throws Exception {
@@ -231,7 +231,7 @@ class DataGridGroupingTest {
      *
      * @param cell node presenting a single row value
      * @param fromKeyboard whether the context menu is opened with a keyboard gesture
-     * @return the resulting context menu
+     * @return context menu displayed for the target column
      */
     private static ContextMenu showColumnContextMenu(Node cell, boolean fromKeyboard) {
         var point = cell.localToScreen(0, 0);

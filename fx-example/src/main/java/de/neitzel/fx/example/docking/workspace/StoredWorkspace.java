@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param documents stored document states keyed by docking identity
  */
 public record StoredWorkspace(int version, LayoutSnapshot layout, Map<DockableId, Document> documents) {
-    /** Constant for current version used by {@code StoredWorkspace}. */
+    /** Newest supported persisted format revision. */
     public static final int CURRENT_VERSION = 1;
 
     /**

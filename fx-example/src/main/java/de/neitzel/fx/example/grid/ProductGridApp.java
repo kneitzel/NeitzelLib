@@ -10,7 +10,7 @@ import java.nio.file.Path;
 public final class ProductGridApp extends Application {
     /** Product data sources owned by the running example. */
     private ProductCatalog catalog;
-    /** Demo shared by {@code start()} and {@code stop()}. */
+    /** Reference grid demonstration running in the application or fixture. */
     private ProductGridDemo demo;
 
     /**

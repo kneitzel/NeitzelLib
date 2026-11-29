@@ -13,7 +13,7 @@ import java.util.*;
 
 /** Native gesture routing for result-mode headers only. No source/query or storage ownership. */
 final class ResultHeaderGestures implements AutoCloseable {
-    /** Constant for format used by {@code ResultHeaderGestures}. */
+    /** Dragboard data format carrying the stable column identifier. */
     private static final DataFormat FORMAT = new DataFormat("application/x-neitzel-grid-header");
     /** Object responsible for the target's lifecycle. */
     private final String owner = UUID.randomUUID().toString();
@@ -23,17 +23,17 @@ final class ResultHeaderGestures implements AutoCloseable {
     private final HBox header;
     /** Scrollable or rendered portion below the header. */
     private final VBox body;
-    /** Cancel resize shared by {@code header()} and {@code close()}. */
+    /** Callback aborting column resize when a reorder gesture begins. */
     private Runnable cancelResize;
-    /** Pointer x shared by {@code header()} and {@code start()}. */
+    /** Latest pointer coordinate used for insertion feedback and scrolling. */
     private double pointerX;
-    /** Pointer y shared by {@code header()} and {@code start()}. */
+    /** Latest pointer coordinate used for insertion feedback and scrolling. */
     private double pointerY;
-    /** Scrolling shared by {@code startScroll()} and {@code stopScroll()}. */
+    /** Timer driving edge scrolling during a header drag. */
     private AnimationTimer scrolling;
-    /** Finish drag shared by {@code start()} and {@code close()}. */
+    /** Cleanup invoked when a header drag ends. */
     private Runnable finishDrag;
-    /** Drag generation used by {@code start()}. */
+    /** Serial invalidating work posted by an earlier header gesture. */
     private long dragGeneration;
 
     /**
@@ -326,7 +326,7 @@ final class ResultHeaderGestures implements AutoCloseable {
      * @param current state observed before applying the pending change
      * @param id identifier used to look up this entry
      * @param index zero-based position within the ordered items
-     * @return the move result for the supplied state
+     * @return new column order after moving the identified column
      */
     private static List<String> move(List<String> current, String id, int index) {
         var result = new ArrayList<>(current);
@@ -355,7 +355,7 @@ final class ResultHeaderGestures implements AutoCloseable {
      * Checks that the dragged column is eligible for this destination.
      *
      * @param order column identifiers in desired display order
-     * @return the outcome of the valid check
+     * @return whether the proposed target accepts this column
      */
     private boolean valid(List<String> order) {
         if (!new HashSet<>(order).equals(new HashSet<>(renderer.columnOrder()))

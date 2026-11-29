@@ -22,17 +22,26 @@ import lombok.Getter;
 
 /** Composes global bars with an optional MVVM editor and ordinary JavaFX content. */
 public final class MvvmDockingWorkspace implements AutoCloseable {
-    /** Manager that owns the target workspace. */
+    /**
+     * Manager that owns the target workspace.
+     * @return manager that owns the target workspace
+     */
     @Getter private final DockingManager manager;
-    /** Editor receiving the draft, action or focus. */
+    /**
+     * Editor receiving the draft, action or focus.
+     * @return editor receiving the draft, action or focus
+     */
     @Getter private final MvvmEditor editor;
-    /** Example dockable with no view-model binding. */
+    /**
+     * Example dockable with no view-model binding.
+     * @return example dockable with no view-model binding
+     */
     @Getter private final Dockable plain;
     /** Controls whose commands act on the currently active dockable. */
     private final ToolBar globalTools;
-    /** Save used by {@code close()}. */
+    /** Global action targeting the currently active document. */
     private final Button save;
-    /** Active used by {@code close()}. */
+    /** Currently active editor used for action routing. */
     private final Label active;
     /** Binding controlling availability of the example save action. */
     private final BooleanBinding saveDisabled;

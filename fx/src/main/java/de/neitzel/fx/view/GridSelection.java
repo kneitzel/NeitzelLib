@@ -42,7 +42,7 @@ public record GridSelection<K, T>(
 
     /** A refreshed row can replace an equal model with a different instance.
      * @param previous state observed before applying the change
-     * @return the outcome of the same selection check
+     * @return whether key order, lead key and selected models represent the same selection
      */
     boolean sameSelection(GridSelection<K, T> previous) {
         if (!selectedKeys.equals(previous.selectedKeys) || !Objects.equals(leadKey, previous.leadKey)

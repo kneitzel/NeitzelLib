@@ -105,7 +105,7 @@ class HtmlViewerTest {
      * Triggers the control that authorizes external document media.
      *
      * @param viewer HTML viewer whose rendered document is inspected
-     * @return the resulting button
+     * @return control used to authorize external images for the tested document
      */
     private static javafx.scene.control.Button media(HtmlViewer viewer) {
         return (javafx.scene.control.Button) viewer.lookup(".html-viewer-media-load");

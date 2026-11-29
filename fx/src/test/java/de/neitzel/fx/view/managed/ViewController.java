@@ -12,7 +12,7 @@ public class ViewController implements AutoCloseable {
     /** Supplies the registry fixture for {@code ViewController}. */
     public static class Registry {
 
-        /** Last created captured by the registry fixture. */
+        /** Most recent controller constructed by the FXML fixture. */
         @Getter
         private ViewController lastCreated;
 
@@ -30,7 +30,7 @@ public class ViewController implements AutoCloseable {
     @Getter
     private TextField input;
 
-    /** Close count used by {@code close()}. */
+    /** Number of times the controller's release callback has run. */
     @Getter
     private int closeCount;
 

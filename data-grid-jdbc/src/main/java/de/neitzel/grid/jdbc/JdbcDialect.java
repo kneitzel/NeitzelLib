@@ -28,11 +28,11 @@ public interface JdbcDialect {
     String paging();
 
     /**
-     * Executes the supplied SQL work under the dialect's transaction semantics.
+     * Applies the configured timeout and executes the prepared query.
      *
      * @param statement prepared statement used for this page read
      * @param timeoutSeconds maximum wait in seconds
-     * @return the resulting result set
+     * @return open JDBC result set produced by the prepared statement
      * @throws SQLException if the database rejects the query or JDBC resource access fails
      */
     private static ResultSet execute(PreparedStatement statement, int timeoutSeconds)
@@ -42,7 +42,7 @@ public interface JdbcDialect {
     }
 
     /** H2 default binary/Java-string collation and its vendor snapshot isolation level.
-     * @return the resulting jdbc dialect
+     * @return dialect implementing the supported H2 paging and transaction semantics
      */
     static JdbcDialect h2() {
         return new JdbcDialect() {

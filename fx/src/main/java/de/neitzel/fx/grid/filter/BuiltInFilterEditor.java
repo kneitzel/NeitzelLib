@@ -67,9 +67,9 @@ public final class BuiltInFilterEditor implements FilterEditor {
     private boolean missing;
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Configuring shared by {@code configure()} and {@code changed()}. */
+    /** Suppresses draft-change handling while editor controls are being populated. */
     private boolean configuring;
-    /** Numeric shared by {@code configure()} and {@code draft()}. */
+    /** Selects numeric rather than literal text comparison inputs. */
     private boolean numeric;
     /** Whether the requested observation is supported. */
     private boolean available;
@@ -77,11 +77,11 @@ public final class BuiltInFilterEditor implements FilterEditor {
     private long generation;
     /** Zero-based position of the first requested entry. */
     private int offset;
-    /** Candidate context shared by {@code configure()} and {@code lookup()}. */
+    /** Column and active filters used for the current checklist lookup. */
     private FilterCandidates.Context candidateContext;
-    /** Session shared by {@code configure()} and {@code lookup()}. */
+    /** Candidate lookup session owned by the open filter editor. */
     private FilterCandidates.Session session;
-    /** Shown shared by {@code selectShown()} and {@code render()}. */
+    /** Candidate values currently displayed by the editor. */
     private final List<FilterCandidates.Candidate> shown = new ArrayList<>();
 
     /**
@@ -221,7 +221,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
      * Formats a typed candidate value for display in the checklist.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return localized label for the typed candidate value
      */
     private String format(BigDecimal value) {
         return value.toPlainString()

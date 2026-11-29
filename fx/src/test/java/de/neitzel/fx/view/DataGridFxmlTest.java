@@ -59,7 +59,7 @@ class DataGridFxmlTest {
         DataGridTest.start();
     }
 
-    /** Constant for grid used by {@code DataGridFxmlTest}. */
+    /** Classpath location of the FXML fixture loaded by this test. */
     private static final String GRID =
             """
             <?import de.neitzel.fx.view.*?>

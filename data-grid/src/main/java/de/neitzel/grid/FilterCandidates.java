@@ -105,7 +105,7 @@ public final class FilterCandidates {
         /**
          * Declares the candidate sets this provider can enumerate.
          *
-         * @return the scopes result for the supplied state
+         * @return candidate lookup domains supported by this provider
          */
         Set<Scope> scopes();
 
@@ -113,7 +113,7 @@ public final class FilterCandidates {
          * Opens a candidate-lookup session for a column and filter context.
          *
          * @param context context in which the operation resolves its inputs
-         * @return the resulting session
+         * @return lookup session owned by the requesting filter editor
          */
         Session open(Context context);
     }
@@ -151,7 +151,7 @@ public final class FilterCandidates {
      * @param scopes candidate lookup domains supported by this provider
      * @param capture captures the values eligible for the supplied lookup context
      * @param executor executor on which work is scheduled
-     * @return the resulting provider
+     * @return provider capturing a stable candidate set when a session opens
      */
     public static Provider snapshot(
             Set<Scope> scopes,

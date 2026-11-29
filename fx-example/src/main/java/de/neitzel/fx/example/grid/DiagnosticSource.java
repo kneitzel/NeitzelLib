@@ -71,7 +71,7 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
     /**
      * Identifies the filter evaluator used by the selected data source.
      *
-     * @return the filter evaluator used by the selected data source
+     * @return stable identifier of the evaluator used to execute conditions
      */
     public String filterExecutionId() {
         return delegate.filterExecutionId();
@@ -91,7 +91,7 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
      * Runs the requested example query with the configured diagnostic behavior.
      *
      * @param query requested filters, sort order and page selection
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<Long, Product> query(GridQuery query) {
         return query(query, QueryOptions.defaults());
@@ -102,7 +102,7 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
      *
      * @param query requested filters, sort order and page selection
      * @param options options controlling how the operation runs
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<Long, Product> query(GridQuery query, QueryOptions options) {
         long id = ids.incrementAndGet(), started = System.nanoTime(), wait = delay;

@@ -567,21 +567,21 @@ class JdbcProductTest {
     static final class Tracking {
         /** Requested destination for the operation. */
         final DataSource target;
-        /** Opened shared by {@code proxy()} and {@code assertReleased()}. */
+        /** Number of connections acquired from the fixture data source. */
         final AtomicInteger opened = new AtomicInteger();
         /** Set after the owner releases its resources. */
         final AtomicInteger closed = new AtomicInteger();
-        /** Statements shared by {@code statement()} and {@code assertReleased()}. */
+        /** Count of JDBC resources acquired during the fixture operation. */
         final AtomicInteger statements = new AtomicInteger();
-        /** Results shared by {@code statement()} and {@code assertReleased()}. */
+        /** Count of JDBC resources acquired during the fixture operation. */
         final AtomicInteger results = new AtomicInteger();
-        /** Row queries used by {@code statement()}. */
+        /** Number of SQL reads materializing product rows. */
         final AtomicInteger rowQueries = new AtomicInteger();
-        /** Cancels used by {@code statement()}. */
+        /** Count of cancellation calls intercepted by the JDBC fixture. */
         final AtomicInteger cancels = new AtomicInteger();
-        /** Problems shared by {@code connection()} and {@code assertReleased()}. */
+        /** Failures recorded while forwarding JDBC calls. */
         final List<Throwable> problems = new CopyOnWriteArrayList<>();
-        /** After count used by {@code statement()}. */
+        /** Hook executed after the query's count step. */
         SqlAction afterCount = () -> {};
 
         /**
@@ -596,7 +596,7 @@ class JdbcProductTest {
         /**
          * Wraps a JDBC resource to count acquisition and release.
          *
-         * @return the resulting data source
+         * @return instrumented proxy forwarding to the original JDBC resource
          */
         DataSource proxy() {
             return wrap(
@@ -616,7 +616,7 @@ class JdbcProductTest {
          * Tracks JDBC resource acquisition and release for the test.
          *
          * @param c open JDBC connection used by this operation
-         * @return the resulting connection
+         * @return instrumented connection recording when it closes
          * @throws SQLException if the database rejects the query or JDBC resource access fails
          */
         Connection connection(Connection c) throws SQLException {
@@ -647,7 +647,7 @@ class JdbcProductTest {
          *
          * @param s prepared statement wrapped to observe closure
          * @param sql prepared SQL text using positional bind parameters
-         * @return the resulting prepared statement
+         * @return instrumented statement recording when it closes
          */
         PreparedStatement statement(PreparedStatement s, String sql) {
             statements.incrementAndGet();
@@ -695,7 +695,7 @@ class JdbcProductTest {
          * @param object object being converted or inspected
          * @param method method selected for the reflected invocation
          * @param args arguments passed by the launcher
-         * @return the resulting object
+         * @return value produced by the intercepted JDBC invocation
          * @throws Throwable if execution reports a failure
          */
         static Object invoke(Object object, Method method, Object[] args) throws Throwable {
@@ -713,7 +713,7 @@ class JdbcProductTest {
          * @param type kind of value expected by the caller
          * @param target requested destination for the operation
          * @param handler callback invoked when the event occurs
-         * @return the resulting t
+         * @return instrumented proxy forwarding to the original JDBC resource
          */
         static <T> T wrap(Class<T> type, T target, InvocationHandler handler) {
             return type.cast(

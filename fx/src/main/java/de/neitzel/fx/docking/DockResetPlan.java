@@ -18,7 +18,7 @@ final class DockResetPlan {
      * @param initialIntents placements declared before dynamic workspace changes
      * @param configuredFallback application-supplied destination for content that cannot use its initial placement
      * @param check validation or consent operation to apply
-     * @return the resulting dock failure
+     * @return failure describing an invalid placement, or null once the candidate has been prepared
      */
     static DockFailure prepare(DockLayoutCandidate candidate, List<Dockable> contents,
                                Map<DockableId, DockAreaId> initialIntents, DockTarget configuredFallback,

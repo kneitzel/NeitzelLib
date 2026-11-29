@@ -12,13 +12,13 @@ import java.util.concurrent.atomic.*;
 class GridCoordinatorTest {
     /** Supplies the source fixture for {@code GridCoordinatorTest}. */
     static class Source implements GridSource<Integer, String> {
-        /** Futures used by {@code query()}. */
+        /** Manually completed source requests used to simulate late results. */
         List<CompletableFuture<PageResult<Integer, String>>> futures = new ArrayList<>();
         /** Counter recording submitted queries. */
         List<GridQuery> queries = new ArrayList<>();
         /** Options controlling how the operation runs. */
         List<QueryOptions> options = new ArrayList<>();
-        /** Cancellations used by {@code query()}. */
+        /** Number of times the fixture source received a cancellation request. */
         int cancellations;
 
         /**
@@ -93,11 +93,11 @@ class GridCoordinatorTest {
     static class Harness {
         /** Source of the values used by the operation. */
         Source source = new Source();
-        /** Callbacks used by {@code drain()}. */
+        /** Pending callbacks delivered by the test scheduler. */
         ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
-        /** Published captured by the harness fixture. */
+        /** Result pages delivered to the coordinator observer. */
         List<PageResult<Integer, String>> published = new ArrayList<>();
-        /** C used by {@code request()}. */
+        /** Coordinator whose request generations are controlled by the fixture. */
         GridCoordinator<Integer, String> c =
                 new GridCoordinator<>(source, callbacks::add, s -> {}, published::add);
 

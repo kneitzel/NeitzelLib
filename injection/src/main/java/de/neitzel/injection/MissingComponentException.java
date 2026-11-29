@@ -6,7 +6,10 @@ import lombok.Getter;
 @Getter
 public final class MissingComponentException extends IllegalArgumentException {
 
-    /** Requested dependency type for which no component was available. */
+    /**
+     * Requested dependency type for which no component was available.
+     * @return requested dependency type for which no component was available
+     */
     private final Class<?> componentType;
 
     /**

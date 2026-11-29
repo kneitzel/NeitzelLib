@@ -26,7 +26,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
          * Maps the current JDBC row into its application representation.
          *
          * @param result outcome produced by the operation
-         * @return the resulting grid row
+         * @return application row mapped from the current result-set position
          * @throws SQLException if the database rejects the query or JDBC resource access fails
          */
         GridRow<K, T> read(ResultSet result) throws SQLException;
@@ -110,7 +110,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
     /**
      * Identifies the filter evaluator used by the selected data source.
      *
-     * @return the filter evaluator used by the selected data source
+     * @return stable identifier of the evaluator used to execute conditions
      */
     public String filterExecutionId() {
         return dialect.executionId();
@@ -141,7 +141,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
      * Submits the validated query to the JDBC executor.
      *
      * @param query requested filters, sort order and page selection
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<K, T> query(GridQuery query) {
         return query(query, QueryOptions.defaults());
@@ -152,7 +152,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
      *
      * @param query requested filters, sort order and page selection
      * @param options options controlling how the operation runs
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<K, T> query(GridQuery query, QueryOptions options) {
         Objects.requireNonNull(query);
@@ -207,7 +207,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
      * @param where parameterized predicate used in the count and data queries
      * @param sql prepared SQL text using positional bind parameters
      * @param parameters values bound in the same order as SQL placeholders
-     * @return the resulting page result
+     * @return page assembled from matching rows and count information in the query snapshot
      * @throws SQLException if the database rejects the query or JDBC resource access fails
      */
     private PageResult<K, T> execute(
@@ -316,7 +316,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
      *
      * @param f typed condition to compile
      * @param args arguments passed by the launcher
-     * @return the resulting string
+     * @return parameterized predicate for the supplied condition
      */
     private String compile(FilterCondition f, List<Object> args) {
         var c = column(f.columnId());
@@ -415,7 +415,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
          * @param connection open JDBC connection used for this operation
          * @param sql prepared SQL text using positional bind parameters
          * @param parameters values bound in the same order as SQL placeholders
-         * @return the resulting prepared statement
+         * @return statement with query parameters bound in order
          * @throws SQLException if the database rejects the query or JDBC resource access fails
          */
         PreparedStatement prepare(Connection connection, String sql, List<Object> parameters)

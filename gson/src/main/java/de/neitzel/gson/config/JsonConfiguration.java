@@ -50,6 +50,7 @@ public class JsonConfiguration {
      * allowing for flexible assignment and retrieval of values associated with specific
      * configuration keys. It is initialized as a final instance, ensuring it cannot be
      * reassigned after creation.
+     * @param settings options retained for the group or view
      */
     private final Map<String, String> settings;
 
@@ -64,6 +65,7 @@ public class JsonConfiguration {
      * <p>
      * Adapters can be registered to customize the behavior of (de)serialization
      * for specific types.
+     * @param gson jSON engine used for serializing persisted grid configuration
      */
     private final Gson gson;
 

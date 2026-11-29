@@ -80,7 +80,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      * Filters, sorts and pages a consistent snapshot of the local items.
      *
      * @param query requested filters, sort order and page selection
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<K, T> query(GridQuery query) {
         return query(query, QueryOptions.defaults());
@@ -91,7 +91,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      *
      * @param query requested filters, sort order and page selection
      * @param options options controlling how the operation runs
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     public QueryExecution<K, T> query(GridQuery query, QueryOptions options) {
         CompletableFuture<PageResult<K, T>> result = new CompletableFuture<>();
@@ -210,7 +210,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
 
     /** Explicitly attached source-wide candidates; all other column conditions are respected.
      * @param label display text corresponding to the stored value
-     * @return the resulting provider
+     * @return provider of candidate values captured from the local source
      */
     public FilterCandidates.Provider candidateProvider(Function<FilterValue, String> label) {
         Objects.requireNonNull(label);
@@ -279,7 +279,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      *
      * @param column column definition or identifier for the target value
      * @param condition predicate checked against each candidate value
-     * @return the resulting predicate
+     * @return predicate evaluating the condition against a captured row
      */
     private Predicate<FilterValue> compile(MemoryColumn<T> column, FilterCondition condition) {
         if (condition instanceof MissingFilter filter) return value -> filter.matches(value);
@@ -313,7 +313,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      * Converts a numeric model value to its comparison representation.
      *
      * @param value value to read or apply
-     * @return the resulting big decimal
+     * @return exact numeric representation used for comparisons
      */
     private static BigDecimal number(FilterValue value) {
         return value instanceof FilterValue.IntegerValue i
@@ -326,7 +326,7 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
      *
      * @param a left typed comparison operand
      * @param b right typed comparison operand
-     * @return the resulting int
+     * @return negative, zero or positive comparison result in the requested ordering
      */
     private static int compare(FilterValue a, FilterValue b) {
         if (a instanceof FilterValue.Text text)

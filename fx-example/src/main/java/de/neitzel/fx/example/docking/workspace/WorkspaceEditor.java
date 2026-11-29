@@ -15,9 +15,15 @@ import lombok.Getter;
 
 /** Application-owned editor resources. Moving content never rebuilds this adapter. */
 final class WorkspaceEditor implements AutoCloseable {
-    /** Content registered with the docking workspace. */
+    /**
+     * Content registered with the docking workspace.
+     * @return content registered with the docking workspace
+     */
     @Getter private final Dockable dockable;
-    /** Control holding the editor's current text. */
+    /**
+     * Control holding the editor's current text.
+     * @return control holding the editor's current text
+     */
     @Getter private final TextArea input;
     /** Human-readable label displayed for the content. */
     private final String title;

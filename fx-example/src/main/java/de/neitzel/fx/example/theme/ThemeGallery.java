@@ -16,7 +16,7 @@ import java.util.*;
 
 /** Runnable state gallery; no stored preference, source credentials or application data. */
 public final class ThemeGallery extends VBox implements AutoCloseable {
-    /** Themes shared by {@code install()} and {@code close()}. */
+    /** Theme descriptors or manager used to switch the running scene's presentation. */
     public final ThemeManager themes = new ThemeManager();
     /** Sample control demonstrating this presentation state in the theme gallery. */
     public final Button normal = new Button("Normal");

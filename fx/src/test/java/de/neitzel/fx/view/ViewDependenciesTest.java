@@ -201,17 +201,17 @@ class ViewDependenciesTest {
     private static final class Dependencies implements ViewDependencies {
         /** Test registry supplying the controller's dependencies. */
         private final ViewController.Registry registry = new ViewController.Registry();
-        /** Services used by {@code findService()}. */
+        /** Fixture dependencies resolved when the test view is loaded. */
         private final Map<Class<?>, Object> services = new HashMap<>(Map.of(
                 ViewController.Registry.class, registry,
                 PrefixedAgeConverter.class, new PrefixedAgeConverter(new AgeUnit())));
-        /** Releases used by {@code createViewObject()}. */
+        /** Records resource releases performed by the view dependency adapter. */
         private final Map<Object, Integer> releases = new IdentityHashMap<>();
-        /** Address factory used by {@code createViewObject()}. */
+        /** Injected constructor for the fixture's address component. */
         private Function<StreetCaption, AddressForm> addressFactory = AddressForm::new;
-        /** Lookup failure used by {@code findService()}. */
+        /** Injected failure returned by the fixture service resolver. */
         private RuntimeException lookupFailure;
-        /** Fail on release used by {@code createViewObject()}. */
+        /** Whether the fixture's release callback throws during cleanup. */
         private boolean failOnRelease;
 
         /** {@inheritDoc} */

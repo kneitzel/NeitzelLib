@@ -32,7 +32,7 @@ class NeitzelViewDependenciesTest {
     public static final class Model {
         /** Name used to resolve the requested entry. */
         private String name = "Ada";
-        /** Entries captured by the model fixture. */
+        /** Dependency lookup observations retained by the fixture. */
         private List<Entry> entries = new ArrayList<>(List.of(new Entry()));
     }
 

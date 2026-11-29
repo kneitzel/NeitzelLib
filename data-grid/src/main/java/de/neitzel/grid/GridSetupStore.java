@@ -54,7 +54,7 @@ public interface GridSetupStore {
     /**
      * Revision alone must remain readable even when setup decoding fails, for explicit recovery.
      * @param key stable key identifying the entry
-     * @return the resulting string
+     * @return revision used to detect conflicting writes
      * @throws IOException if the input or output operation cannot be completed
      */
     String revision(Key key) throws IOException;
@@ -63,7 +63,7 @@ public interface GridSetupStore {
      * @param key stable key identifying the entry
      * @param expectedRevision last observed revision against which the write is compared
      * @param setup grid configuration to apply or persist
-     * @return the resulting string
+     * @return revision identifying the newly stored setup
      * @throws IOException if the input or output operation cannot be completed
      */
     String save(Key key, String expectedRevision, GridSetup setup) throws IOException;

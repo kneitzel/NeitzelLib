@@ -7,7 +7,7 @@ import java.util.Map;
 /** Supplies the lifecycle fixture for {@code Lifecycle}. */
 @Singleton
 public final class Lifecycle {
-    /** Counts shared by {@code opened()} and {@code closed()}. */
+    /** Acquisition and release counts keyed by fixture component. */
     private final Map<Object, Integer> counts = new IdentityHashMap<>();
 
     /**

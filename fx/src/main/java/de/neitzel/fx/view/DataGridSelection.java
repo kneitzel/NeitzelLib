@@ -59,9 +59,9 @@ public final class DataGridSelection<K, T> implements AutoCloseable {
     }
 
     /**
-     * Rejects access after the owner has been closed.
+     * Resolves the attached grid or rejects access after the selection attachment was closed.
      *
-     * @return the resulting data grid
+     * @return grid to which this selection remains attached
      */
     private DataGrid<K, T> requireOpen() {
         if (grid == null) throw new IllegalStateException("Selection adapter is closed");

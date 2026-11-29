@@ -15,7 +15,7 @@ final class DockCandidatePlacement {
      * @param dockable content registered with the docking workspace
      * @param target requested destination for the operation
      * @param check validation or consent operation to apply
-     * @return the resulting dock failure
+     * @return failure describing an invalid placement, or null once the candidate has been prepared
      */
     static DockFailure place(DockLayoutCandidate candidate, Dockable dockable, DockTarget target,
                                      BiFunction<Dockable, ResolvedDockTarget, MoveCheck> check) {

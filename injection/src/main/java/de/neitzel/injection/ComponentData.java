@@ -24,6 +24,7 @@ public class ComponentData {
      * This variable holds the class object corresponding to the specific type of the component.
      * It is used to identify and instantiate the component during the dependency injection process.
      * The type is immutable and is specified when the component is created.
+     * @return kind of value expected by the caller
      */
     private final Class<?> type;
 
@@ -35,23 +36,27 @@ public class ComponentData {
      * <p>
      * This variable is immutable and represents the specific {@code Scope} assigned
      * to the component, influencing its behavior within the dependency injection framework.
+     * @return extent of the data covered by this request
      */
     private final Scope scope;
 
     /**
      * Defines the constructor the framework will use when instantiating this component.
      * The constructor is determined during scanning based on @Inject annotations and availability rules.
+     * @return defines the constructor the framework will use when instantiating this component
      */
     private final Constructor<?> injectionConstructor;
 
     /**
      * Holds all fields annotated with {@code @Inject}. They are populated immediately after construction.
+     * @return holds all fields annotated with {@code
      */
     private final List<Field> injectableFields;
 
     /**
      * Contains all setter methods annotated with {@code @Inject}. These are invoked post-construction
      * to perform setter-based dependency injection.
+     * @return contains all setter methods annotated with {@code
      */
     private final List<Method> injectableSetters;
 
@@ -63,6 +68,7 @@ public class ComponentData {
      * set only once and shared across the entire application. For components with a
      * {@code PROTOTYPE} scope, this field may be null since a new instance is created
      * upon each request.
+     * @return object supplying the requested member or service
      */
     private Object instance;
 

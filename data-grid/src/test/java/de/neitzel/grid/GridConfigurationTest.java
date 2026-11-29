@@ -29,7 +29,7 @@ class GridConfigurationTest {
                 new GroupingSetup(List.of("type"), List.of()));
     }
 
-    /** Constant for key used by {@code GridConfigurationTest}. */
+    /** Storage key shared by competing fixture views. */
     static final GridSetupStore.Key KEY = new GridSetupStore.Key("records", null);
 
     /** Supplies the memory store fixture for {@code GridConfigurationTest}. */
@@ -38,9 +38,9 @@ class GridConfigurationTest {
         GridSetup value;
         /** Token compared with the store on the next write. */
         int revision;
-        /** Writes used by {@code save()}. */
+        /** Number of writes observed by the in-memory setup store. */
         int writes;
-        /** Fail used by {@code save()}. */
+        /** Makes the fixture store reject its next write. */
         boolean fail;
 
         /**
@@ -69,7 +69,7 @@ class GridConfigurationTest {
          * @param key stable key identifying the entry
          * @param expected outcome expected from the exercised behavior
          * @param setup grid configuration to apply or persist
-         * @return the resulting string
+         * @return revision identifying the newly stored setup
          * @throws IOException if the input or output operation cannot be completed
          */
         public synchronized String save(Key key, String expected, GridSetup setup)
@@ -290,11 +290,11 @@ class GridConfigurationTest {
     /** Deterministic scheduled worker: no wall-clock sleeps in debounce assertions. */
     static final class Clock extends java.util.concurrent.AbstractExecutorService
             implements java.util.concurrent.ScheduledExecutorService {
-        /** Now shared by {@code advance()} and {@code schedule()}. */
+        /** Current timestamp on the deterministic scheduler. */
         long now;
-        /** Shutdown shared by {@code shutdown()} and {@code shutdownNow()}. */
+        /** Whether the test scheduler has stopped accepting work. */
         boolean shutdown;
-        /** Jobs shared by {@code advance()} and {@code schedule()}. */
+        /** Pending tasks awaiting the simulated clock. */
         final List<Job> jobs = new ArrayList<>();
 
         /** Supplies the job fixture for {@code GridConfigurationTest}. */
@@ -328,7 +328,7 @@ class GridConfigurationTest {
              * Orders scheduled tasks by their fixture execution time.
              *
              * @param other second value used in the comparison
-             * @return the resulting int
+             * @return negative, zero or positive comparison result in the requested ordering
              */
             public int compareTo(java.util.concurrent.Delayed other) {
                 return Long.compare(due, ((Job) other).due);
@@ -353,7 +353,7 @@ class GridConfigurationTest {
          * @param action operation to execute when the caller is ready
          * @param delay duration before the callback runs
          * @param unit time unit used for the supplied duration
-         * @return the resulting scheduled future
+         * @return handle representing the scheduled fixture operation
          */
         public java.util.concurrent.ScheduledFuture<?> schedule(
                 Runnable action, long delay, java.util.concurrent.TimeUnit unit) {
@@ -369,7 +369,7 @@ class GridConfigurationTest {
          * @param action operation to execute when the caller is ready
          * @param delay duration before the callback runs
          * @param unit time unit used for the supplied duration
-         * @return the resulting scheduled future
+         * @return handle representing the scheduled fixture operation
          */
         public <V> java.util.concurrent.ScheduledFuture<V> schedule(
                 java.util.concurrent.Callable<V> action,
@@ -385,7 +385,7 @@ class GridConfigurationTest {
          * @param a numeric argument supplied to the operation
          * @param b numeric argument supplied to the operation
          * @param u time unit used for the supplied duration
-         * @return the resulting scheduled future
+         * @return handle representing the scheduled fixture operation
          */
         public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(
                 Runnable r, long a, long b, java.util.concurrent.TimeUnit u) {
@@ -399,7 +399,7 @@ class GridConfigurationTest {
          * @param a numeric argument supplied to the operation
          * @param b numeric argument supplied to the operation
          * @param u time unit used for the supplied duration
-         * @return the resulting scheduled future
+         * @return handle representing the scheduled fixture operation
          */
         public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(
                 Runnable r, long a, long b, java.util.concurrent.TimeUnit u) {
@@ -423,7 +423,7 @@ class GridConfigurationTest {
         /**
          * Ends the test executor's lifecycle.
          *
-         * @return the shutdown now result for the supplied state
+         * @return tasks that were queued when the fixture executor was stopped
          */
         public List<Runnable> shutdownNow() {
             shutdown = true;
@@ -431,9 +431,9 @@ class GridConfigurationTest {
         }
 
         /**
-         * Reports shutdown.
+         * Reports whether the test scheduler has stopped accepting work.
          *
-         * @return {@code true} when {@code shutdown} evaluates to true
+         * @return whether the test scheduler has stopped accepting work
          */
         public boolean isShutdown() {
             return shutdown;
@@ -449,11 +449,11 @@ class GridConfigurationTest {
         }
 
         /**
-         * Exposes shutdown.
+         * Exposes whether the test scheduler has stopped accepting work.
          *
          * @param timeout maximum wait before abandoning the operation
          * @param unit time unit used for the supplied duration
-         * @return {@code true} when {@code shutdown} evaluates to true
+         * @return whether the test scheduler has stopped accepting work
          */
         public boolean awaitTermination(long timeout, java.util.concurrent.TimeUnit unit) {
             return shutdown;

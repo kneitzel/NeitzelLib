@@ -77,11 +77,14 @@ public final class GridApplicationConfiguration {
         ScheduledFuture<?> delay;
         /** Current immutable operation status. */
         State state = new State(Phase.IDLE, 0, false, null);
-        /** Listeners owned by {@code Slot}. */
+        /** Observers subscribed to state changes in this configuration slot. */
         final List<Consumer<State>> listeners = new ArrayList<>();
     }
 
-    /** Application name used by this operation. */
+    /**
+     * Application name used by this operation.
+     * @return application name used by this operation
+     */
     @lombok.Getter
     @lombok.experimental.Accessors(fluent = true)
     private final String applicationName;
@@ -179,7 +182,7 @@ public final class GridApplicationConfiguration {
     /** Listener callbacks may run on the storage thread; an FX adapter must dispatch them.
      * @param key stable key identifying the entry
      * @param listener observer notified when the value changes
-     * @return the resulting auto closeable
+     * @return handle removing the state observer when closed
      */
     public synchronized AutoCloseable observe(GridSetupStore.Key key, Consumer<State> listener) {
         requireOpen();
@@ -259,7 +262,7 @@ public final class GridApplicationConfiguration {
      * @param key stable key identifying the entry
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
-     * @return the resulting long
+     * @return generation assigned to the accepted setup change
      */
     public synchronized long accept(GridSetupStore.Key key, GridSetup setup, Object owner) {
         return accept(key, setup, owner, false);
@@ -271,7 +274,7 @@ public final class GridApplicationConfiguration {
      * @param key stable key identifying the entry
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
-     * @return the resulting long
+     * @return generation assigned to the accepted setup change
      */
     public synchronized long acceptOverwrite(
             GridSetupStore.Key key, GridSetup setup, Object owner) {
@@ -285,7 +288,7 @@ public final class GridApplicationConfiguration {
      * @param setup grid configuration to apply or persist
      * @param owner object responsible for the target's lifecycle
      * @param overwrite whether to replace conflicting stored state
-     * @return the resulting long
+     * @return generation assigned to the accepted setup change
      */
     private long accept(GridSetupStore.Key key, GridSetup setup, Object owner, boolean overwrite) {
         requireOpen();

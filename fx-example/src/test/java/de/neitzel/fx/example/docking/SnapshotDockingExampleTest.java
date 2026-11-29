@@ -132,7 +132,7 @@ class SnapshotDockingExampleTest {
      * Counts the tabs represented by the restored workspace.
      *
      * @param root top-level object from which traversal begins
-     * @return the resulting int
+     * @return number of tabs represented by the supplied workspace or branch
      */
     private static int tabCount(Parent root) {
         return root.lookupAll(".tab-pane").stream().map(TabPane.class::cast).mapToInt(tabs -> tabs.getTabs().size()).sum();

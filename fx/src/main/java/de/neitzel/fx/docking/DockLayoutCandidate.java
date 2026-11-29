@@ -75,14 +75,14 @@ final class DockLayoutCandidate {
     /**
      * Enumerates the groups in the proposed layout.
      *
-     * @return the groups result for the supplied state
+     * @return tab groups belonging to the proposed layout
      */
     List<DockingManager.Group> groups() { return List.copyOf(groups.values()); }
     /**
      * Enumerates the groups in the proposed layout.
      *
      * @param area docking region associated with the operation
-     * @return the groups result for the supplied state
+     * @return tab groups belonging to the proposed layout
      */
     List<DockingManager.Group> groups(DockAreaId area) { return tree.groups(area); }
     /**

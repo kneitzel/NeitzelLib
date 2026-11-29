@@ -71,7 +71,7 @@ final class DockDragController {
     private final Scene scene;
     /** Window associated with the operation. */
     private final Stage window;
-    /** Window focus used by {@code dispose()}. */
+    /** Listener recording which prospective destination window most recently gained focus. */
     private final javafx.beans.value.ChangeListener<Boolean> windowFocus;
     /** Tab group hit regions available to the drag controller. */
     private final Supplier<List<GroupSurface>> surfaces;
@@ -428,7 +428,7 @@ final class DockDragController {
      * @param id identifier used to look up this entry
      * @param screenX pointer coordinate in the screen coordinate system
      * @param screenY pointer coordinate in the screen coordinate system
-     * @return the resulting proposal
+     * @return eligible destination and marker for the proposed drop
      */
     private Proposal proposal(DockableId id, double screenX, double screenY) {
         List<GroupSurface> groups = surfaces.get();
@@ -574,7 +574,7 @@ final class DockDragController {
      *
      * @param bounds rectangle in logical screen coordinates
      * @param side edge determining placement or geometry
-     * @return the resulting bounds
+     * @return half of the target rectangle used for split feedback
      */
     private static Bounds half(Bounds bounds, Side side) {
         return switch (side) {
@@ -682,7 +682,7 @@ final class DockDragController {
     /**
      * Opens the accessible keyboard alternative to pointer drag-and-drop.
      *
-     * @return the outcome of the show keyboard menu check
+     * @return whether the keyboard move menu could be displayed
      */
     private boolean showKeyboardMenu() {
         Node focused = scene.getFocusOwner();

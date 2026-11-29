@@ -23,6 +23,7 @@ public class TempDirectory implements AutoCloseable {
      * <p>
      * The directory can be used to safely store temporary runtime files. It is automatically
      * deleted along with its content when the associated TempDirectory object is closed.
+     * @return configuration directory containing the stored setups
      */
     @Getter
     private final Path directory;

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Native keyboard delivery through the actual popup; requires the exclusive desktop slot. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeKeyboardTest", matches = "true")
 class NativeKeyboardDockingTest {
-    /** Keys used by {@code shiftF10FloatAndReturnAllowImmediateTypingAtTheOriginalCaret()}. */
+    /** Keyboard input used to verify focus survives the native interaction. */
     private static final int[] KEYS = {KeyEvent.VK_DOWN, KeyEvent.VK_ENTER, KeyEvent.VK_1, KeyEvent.VK_2};
 
     /**
@@ -134,7 +134,7 @@ class NativeKeyboardDockingTest {
      * Runs the action while the expected fixture owns native focus.
      *
      * @param menu menu presenting the target actions
-     * @return the resulting string
+     * @return action result captured while the target owns native focus
      */
     private static String focusedAction(ContextMenu menu) {
         return menu.getSkin().getNode().lookupAll(".menu-item:focused").stream()

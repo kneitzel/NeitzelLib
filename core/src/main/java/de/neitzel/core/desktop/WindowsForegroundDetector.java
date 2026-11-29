@@ -17,7 +17,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          *
          * @param window window associated with the operation
          * @param data source content used to construct the result
-         * @return the outcome of the invoke check
+         * @return whether Windows should continue enumeration
          */
         boolean invoke(Pointer window, Pointer data); }
     /** Maps the Windows APIs used to locate windows and their owning processes. */
@@ -42,7 +42,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param window window associated with the operation
          * @param text characters read or displayed by the operation
          * @param size number of entries or dimensions requested by the caller
-         * @return the resulting int
+         * @return number of UTF-16 characters copied, excluding the terminator
          */
         int GetWindowTextW(Pointer window, char[] text, int size);
         /**
@@ -57,7 +57,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          *
          * @param callback callback invoked when the event occurs
          * @param data source content used to construct the result
-         * @return the outcome of the enum windows check
+         * @return whether the enumeration completed successfully
          */
         boolean EnumWindows(WindowCallback callback, Pointer data);
     }
@@ -69,7 +69,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param access requested Windows process access rights
          * @param inherit whether the returned handle can be inherited by a child process
          * @param pid operating-system process identifier at observation time
-         * @return the resulting pointer
+         * @return opened native handle, or a null handle on failure
          */
         Pointer OpenProcess(int access, boolean inherit, int pid);
         /**
@@ -79,14 +79,14 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param flags native API options for the requested query
          * @param path location or hierarchy used to identify the target
          * @param size number of entries or dimensions requested by the caller
-         * @return the outcome of the query full process image name w check
+         * @return whether the executable path was written to the supplied buffer
          */
         boolean QueryFullProcessImageNameW(Pointer process, int flags, char[] path, IntByReference size);
         /**
          * Releases a Windows kernel handle held by the detector.
          *
          * @param handle native resource identifier used by the operating system
-         * @return the outcome of the close handle check
+         * @return whether the native handle was closed successfully
          */
         boolean CloseHandle(Pointer handle);
     }
@@ -135,7 +135,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
     /**
      * Enumerates applications and windows together so callers can present a manual selection.
      *
-     * @return the resulting inventory
+     * @return observed applications and windows with their availability status
      */
     public Inventory inventory() {
         List<Window> windows = new ArrayList<>();

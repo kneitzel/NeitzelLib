@@ -16,7 +16,7 @@ import java.util.Map;
 public record LayoutSnapshot(int version, List<Window> windows, DockableId activeDockableId,
                              Map<DockableId, ReturnPosition> returnPositions,
                              Map<DockableId, DockAreaId> initialIntents) {
-    /** Constant for current version used by {@code LayoutSnapshot}. */
+    /** Newest supported persisted format revision. */
     public static final int CURRENT_VERSION = 1;
     /**
      * Creates the layout snapshot with format or schema version used to interpret the data, windows observed during this inventory.
@@ -206,7 +206,7 @@ public record LayoutSnapshot(int version, List<Window> windows, DockableId activ
          * Reconstructs the group definition from its saved settings.
          *
          * @param origin area used to reconstruct this saved group's definition
-         * @return the resulting dock group definition
+         * @return live group definition reconstructed from stored group settings
          */
         DockGroupDefinition definition(DockAreaId origin) {
             DockGroupDefinition definition = new DockGroupDefinition(origin.value());

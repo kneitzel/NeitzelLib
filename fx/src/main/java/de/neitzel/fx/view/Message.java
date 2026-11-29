@@ -23,18 +23,21 @@ public final class Message {
 
     /**
      * How serious the notice is.
+     * @return how serious the notice is
      */
     @Getter
     private final Severity severity;
 
     /**
      * The notice text. A binding failure updates this in place.
+     * @return characters read or displayed by the operation
      */
     @Getter
     private String text;
 
     /**
      * Where the notice came from, such as a binding Path.
+     * @return source of the values used by the operation
      */
     @Getter
     private final String source;

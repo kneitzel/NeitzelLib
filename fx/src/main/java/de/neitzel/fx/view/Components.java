@@ -40,7 +40,7 @@ final class Components {
      * @param type kind of value expected by the caller
      * @param context context in which the operation resolves its inputs
      * @param owner object responsible for the target's lifecycle
-     * @return the resulting builder
+     * @return builder collecting component mappings for FXML loading
      */
     static Builder<?> builder(Class<?> type, ViewInstances context, ViewLifetime owner) {
         return context.isComponent(type) ? new ComponentBuilder(type, context, owner.child()) : null;

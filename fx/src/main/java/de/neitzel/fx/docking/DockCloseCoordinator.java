@@ -21,7 +21,7 @@ final class DockCloseCoordinator {
          * Looks up a managed dockable by its identity for a close check.
          *
          * @param id identifier used to look up this entry
-         * @return the find result for the supplied state
+         * @return requested dockable when it remains registered
          */
         Optional<Dockable> find(DockableId id);
         /**

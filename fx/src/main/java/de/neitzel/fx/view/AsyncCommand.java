@@ -57,27 +57,30 @@ public final class AsyncCommand<T> implements AutoCloseable {
         }
 
         /**
-         * Wraps an asynchronous operation in a command with observable execution state.
+         * Creates an initial state for the phase with no result or failure and indeterminate progress.
          *
          * @param <T> element type handled by this operation
          * @param phase current stage of the operation
-         * @return the resulting state
+         * @return state with no result or failure, indeterminate progress and an empty message
          */
         private static <T> State<T> of(Phase phase) {
             return new State<>(phase, null, null, -1, "");
         }
     }
 
-    /** The Command shared by controls, FXML bindings and keyboard actions. */
+    /**
+     * The Command shared by controls, FXML bindings and keyboard actions.
+     * @return operation invoked by the executor or UI action
+     */
     @Getter
     private final Command command;
     /** Current immutable operation status. */
     private final ReadOnlyObjectWrapper<State<T>> state = new ReadOnlyObjectWrapper<>(State.of(Phase.IDLE));
     /** Executor on which work is scheduled. */
     private final Executor executor;
-    /** Tasks used by {@code start()}. */
+    /** Factory or collection tracking the tasks produced by this asynchronous command. */
     private final Supplier<? extends Task<T>> tasks;
-    /** Cancellable used by {@code cancel()}. */
+    /** Whether a running command may be canceled. */
     private final boolean cancellable;
     /** State observed before applying the pending change. */
     private Execution current;
@@ -192,7 +195,7 @@ public final class AsyncCommand<T> implements AutoCloseable {
 
         /** Operation to execute when the caller is ready. */
         private Task<T> task;
-        /** Working shared by {@code run()} and {@code finishCancellation()}. */
+        /** Exposes whether an asynchronous command execution is active. */
         private final AtomicBoolean working = new AtomicBoolean();
         /** Control displaying the demonstration's progress. */
         private final InvalidationListener progress = ignored -> {
@@ -240,12 +243,12 @@ public final class AsyncCommand<T> implements AutoCloseable {
         }
 
         /**
-         * Opens an observation of the command's lifecycle.
+         * Captures the command phase and result together with the current task's progress and message.
          *
          * @param phase current stage of the operation
          * @param result outcome produced by the operation
          * @param error exception explaining the unsuccessful operation
-         * @return the resulting state
+         * @return immutable state including task progress and message
          */
         private State<T> observation(Phase phase, T result, Throwable error) {
             return new State<>(phase, result, error, task.getProgress(), task.getMessage());

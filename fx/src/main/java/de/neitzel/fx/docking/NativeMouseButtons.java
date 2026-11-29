@@ -27,11 +27,11 @@ final class NativeMouseButtons {
         /**
          * Queries the platform for the current native mouse-button state.
          *
-         * @return the resulting state
+         * @return pressed, released or unknown native button state
          * @throws Throwable if execution reports a failure
          */
         State sample() throws Throwable; }
-    /** Failed shared by {@code state()} and {@code create()}. */
+    /** Records failure of the native mouse-button probe. */
     private static boolean failed;
 
     /** Creates a native mouse buttons instance. */
@@ -39,12 +39,12 @@ final class NativeMouseButtons {
 
     /** Provides the platform-specific native mouse-button query. */
     private static final class Backend {
-        /** Query retained by {@code Backend}. */
+        /** Shared native mouse-button query selected for the current platform. */
         private static final Query QUERY = create();
     }
 
     /** Called on the JavaFX thread by floating-window geometry trackers.
-     * @return the resulting state
+     * @return pressed, released or unknown native button state
      */
     static State state() {
         if (failed || Backend.QUERY == null) return State.UNKNOWN;

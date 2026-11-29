@@ -70,7 +70,7 @@ public final class FilterEditors {
         }
     }
 
-    /** Registrations shared by {@code register()} and {@code require()}. */
+    /** Installed filter editor factories indexed by their stable identifiers. */
     private final Map<String, Registration> registrations = new LinkedHashMap<>();
 
     /**
@@ -88,7 +88,7 @@ public final class FilterEditors {
      * Looks up an editor registration required by a column definition.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting registration
+     * @return registration matching the requested editor identifier
      */
     public Registration require(String id) {
         var registration = registrations.get(id);

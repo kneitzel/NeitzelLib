@@ -13,6 +13,8 @@ public class Column {
 
     /**
      * The header text.
+     * @return column or tab header targeted by the interaction
+     * @param header column or tab header targeted by the interaction
      */
     @Getter
     @Setter
@@ -20,6 +22,8 @@ public class Column {
 
     /**
      * The Attribute of the row element.
+     * @return property key to read from the model or native element
+     * @param attribute property key to read from the model or native element
      */
     @Getter
     @Setter

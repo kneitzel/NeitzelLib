@@ -20,7 +20,7 @@ import java.util.Set;
 
 /** A live ResourceBundle for FXML, controller injection and immediate Java lookups. */
 public final class Messages extends ResourceBundle {
-    /** Rules shared by {@code values()} and {@code read()}. */
+    /** Localization rules used to resolve message formatting or lookup. */
     private static final Control RULES = Control.getControl(Control.FORMAT_PROPERTIES);
     /** Context tracking the active locale and its resources. */
     private final Localizer localizer;
@@ -28,7 +28,7 @@ public final class Messages extends ResourceBundle {
     private final List<Localizer.Family> families;
     /** Setup and revision obtained by the preceding read. */
     private Locale loaded;
-    /** Entries used by {@code values()}. */
+    /** Resolved message text indexed by resource key. */
     private Map<String,String> entries;
 
     /**
@@ -44,7 +44,7 @@ public final class Messages extends ResourceBundle {
 
     /** Opt-in live label for JavaFX property binding.
      * @param key stable key identifying the entry
-     * @return the resulting observable value
+     * @return binding reevaluated when the active locale changes
      */
     public javafx.beans.value.ObservableValue<String> observable(String key) {
         return localizer.localeProperty().map(locale -> text(key));
@@ -79,7 +79,12 @@ public final class Messages extends ResourceBundle {
         return "⟦" + key + "⟧";
     }
 
-    /** FXMLLoader checks containsKey before getString. Every key has a visible fallback. */
+    /**
+     * Accepts every non-null key so FXMLLoader can display the visible fallback for a missing message.
+     * @param key message key requested by the loader
+     * @return true, including for keys absent from the current locale
+     * @throws NullPointerException if the key is null
+     */
     @Override public boolean containsKey(String key) { Objects.requireNonNull(key); return true; }
     /**
      * Checks whether the catalog contains the requested key.

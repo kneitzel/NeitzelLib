@@ -18,7 +18,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
          *
          * @param display native connection to the X display
          * @param event input or lifecycle event delivered to the handler
-         * @return the resulting int
+         * @return native Xlib callback result
          */
         int invoke(Pointer display, Pointer event); }
     /** JNA mapping for querying the active X11 display, its root window and window properties. */
@@ -27,14 +27,14 @@ final class X11ForegroundDetector implements ForegroundDetector {
          * Opens a client connection to the named X11 display.
          *
          * @param name name used to resolve the requested entry
-         * @return the resulting pointer
+         * @return display connection handle, or a null handle if the connection failed
          */
         Pointer XOpenDisplay(String name);
         /**
          * Releases the connection to the X server.
          *
          * @param display native connection to the X display
-         * @return the resulting int
+         * @return Xlib status code for the native operation
          */
         int XCloseDisplay(Pointer display);
         /**
@@ -50,7 +50,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
          * @param display native connection to the X display
          * @param name name used to resolve the requested entry
          * @param onlyIfExists whether lookup must return an existing atom without creating one
-         * @return the resulting native long
+         * @return native atom identifier, or None when lookup cannot find an existing one
          */
         NativeLong XInternAtom(Pointer display, String name, boolean onlyIfExists);
         /**
@@ -77,14 +77,14 @@ final class X11ForegroundDetector implements ForegroundDetector {
          * Releases memory allocated by Xlib.
          *
          * @param value value to read or apply
-         * @return the resulting int
+         * @return Xlib status code for the native operation
          */
         int XFree(Pointer value);
         /**
          * Installs an Xlib error callback and returns the previous handler.
          *
          * @param handler callback invoked when the event occurs
-         * @return the resulting pointer
+         * @return previous Xlib error handler
          */
         Pointer XSetErrorHandler(XErrorHandler handler);
     }
@@ -94,7 +94,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
     private final String displayName;
     /** Native connection to the selected X display. */
     private Pointer display;
-    /** Error lock used by {@code connected()}. */
+    /** Serializes changes to the process-wide Xlib error handler. */
     private static final Object ERROR_LOCK = new Object();
 
     /**
@@ -146,7 +146,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * @param window window associated with the operation
      * @param name name used to resolve the requested entry
      * @param encoding character encoding used for the supplied bytes
-     * @return the resulting string
+     * @return decoded text from the requested X11 property
      */
     private String text(long window, String name, java.nio.charset.Charset encoding) {
         Property value = property(window, name);
@@ -159,7 +159,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      *
      * @param window window associated with the operation
      * @param name name used to resolve the requested entry
-     * @return the resulting long[]
+     * @return numeric values from the requested window property
      */
     private long[] numbers(long window, String name) {
         Property value = property(window, name); return value == null || value.numbers == null ? new long[0] : value.numbers;
@@ -189,7 +189,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * @param <T> element type handled by this operation
      * @param operation operation to execute when the caller is ready
      * @param unavailable outcome to use if native observation cannot complete
-     * @return the resulting t
+     * @return result of the supplied observation on the active X connection
      */
     private <T> T connected(java.util.function.Supplier<T> operation, T unavailable) {
         synchronized (ERROR_LOCK) {
@@ -229,7 +229,7 @@ final class X11ForegroundDetector implements ForegroundDetector {
     /**
      * Enumerates applications and windows together so callers can present a manual selection.
      *
-     * @return the resulting inventory
+     * @return observed applications and windows with their availability status
      */
     public Inventory inventory() {
         return connected(() -> {

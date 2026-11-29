@@ -16,7 +16,7 @@ public interface ViewDependencies {
      * Report lookup and creation failures as exceptions. An empty result means the service is absent.
      * @param <T> element type handled by this operation
      * @param type kind of value expected by the caller
-     * @return the find service result for the supplied state
+     * @return required service when the resolver supplies an instance
      */
     <T> Optional<T> findService(Class<T> type);
 

@@ -7,21 +7,21 @@ public sealed interface TabPosition {
     /**
      * Places the incoming tab after the existing tabs.
      *
-     * @return the resulting tab position
+     * @return insertion point following the current last tab
      */
     static TabPosition append() { return new Append(); }
     /**
      * Defines a tab insertion position relative to a named tab.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting tab position
+     * @return insertion point relative to the supplied dockable
      */
     static TabPosition before(DockableId id) { return new Before(id); }
     /**
      * Defines a tab insertion position relative to a named tab.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting tab position
+     * @return insertion point relative to the supplied dockable
      */
     static TabPosition after(DockableId id) { return new After(id); }
     /** Places a tab after all existing tabs in the target group. */

@@ -15,7 +15,7 @@ import org.jsoup.Jsoup;
  */
 @lombok.RequiredArgsConstructor(access = lombok.AccessLevel.PACKAGE)
 public final class HtmlDocument {
-    /** Max bytes shared by {@code read()} and {@code parse()}. */
+    /** Maximum input size accepted by the HTML parser. */
     private static final int MAX_BYTES = 32 * 1024 * 1024;
     /** Prepared HTML representation that avoids external image loads. */
     private final String offlineHtml;
@@ -42,14 +42,14 @@ public final class HtmlDocument {
      * Parses the supplied HTML for offline rendering and optional external images.
      *
      * @param html source markup supplied for presentation
-     * @return the resulting html document
+     * @return parsed representation for offline and optional external-image rendering
      */
     public static HtmlDocument parse(String html) { return parse(html, null); }
 
     /** An optional HTTP(S) source address resolves relative images; it is never fetched.
      * @param html source markup supplied for presentation
      * @param source source of the values used by the operation
-     * @return the resulting html document
+     * @return parsed representation for offline and optional external-image rendering
      */
     public static HtmlDocument parse(String html, URI source) {
         Objects.requireNonNull(html, "html");
@@ -86,7 +86,7 @@ public final class HtmlDocument {
      *
      * @param value value to read or apply
      * @param base starting configuration or location for resolving the requested value
-     * @return the resulting uri
+     * @return permitted image URI or the value signaling an unusable reference
      */
     static URI imageUri(String value, URI base) {
         if (value.isBlank()) return null;
@@ -101,7 +101,7 @@ public final class HtmlDocument {
      * Accepts references supported by the external HTTP image policy.
      *
      * @param value value to read or apply
-     * @return the resulting uri
+     * @return HTTP or HTTPS URI when accepted by the viewer policy
      */
     static URI httpUri(String value) {
         try {

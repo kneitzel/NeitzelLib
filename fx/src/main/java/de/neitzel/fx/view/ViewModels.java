@@ -17,7 +17,7 @@ final class ViewModels {
     static final ViewModelContext LEGACY = new ViewModelContext();
 
     // Preserve the single-argument constructor used by custom and generated ViewModels.
-    /** Constructing shared by {@code constructingContext()} and {@code of()}. */
+    /** Thread-local model context visible while a custom view model is being created. */
     private static final ThreadLocal<ViewModelContext> CONSTRUCTING = new ThreadLocal<>();
 
     /**
@@ -30,7 +30,7 @@ final class ViewModels {
      * Obtains the view model associated with an application model.
      *
      * @param model application object represented by the view or result row
-     * @return the view model associated with an application model
+     * @return view model resolved for this model instance and type
      */
     static Object of(Object model) {
         return of(model, null);
@@ -41,7 +41,7 @@ final class ViewModels {
      *
      * @param model application object represented by the view or result row
      * @param viewModelClass explicit class to resolve for the application model
-     * @return the view model associated with an application model
+     * @return view model resolved for this model instance and type
      */
     static Object of(Object model, Class<?> viewModelClass) {
         return of(LEGACY, model, viewModelClass);
@@ -50,7 +50,7 @@ final class ViewModels {
     /**
      * Retrieves the context active during construction of a view model.
      *
-     * @return the resulting view model context
+     * @return model context active while the current view-model instance is created
      */
     static ViewModelContext constructingContext() {
         ViewModelContext context = CONSTRUCTING.get();
@@ -62,7 +62,7 @@ final class ViewModels {
      * @param context context in which the operation resolves its inputs
      * @param model application object represented by the view or result row
      * @param viewModelClass explicit class to resolve for the application model
-     * @return the resulting object
+     * @return view model resolved for this model instance and type
      */
     static Object of(ViewModelContext context, Object model, Class<?> viewModelClass) {
         Map<Object, Object> instances = context.viewModels();

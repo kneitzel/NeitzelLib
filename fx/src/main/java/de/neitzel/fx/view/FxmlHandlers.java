@@ -14,7 +14,7 @@ final class FxmlHandlers implements LoadListener {
 
     /** Scope owning listeners and resources for the view. */
     private final ViewLifetime lifetime;
-    /** Handlers shared by {@code readEventHandlerAttribute()} and {@code endElement()}. */
+    /** Event handlers discovered while reading the FXML declaration. */
     private final Deque<List<String>> handlers = new ArrayDeque<>();
 
     /**

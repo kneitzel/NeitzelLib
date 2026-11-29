@@ -75,7 +75,7 @@ final class ViewLifetime implements AutoCloseable {
     /**
      * Opens a child lifetime released along with its parent.
      *
-     * @return the resulting view lifetime
+     * @return child scope registered for cleanup by the enclosing view
      */
     ViewLifetime child() {
         ViewLifetime child = new ViewLifetime(models);

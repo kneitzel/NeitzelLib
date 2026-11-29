@@ -9,14 +9,14 @@ public sealed interface DockTarget {
      * Requests placement into a named docking area.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting dock target
+     * @return placement targeting the named area
      */
     static DockTarget area(String id) { return new Area(new DockAreaId(id)); }
     /**
      * Requests placement into a named docking area.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting dock target
+     * @return placement targeting the named area
      */
     static DockTarget area(DockAreaId id) { return new Area(id); }
     /**
@@ -24,14 +24,14 @@ public sealed interface DockTarget {
      *
      * @param id identifier used to look up this entry
      * @param position position at which the target is placed
-     * @return the resulting dock target
+     * @return placement at the specified tab position in a group
      */
     static DockTarget group(DockGroupId id, TabPosition position) { return new Group(id, position); }
     /**
      * Requests insertion at the specified position within a docking group.
      *
      * @param id identifier used to look up this entry
-     * @return the resulting dock target
+     * @return placement at the specified tab position in a group
      */
     static DockTarget group(DockGroupId id) { return group(id, TabPosition.append()); }
     /**
@@ -39,20 +39,20 @@ public sealed interface DockTarget {
      *
      * @param id identifier used to look up this entry
      * @param side edge determining placement or geometry
-     * @return the resulting dock target
+     * @return placement creating a group adjacent to the reference group
      */
     static DockTarget split(DockGroupId id, Side side) { return new Split(id, side); }
     /**
      * Requests a detached window with optional initial bounds.
      *
-     * @return the resulting dock target
+     * @return placement in a separate floating window
      */
     static DockTarget floating() { return new Floating(null); }
     /**
      * Requests a detached window with optional initial bounds.
      *
      * @param bounds rectangle in logical screen coordinates
-     * @return the resulting dock target
+     * @return placement in a separate floating window
      */
     static DockTarget floating(javafx.geometry.Rectangle2D bounds) {
         return new Floating(Objects.requireNonNull(bounds, "bounds"));
@@ -60,7 +60,7 @@ public sealed interface DockTarget {
     /**
      * Requests the remembered destination of a detached dockable.
      *
-     * @return the resulting dock target
+     * @return placement using the remembered main-window destination
      */
     static DockTarget returnToMain() { return new ReturnToMain(); }
     /**

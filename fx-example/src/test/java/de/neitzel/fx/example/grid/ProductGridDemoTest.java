@@ -24,11 +24,11 @@ import javax.imageio.ImageIO;
 
 /** Exercises product grid demo through its observable behavior and failure cases. */
 class ProductGridDemoTest {
-    /** Uncaught shared by {@code open()} and {@code close()}. */
+    /** JavaFX callback errors collected for the teardown assertion. */
     static final Queue<Throwable> uncaught = new ConcurrentLinkedQueue<>();
     /** Product data sources owned by the running example. */
     ProductCatalog catalog;
-    /** Demo shared by {@code open()} and {@code close()}. */
+    /** Reference grid demonstration running in the application or fixture. */
     ProductGridDemo demo;
     /** JavaFX stage hosting the interaction. */
     Stage stage;
@@ -151,7 +151,7 @@ class ProductGridDemoTest {
     }
 
     /**
-     * Checks that fxml fields align with headers after css and reorder.
+     * Measures FXML row fields after CSS and verifies that each stays under its matching header after reordering.
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -196,7 +196,7 @@ class ProductGridDemoTest {
     }
 
     /**
-     * Checks that current page checklist keeps exact original values.
+     * Selects candidates from the current page and verifies that the filter retains their original typed values.
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -278,7 +278,7 @@ class ProductGridDemoTest {
     }
 
     /**
-     * Checks that actual fxml editors source switch setup themes and capability errors.
+     * Exercises the loaded FXML editors across source and theme changes, restores the setup and checks unsupported operations.
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -401,7 +401,7 @@ class ProductGridDemoTest {
     }
 
     /**
-     * Checks that late success failure retry and disappearing page.
+     * Completes superseded queries out of order, retries the active request and checks recovery when its page disappears.
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
@@ -451,7 +451,7 @@ class ProductGridDemoTest {
     }
 
     /**
-     * Checks that all cancellation supersession restoration and full materialization.
+     * Cancels and supersedes pending all-row requests, restores the bounded query and then approves materialization of all 10,000 products.
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */

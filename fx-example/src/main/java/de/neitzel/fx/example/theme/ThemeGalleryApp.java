@@ -6,7 +6,7 @@ import javafx.stage.Stage;
 
 /** Launches the interactive gallery of themed JavaFX controls. */
 public final class ThemeGalleryApp extends Application {
-    /** Gallery shared by {@code start()} and {@code stop()}. */
+    /** Controls and theme registrations owned by the gallery application. */
     private ThemeGallery gallery;
 
     /**

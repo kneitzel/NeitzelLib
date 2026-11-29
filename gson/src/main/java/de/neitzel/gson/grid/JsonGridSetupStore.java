@@ -15,7 +15,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /** Optional file store: safe opaque identities, strict JSON, locked compare-and-atomic-replace. */
 public final class JsonGridSetupStore implements GridSetupStore {
-    /** Jvm locks used by {@code save()}. */
+    /** Coordinates setup file access between store instances in this JVM. */
     private static final ReentrantLock[] JVM_LOCKS = new ReentrantLock[64];
 
     static {

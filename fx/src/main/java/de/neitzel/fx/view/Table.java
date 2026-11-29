@@ -98,6 +98,8 @@ public class Table extends VBox {
 
     /**
      * The collection Attribute.
+     * @return the collection Attribute
+     * @param collection the collection Attribute
      */
     @Getter
     @Setter
@@ -110,6 +112,7 @@ public class Table extends VBox {
 
     /**
      * The Columns, in declared order.
+     * @return column definitions in their declared order
      */
     @Getter
     private final ObservableList<Column> columns = FXCollections.observableArrayList();
@@ -156,7 +159,7 @@ public class Table extends VBox {
      * One Row per element that has been shown. A hidden element keeps its Row.
      */
     private final Map<Object, Node> rows = new IdentityHashMap<>();
-    /** Row lifetimes shared by {@code open()} and {@code onCollectionChange()}. */
+    /** Resources owned separately by the currently rendered table rows. */
     private final Map<Object, ViewLifetime> rowLifetimes = new IdentityHashMap<>();
     /** Scope owning listeners and resources for the view. */
     private ViewLifetime lifetime;
@@ -251,7 +254,7 @@ public class Table extends VBox {
      * @param <T> element type handled by this operation
      * @param definitions mapped columns from which the results view is built
      * @param factory creates a fresh instance when the owner needs it
-     * @return the resulting table results
+     * @return interactive result surface backed by the supplied columns
      */
     public <K, T> TableResults<K, T> openResults(List<ResultColumn> definitions,
             java.util.function.Function<T, ResultRow> factory) {
@@ -266,7 +269,7 @@ public class Table extends VBox {
      * @param definitions mapped columns from which the results view is built
      * @param factory creates a fresh instance when the owner needs it
      * @param headerAccessory optional region displayed alongside the column headings
-     * @return the interactive results surface for the table
+     * @return interactive result surface backed by the supplied columns
      */
     <K, T> TableResults<K, T> openResults(List<ResultColumn> definitions,
             java.util.function.Function<T, ResultRow> factory, Region headerAccessory) {

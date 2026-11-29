@@ -65,7 +65,7 @@ final class DockWindowGeometry {
     /**
      * Completes pending geometry for a manager publication without invoking its callback.
      * A gesture returning to the same frame still completes, because child split positions may have changed.
-     * @return the outcome of the capture if ready check
+     * @return whether a pending geometry change was committed on this capture
      */
     boolean captureIfReady() {
         if (disposed) return false;

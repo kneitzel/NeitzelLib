@@ -8,9 +8,17 @@ import lombok.Setter;
 @Setter
 public final class CommandBinding {
 
-    /** The target control's {@code fx:id}. */
+    /**
+     * The target control's {@code fx:id}.
+     * @return target control identifier or node used by the binding
+     * @param control target control identifier or node used by the binding
+     */
     private String control;
 
-    /** The simple bean property name of the command on the ViewModel. */
+    /**
+     * The simple bean property name of the command on the ViewModel.
+     * @return location or hierarchy used to identify the target
+     * @param path location or hierarchy used to identify the target
+     */
     private String path;
 }

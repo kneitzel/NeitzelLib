@@ -18,7 +18,7 @@ import javafx.stage.Window;
 
 /** JavaFX test operations scoped to one JUnit test. Obtain the fixture through {@link FxTest}. */
 public final class FxFixture {
-    /** Constant for timeout seconds used by {@code FxFixture}. */
+    /** Maximum wait for fixture work on the JavaFX thread, in seconds. */
     private static final long TIMEOUT_SECONDS = 10;
 
     /** Context providing the view models used by these views. */

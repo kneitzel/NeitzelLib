@@ -23,39 +23,39 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
     private final GridSetupStore.Key key;
     /** Observable outcome displayed for this operation. */
     private final Label status = new Label("Grid settings not loaded");
-    /** Retry owned by {@code GridPersistenceAttachment}. */
+    /** Recovery action exposed after a setup load or save problem. */
     private final Button retry = new Button("Retry settings");
-    /** Reload owned by {@code GridPersistenceAttachment}. */
+    /** Recovery action exposed after a setup load or save problem. */
     private final Button reload = new Button("Reload saved setup");
-    /** Reset used by {@code overwriteAsync()}. */
+    /** Recovery action exposed after a setup load or save problem. */
     private final Button reset = new Button("Reset setup");
     /** Whether to replace conflicting stored state. */
     private final Button overwrite = new Button("Overwrite saved setup");
     /** Node presenting persistence status and recovery actions. */
     private final VBox feedback = new VBox(4);
-    /** Recovery shared by {@code fail()} and {@code show()}. */
+    /** Container displaying persistence conflict and failure actions. */
     private final HBox recovery = new HBox(8);
     /** Menu presenting the target actions. */
     private final List<MenuItem> menu;
-    /** Commits used by {@code close()}. */
+    /** Subscription observing layout revisions for asynchronous saving. */
     private final ChangeListener<Number> commits;
-    /** Observation used by {@code close()}. */
+    /** Subscription to the persistence slot's latest state. */
     private final AutoCloseable observation;
     /** Completion signal for ready. */
     private final CompletableFuture<Void> ready = new CompletableFuture<>();
-    /** Initialized shared by {@code loadAsync()} and {@code resetAsync()}. */
+    /** Whether the initial setup load has completed. */
     private boolean initialized;
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Restore failed shared by {@code loadAsync()} and {@code resetAsync()}. */
+    /** Records failure of the last attempted restoration. */
     private boolean restoreFailed;
     /** Serial distinguishing the current operation from superseded work. */
     private long generation;
-    /** Own save shared by {@code loadAsync()} and {@code resetAsync()}. */
+    /** Generation assigned to the most recent write from this attachment. */
     private long ownSave = -1;
-    /** Operation generation shared by {@code loadAsync()} and {@code resetAsync()}. */
+    /** Serial used to ignore completion of superseded setup operations. */
     private long operationGeneration = -1;
-    /** Restore error shared by {@code loadAsync()} and {@code resetAsync()}. */
+    /** Failure retained for the most recent restore attempt. */
     private Throwable restoreError;
 
     /**
@@ -310,7 +310,7 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
      * Retrieves the underlying failure from a completion wrapper.
      *
      * @param failure exception explaining the unsuccessful operation
-     * @return the resulting throwable
+     * @return underlying cause of the asynchronous failure
      */
     private static Throwable unwrap(Throwable failure) {
         while ((failure instanceof CompletionException || failure instanceof ExecutionException)

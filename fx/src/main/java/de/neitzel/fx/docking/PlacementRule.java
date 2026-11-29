@@ -8,7 +8,7 @@ public interface PlacementRule {
     /** Empty permits placement; a failure rejects it with an application explanation.
      * @param dockable content registered with the docking workspace
      * @param destination requested destination for the operation
-     * @return the check result for the supplied state
+     * @return reason to refuse placement when the rule rejects the proposed destination
      */
     Optional<DockFailure> check(Dockable dockable, ResolvedDockTarget destination);
 }

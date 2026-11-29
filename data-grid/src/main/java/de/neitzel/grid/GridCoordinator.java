@@ -135,7 +135,7 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
     /**
      * Identifies the filter evaluator used by the selected data source.
      *
-     * @return the filter evaluator used by the selected data source
+     * @return stable identifier of the evaluator used to execute conditions
      */
     public String filterExecutionId() {
         check();
@@ -568,7 +568,7 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
      * Retrieves the underlying failure from a completion wrapper.
      *
      * @param failure exception explaining the unsuccessful operation
-     * @return the resulting throwable
+     * @return underlying cause of the asynchronous failure
      */
     private static Throwable unwrap(Throwable failure) {
         while ((failure instanceof CompletionException || failure instanceof ExecutionException)

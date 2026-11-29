@@ -20,7 +20,7 @@ public final class CommandController {
     public static final class Model extends ViewModel {
         /** Whether to activate this behavior. */
         private final BooleanProperty enabled = new SimpleBooleanProperty();
-        /** Calls captured by the model fixture. */
+        /** Invocations recorded by the test controller. */
         private int calls;
         /** Clear action or flag selected by the caller. */
         private final Command clear = new Command(enabled, () -> calls++);

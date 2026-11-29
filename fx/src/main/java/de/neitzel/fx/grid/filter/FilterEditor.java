@@ -22,7 +22,7 @@ public interface FilterEditor extends AutoCloseable {
     ReadOnlyStringProperty validationMessageProperty();
 
     /** Throws an actionable IllegalArgumentException for invalid input; never mutates a query.
-     * @return the resulting filter condition
+     * @return condition represented by the current editor inputs
      */
     FilterCondition draft();
 

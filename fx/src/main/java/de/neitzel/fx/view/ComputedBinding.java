@@ -17,16 +17,22 @@ public class ComputedBinding {
 
     /**
      * The {@code fx:id} of the control that receives the method result.
+     * @return target control identifier or node used by the binding
+     * @param control target control identifier or node used by the binding
      */
     private String control;
 
     /**
      * The control property that receives the method result, such as {@code text}.
+     * @return named attribute or observable endpoint used in the operation
+     * @param property named attribute or observable endpoint used in the operation
      */
     private String property;
 
     /**
      * The Controller method, written as {@code #method}.
+     * @return method selected for the reflected invocation
+     * @param method method selected for the reflected invocation
      */
     private String method;
 

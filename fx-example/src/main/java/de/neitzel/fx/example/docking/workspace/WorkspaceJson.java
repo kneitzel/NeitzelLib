@@ -31,7 +31,7 @@ final class WorkspaceJson {
     /**
      * Configures Gson with the adapters required by stored workspace variants.
      *
-     * @return the resulting gson
+     * @return Gson instance configured for the reference workspace format
      */
     static Gson create() {
         return new GsonBuilder().setPrettyPrinting().enableComplexMapKeySerialization()

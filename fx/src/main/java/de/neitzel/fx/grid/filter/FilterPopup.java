@@ -49,22 +49,22 @@ public final class FilterPopup implements AutoCloseable {
         /**
          * Defines the initial dismissal and action-button policy.
          *
-         * @return the resulting options
+         * @return initial dismissal and action-button configuration
          */
         public static Options defaults() {
             return new Options(Outside.CANCEL, true, true);
         }
     }
 
-    /** Opener shared by {@code show()} and {@code finish()}. */
+    /** Control from which the filter popup was opened. */
     private final Node opener;
     /** Object responsible for the target's lifecycle. */
     private final Window owner;
     /** Editor receiving the draft, action or focus. */
     private final FilterEditor editor;
-    /** Validate used by {@code finish()}. */
+    /** Checks a proposed filter before it can be committed. */
     private final Consumer<FilterCondition> validate;
-    /** Commit used by {@code finish()}. */
+    /** Accepts the condition produced by the editor. */
     private final Consumer<FilterCondition> commit;
     /** Options controlling how the operation runs. */
     private final Options options;
@@ -79,11 +79,11 @@ public final class FilterPopup implements AutoCloseable {
     private final VBox root;
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Reopening used by {@code finish()}. */
+    /** Guards reopening while moving focus between nested controls. */
     private boolean reopening;
-    /** Owner hidden used by {@code close()}. */
+    /** Listener responsible for dismissal when the popup owner is hidden. */
     private final EventHandler<WindowEvent> ownerHidden = e -> close();
-    /** Detached used by {@code close()}. */
+    /** Listener observing removal of the owner from its scene. */
     private final ChangeListener<Scene> detached =
             (o, a, b) -> {
                 if (a != b) close();

@@ -62,6 +62,7 @@ public class ComponentScanner {
      * It is primarily used during the component registration process to avoid ambiguities
      * in the dependency injection system, ensuring that only resolvable, uniquely identifiable
      * components can be instantiated and injected.
+     * @return a set of component types that are not uniquely associated with a single implementation
      */
     @Getter
     private final Set<Class<?>> notUniqueTypes = new HashSet<>();
@@ -93,6 +94,7 @@ public class ComponentScanner {
      * <p>
      * Errors added to this list provide detailed descriptions of the specific
      * issues that prevent certain components from being instantiated correctly.
+     * @return a list of error messages encountered during the scanning and analysis of components in the dependency injection process
      */
     @Getter
     private final List<String> errors = new ArrayList<>();
@@ -116,6 +118,7 @@ public class ComponentScanner {
      * <p>
      * This map includes concrete component classes as keys and, where unique, their injectable
      * super types (interfaces/superclasses) as additional keys.
+     * @return final mapping of resolvable injectable types to their corresponding {@link ComponentData}
      */
     @Getter
     private final Map<Class<?>, ComponentData> instantiableComponents = new HashMap<>();

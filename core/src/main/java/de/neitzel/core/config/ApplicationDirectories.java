@@ -12,7 +12,7 @@ public final class ApplicationDirectories {
      * Resolves the application-specific configuration directory for the operating system.
      *
      * @param application application associated with the operation
-     * @return the application-specific configuration directory for the operating system
+     * @return configuration path for the requested application, without creating any directories
      */
     public static Path configurationDirectory(String application) {
         return configurationDirectory(application, System.getProperty("os.name"),
@@ -24,7 +24,7 @@ public final class ApplicationDirectories {
      * @param operatingSystem operating-system name used to select the directory convention
      * @param home user's home directory
      * @param environment environment variables supplied by the host process
-     * @return the resulting path
+     * @return configuration path for the requested application, without creating any directories
      */
     public static Path configurationDirectory(String application, String operatingSystem,
                                               Path home, Map<String, String> environment) {
@@ -49,7 +49,7 @@ public final class ApplicationDirectories {
      *
      * @param override explicit value taking precedence over the default
      * @param fallback value used when the preferred choice is unavailable
-     * @return the resulting path
+     * @return absolute override when valid, otherwise the supplied fallback
      */
     private static Path absoluteOverride(String override, Path fallback) {
         if (override == null || override.isBlank()) return fallback;

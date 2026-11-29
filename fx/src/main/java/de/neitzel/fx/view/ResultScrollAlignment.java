@@ -14,15 +14,15 @@ final class ResultScrollAlignment implements AutoCloseable {
     private final HBox header;
     /** Scrollable or rendered portion below the header. */
     private final VBox body;
-    /** Original minimum used by {@code close()}. */
+    /** Original layout constraint restored when scroll alignment is removed. */
     private final double originalMinimum;
-    /** Original padding used by {@code close()}. */
+    /** Original layout constraint restored when scroll alignment is removed. */
     private final Insets originalPadding;
-    /** Body padding used by {@code close()}. */
+    /** Insets applied to align the scrollable rows with the headers. */
     private final ObjectBinding<Insets> bodyPadding;
     /** Bound accepted by the target value or dimension. */
     private final DoubleBinding minimum;
-    /** Viewport difference used by {@code close()}. */
+    /** Difference in viewport sizes compensated by header alignment. */
     private final DoubleBinding viewportDifference;
 
     /**

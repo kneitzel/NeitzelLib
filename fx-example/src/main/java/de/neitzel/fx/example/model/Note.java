@@ -15,6 +15,8 @@ public class Note {
 
     /**
      * The note text.
+     * @return characters read or displayed by the operation
+     * @param text characters read or displayed by the operation
      */
     private String text = "";
 

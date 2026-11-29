@@ -22,7 +22,7 @@ public class ReadableSourcesController {
         /** Explicit expansion decisions indexed by group path. */
         @Getter
         private final ObservableList<String> choices = FXCollections.observableArrayList();
-        /** Evaluations captured by the sources fixture. */
+        /** Observed evaluations of the fixture's readable source. */
         @Getter
         private int evaluations;
         /** Sample control demonstrating this presentation state in the theme gallery. */

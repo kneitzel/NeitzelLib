@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Keeps layout data in application memory and restores fresh content before showing another workspace. */
 public final class SnapshotDockingApp extends Application {
-    /** Constant for documents used by {@code SnapshotDockingApp}. */
+    /** Sample documents available to the example content resolver. */
     private static final List<Document> DOCUMENTS = List.of(
             new Document("notes", "primary", "Notes", "Notes loaded from the application document source."),
             new Document("readme", "secondary", "Readme", "The saved layout contains identities, not this text."),
@@ -195,7 +195,7 @@ public final class SnapshotDockingApp extends Application {
      *
      * @param previous state observed before applying the change
      * @param main primary workspace window
-     * @return the resulting long
+     * @return number of detached stages currently showing
      */
     private static long visibleFloatingWindows(List<Window> previous, Stage main) {
         return Window.getWindows().stream().filter(window -> window != main && !previous.contains(window)).count();
@@ -218,7 +218,7 @@ public final class SnapshotDockingApp extends Application {
      * Assembles the options for the selected restore scenario.
      *
      * @param scenario restore or failure case demonstrated by the example
-     * @return the resulting docking options
+     * @return options reproducing the chosen example restore scenario
      */
     private static DockingOptions restoreOptions(RestoreScenario scenario) {
         DockingOptions options = new DockingOptions();
@@ -248,7 +248,7 @@ public final class SnapshotDockingApp extends Application {
      * Recreates example content for a saved document identifier.
      *
      * @param document document state supplied for presentation or persistence
-     * @return the resulting dockable
+     * @return content representing the restored document
      */
     private static Dockable content(Document document) {
         Dockable content = new Dockable(new DockableId(document.id()), new TextArea(document.text()));

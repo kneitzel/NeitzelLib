@@ -32,7 +32,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final Table table = new Table();
     /** Component projecting result rows into JavaFX nodes. */
     private TableResults<K, T> renderer;
-    /** Coordinator shared by {@code initialize()} and {@code initialize()}. */
+    /** Serializes query changes, edit guards and asynchronous results. */
     private GridCoordinator<K, T> coordinator;
     /** Current immutable operation status. */
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
@@ -55,72 +55,72 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final ComboBox<String> pageSize = new ComboBox<>();
     /** Starting value before interaction or restore. */
     private GridQuery initial;
-    /** Column definitions shared by {@code initialize()} and {@code configureSetups()}. */
+    /** Declared columns used to validate setup changes. */
     private List<ResultColumn> columnDefinitions;
-    /** Setup definition shared by {@code configureSetups()} and {@code snapshotSetup()}. */
+    /** Current schema used to interpret saved column configuration. */
     private GridDefinition setupDefinition;
-    /** Setup migrations shared by {@code configureSetups()} and {@code restoreSetup()}. */
+    /** Versioned transformations applied before restoring old setups. */
     private Map<Integer, java.util.function.UnaryOperator<GridSetup>> setupMigrations = Map.of();
     /** Adjustments needed to restore the saved setup against the current schema. */
     private final ReadOnlyObjectWrapper<List<String>> restorationAdjustments =
             new ReadOnlyObjectWrapper<>(List.of());
-    /** Filter columns shared by {@code headerMenu()} and {@code configureFilter()}. */
+    /** Mappings of column identifiers to filter definitions. */
     private final Map<String, FilterColumn> filterColumns = new LinkedHashMap<>();
     /** Built-in or application-provided registry used when opening a column filter. */
     private FilterEditors filterEditors = FilterEditors.builtIns(Set.of(), messages);
-    /** Default checklist shared by {@code configureFilter()} and {@code openFilter()}. */
+    /** Candidate lookup provider used by columns without an override. */
     private FilterColumn.Checklist defaultChecklist = FilterColumn.Checklist.DISABLED;
-    /** Filter popup options used by {@code openFilter()}. */
+    /** Dismissal and action-button policy for the filter popup. */
     private FilterPopup.Options filterPopupOptions = FilterPopup.Options.defaults();
-    /** Filter popup shared by {@code openFilter()} and {@code closeFilter()}. */
+    /** Active popup owning the current filter-editing draft. */
     private FilterPopup filterPopup;
     /** Observable filter disposal failure exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<RuntimeException> filterDisposalFailure =
             new ReadOnlyObjectWrapper<>();
-    /** Updating shared by {@code initialize()} and {@code updateControls()}. */
+    /** Guards against reentrant updates while applying changes to the live view. */
     private boolean updating;
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Visible source version used by {@code changed()}. */
+    /** Source revision corresponding to the rows currently presented. */
     private long visibleSourceVersion;
-    /** Pending alert shared by {@code changed()} and {@code confirmAll()}. */
+    /** Confirmation dialog owned by the active query attempt. */
     private Alert pendingAlert;
-    /** Alert generation shared by {@code changed()} and {@code confirmAll()}. */
+    /** Generation used to invalidate stale confirmation dialogs. */
     private long alertGeneration;
 
-    /** Grouping bar shared by {@code initialize()} and {@code drawGroupingBar()}. */
+    /** Container displaying the ordered grouping controls. */
     private final HBox groupingBar = new HBox(8);
-    /** Filter summary shared by {@code initialize()} and {@code updateControls()}. */
+    /** View describing the currently applied column conditions. */
     private final HBox filterSummary = new HBox(8);
-    /** Active filters shared by {@code initialize()} and {@code updateControls()}. */
+    /** Conditions applied to the displayed grid query. */
     private final Label activeFilters = new Label();
-    /** Interaction status shared by {@code initialize()} and {@code regroup()}. */
+    /** Feedback from the most recent grid interaction. */
     private final Label interactionStatus = new Label();
     /** Opens layout and filter actions, including any attached persistence commands. */
     private final MenuButton setupMenu = new MenuButton();
-    /** Column menu shared by {@code initialize()} and {@code updateColumnMenu()}. */
+    /** Menu containing actions for the grid's displayed columns. */
     private final MenuButton columnMenu = new MenuButton();
     /** Observable column visibility revision exposed to JavaFX bindings. */
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
     /** Revision identifying the last committed grid state. */
     private final ReadOnlyLongWrapper committedRevision = new ReadOnlyLongWrapper();
-    /** Default grouping shared by {@code restoreSetup()} and {@code configureGrouping()}. */
+    /** Initial definition of group columns and expansion policy. */
     private List<String> defaultGrouping = List.of();
-    /** Developer defaults shared by {@code developerDefaults()} and {@code configureGrouping()}. */
+    /** Configuration captured before applying user-persisted settings. */
     private GridSetup developerDefaults;
-    /** Has published shared by {@code changed()} and {@code configureDefaults()}. */
+    /** Records whether the grid has published its first committed result. */
     private boolean hasPublished;
-    /** Restored publication shared by {@code restoreSetup()} and {@code changed()}. */
+    /** Marks a publication associated with an in-progress restore. */
     private boolean restoredPublication;
-    /** Last published query used by {@code changed()}. */
+    /** Query associated with the last committed result. */
     private GridQuery lastPublishedQuery;
-    /** Restore serial shared by {@code restoreSetup()} and {@code restoreSetupAsync()}. */
+    /** Serial tracking which restore last affected published state. */
     private long restoreSerial;
-    /** Last restored serial shared by {@code restoreSetup()} and {@code awaitOperation()}. */
+    /** Serial tracking which restore last affected published state. */
     private long lastRestoredSerial;
-    /** Persistence attachment exercised by this fixture. */
+    /** Persistence attachment currently owned by the grid. */
     private GridPersistenceAttachment<K, T> attachment;
-    /** Column settings shared by {@code initialize()} and {@code close()}. */
+    /** Control for editing current column order and visibility. */
     private GridColumnSettings<K, T> columnSettings;
 
     /**
@@ -159,7 +159,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return button;
     }
 
-    /** Declaration shared by {@code itemsProperty()} and {@code sourceProperty()}. */
+    /** FXML configuration from which the runtime grid was constructed. */
     private final DataGridDeclaration<K, T> declaration = new DataGridDeclaration<>(this);
     /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
@@ -868,11 +868,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     }
 
     /**
-     * Applies a width to the identified result column.
+     * Applies the column's width constraints and commits the accepted width.
      *
      * @param id identifier used to look up this entry
      * @param width extent in logical pixels
-     * @return the resulting double
+     * @return effective width in logical pixels after applying the column constraints
      */
     public double setColumnWidth(String id, ColumnWidth width) {
         check();
@@ -982,7 +982,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     }
 
     /** Snapshots committed settings only; never accepts or cancels an open draft.
-     * @return the resulting grid setup
+     * @return serializable configuration representing the current grid state
      */
     public GridSetup snapshotSetup() {
         check();
@@ -1650,9 +1650,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     }
 
     /**
-     * Reports grouping enabled.
+     * Reports whether group headings are projected into the result surface.
      *
-     * @return {@code true} when {@code coordinator == null ? declaration.groupingEnabled : groupingEnabled()} evaluates to true
+     * @return whether group headings are projected into the result surface
      */
     public boolean isGroupingEnabled() {
         return coordinator == null ? declaration.groupingEnabled : groupingEnabled();
@@ -1777,7 +1777,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
 
     /** Preserves the results surface's focus state across a refresh. */
     private static final class NodeFocus {
-        /** Inside used by {@code restore()}. */
+        /** Records whether focus was inside the results before a presentation change. */
         private final boolean inside;
 
         /**
@@ -1858,7 +1858,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
      *
      * @param config settings applied to the target operation
      * @param gridId stable identifier for persisting and restoring this grid
-     * @return the resulting grid persistence attachment
+     * @return attachment owning the storage link and recovery controls
      */
     public GridPersistenceAttachment<K, T> attachPersistence(
             GridApplicationConfiguration config, String gridId) {
@@ -1871,7 +1871,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
      * @param config settings applied to the target operation
      * @param gridId stable identifier for persisting and restoring this grid
      * @param context context in which the operation resolves its inputs
-     * @return the resulting grid persistence attachment
+     * @return attachment owning the storage link and recovery controls
      */
     public GridPersistenceAttachment<K, T> attachPersistence(
             GridApplicationConfiguration config, String gridId, String context) {
@@ -1941,9 +1941,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     }
 
     /**
-     * Reports initialized.
+     * Reports whether the initial setup load has completed.
      *
-     * @return {@code true} when {@code coordinator != null} evaluates to true
+     * @return whether the initial setup load has completed
      */
     boolean isInitialized() {
         return coordinator != null;

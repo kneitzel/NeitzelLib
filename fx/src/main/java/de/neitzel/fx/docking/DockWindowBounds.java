@@ -26,7 +26,7 @@ final class DockWindowBounds {
      * Checks that the stored rectangle can represent a window on screen.
      *
      * @param bounds rectangle in logical screen coordinates
-     * @return the outcome of the valid check
+     * @return whether all coordinates are usable and dimensions are positive
      */
     static boolean valid(Rectangle2D bounds) {
         return Double.isFinite(bounds.getMinX()) && Double.isFinite(bounds.getMinY())
@@ -38,7 +38,7 @@ final class DockWindowBounds {
      * Fits stored window bounds to the available screens.
      *
      * @param requested query being submitted for evaluation
-     * @return the resulting rectangle2 d
+     * @return bounds adjusted to an available screen
      */
     static Rectangle2D fit(Rectangle2D requested) {
         Rectangle2D screen = Screen.getScreensForRectangle(requested).stream()

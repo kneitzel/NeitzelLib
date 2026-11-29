@@ -288,7 +288,7 @@ class AsyncCommandTest {
      * Returns the controlled task used to simulate asynchronous execution.
      *
      * @param work operation to execute when the caller is ready
-     * @return the resulting task
+     * @return controllable fixture task for the command execution
      */
     private static Task<String> task(Callable<String> work) {
         return new Task<>() {
@@ -334,7 +334,7 @@ class AsyncCommandTest {
         /**
          * Removes the pending fixture operation so the test can drive its completion.
          *
-         * @return the resulting runnable
+         * @return operation removed from the simulated worker queue
          */
         Runnable remove() {
             return work.removeFirst();

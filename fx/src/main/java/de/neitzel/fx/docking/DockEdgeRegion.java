@@ -11,7 +11,7 @@ import java.util.function.BooleanSupplier;
 
 /** Retains a side area's extent while its split branch is replaced or hidden. */
 final class DockEdgeRegion extends Region {
-    /** Constant for divider size used by {@code DockEdgeRegion}. */
+    /** Logical thickness used by the edge resize handle. */
     private static final double DIVIDER_SIZE = 5;
     /** Edge determining placement or geometry. */
     private final Side side;

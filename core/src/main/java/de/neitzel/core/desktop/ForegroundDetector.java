@@ -52,13 +52,13 @@ public interface ForegroundDetector extends AutoCloseable {
     /**
      * Samples the current foreground application and its focused window.
      *
-     * @return the resulting snapshot
+     * @return foreground observation with its availability and limitation
      */
     Snapshot snapshot();
     /**
      * Enumerates applications and windows together so callers can present a manual selection.
      *
-     * @return the resulting inventory
+     * @return observed applications and windows with their availability status
      */
     Inventory inventory();
     /** {@inheritDoc} */
@@ -76,7 +76,7 @@ public interface ForegroundDetector extends AutoCloseable {
     /** Explicit environment selection also allows capability checks without probing unsupported desktops.
      * @param osName operating-system name used to select a supported observation backend
      * @param environment environment variables supplied by the host process
-     * @return the resulting foreground detector
+     * @return detector appropriate to the platform, including an unavailable detector for unsupported sessions
      */
     static ForegroundDetector forEnvironment(String osName, Map<String, String> environment) {
         String os = osName.toLowerCase(java.util.Locale.ROOT);

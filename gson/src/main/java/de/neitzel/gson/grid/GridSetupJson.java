@@ -40,7 +40,7 @@ public final class GridSetupJson {
          * Converts the supplied typed condition or setup to its stored JSON representation.
          *
          * @param condition predicate checked against each candidate value
-         * @return the resulting json object
+         * @return JSON representation of the typed setup or condition
          */
         JsonObject encode(FilterCondition condition);
 
@@ -50,14 +50,14 @@ public final class GridSetupJson {
          * @param columnId identifier of the column in the query schema
          * @param version format or schema version used to interpret the data
          * @param data source content used to construct the result
-         * @return the resulting filter condition
+         * @return typed setup or condition reconstructed from its JSON form
          */
         FilterCondition decode(String columnId, int version, JsonObject data);
     }
 
     /** JSON setup codecs used to read and write the stored setup. */
     private final Map<String, FilterCodec> codecs = new LinkedHashMap<>();
-    /** Gson used by {@code encode()}. */
+    /** JSON engine used for serializing persisted grid configuration. */
     private final Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
 
     /** Creates the grid setup json with its initial state. */
@@ -97,7 +97,7 @@ public final class GridSetupJson {
      * Converts the supplied typed condition or setup to its stored JSON representation.
      *
      * @param setup grid configuration to apply or persist
-     * @return the resulting string
+     * @return JSON representation of the typed setup or condition
      */
     public String encode(GridSetup setup) {
         if (setup.formatVersion() != 1 && setup.formatVersion() != 2)
@@ -155,7 +155,7 @@ public final class GridSetupJson {
      * Reconstructs a typed condition or setup from its stored JSON representation.
      *
      * @param json serialized representation used by the persistence codec
-     * @return the resulting grid setup
+     * @return typed setup or condition reconstructed from its JSON form
      */
     public GridSetup decode(String json) {
         try (var reader = new JsonReader(new StringReader(Objects.requireNonNull(json)))) {
@@ -263,7 +263,7 @@ public final class GridSetupJson {
      * Converts persisted grouping paths and expansion choices.
      *
      * @param grouping ordered group definitions and expansion state
-     * @return the resulting json object
+     * @return grouping configuration in its converted representation
      */
     private static JsonObject grouping(GroupingSetup grouping) {
         var object = new JsonObject();
@@ -296,7 +296,7 @@ public final class GridSetupJson {
      * Converts persisted grouping paths and expansion choices.
      *
      * @param object object being converted or inspected
-     * @return the resulting grouping setup
+     * @return grouping configuration in its converted representation
      */
     private static GroupingSetup grouping(JsonObject object) {
         keys(object, "columns", "choices");
@@ -330,7 +330,7 @@ public final class GridSetupJson {
      * Checks the stored schema and reconstructs an application setup.
      *
      * @param reader function extracting the mapped value from a row
-     * @return the resulting json element
+     * @return JSON value decoded from the next token in the strict reader
      * @throws IOException if the input or output operation cannot be completed
      */
     static JsonElement read(JsonReader reader) throws IOException {
@@ -396,7 +396,7 @@ public final class GridSetupJson {
      * Requires a JSON object at the current position in the setup.
      *
      * @param v serialized value to inspect or decode
-     * @return the resulting json object
+     * @return JSON object after checking the expected representation
      */
     static JsonObject object(JsonElement v) {
         if (!v.isJsonObject()) throw new IllegalArgumentException("Expected JSON object");
@@ -408,7 +408,7 @@ public final class GridSetupJson {
      *
      * @param o serialized fields to inspect or decode
      * @param name name used to resolve the requested entry
-     * @return the resulting json array
+     * @return JSON array after checking the expected representation
      */
     private static JsonArray array(JsonObject o, String name) {
         var v = required(o, name);
@@ -460,7 +460,7 @@ public final class GridSetupJson {
      *
      * @param o serialized fields to inspect or decode
      * @param name name used to resolve the requested entry
-     * @return the outcome of the bool check
+     * @return boolean value from the checked JSON primitive
      */
     private static boolean bool(JsonObject o, String name) {
         var v = required(o, name);
@@ -488,7 +488,7 @@ public final class GridSetupJson {
          * Converts the supplied typed condition or setup to its stored JSON representation.
          *
          * @param condition predicate checked against each candidate value
-         * @return the resulting json object
+         * @return JSON representation of the typed setup or condition
          */
         public JsonObject encode(FilterCondition condition) {
             JsonObject data = new JsonObject();
@@ -523,7 +523,7 @@ public final class GridSetupJson {
          * @param column column definition or identifier for the target value
          * @param version format or schema version used to interpret the data
          * @param d serialized fields to inspect or decode
-         * @return the resulting filter condition
+         * @return typed setup or condition reconstructed from its JSON form
          */
         public FilterCondition decode(String column, int version, JsonObject d) {
             return switch (typeId) {
@@ -567,7 +567,7 @@ public final class GridSetupJson {
          * Converts a scalar filter or grouping value to or from JSON.
          *
          * @param value value to read or apply
-         * @return the resulting json object
+         * @return scalar grouping or filter value in the requested representation
          */
         private static JsonObject value(FilterValue value) {
             var o = new JsonObject();
@@ -596,7 +596,7 @@ public final class GridSetupJson {
          * Converts a scalar filter or grouping value to or from JSON.
          *
          * @param o serialized fields to inspect or decode
-         * @return the resulting filter value
+         * @return scalar grouping or filter value in the requested representation
          */
         private static FilterValue value(JsonObject o) {
             keys(o, "type", "value");

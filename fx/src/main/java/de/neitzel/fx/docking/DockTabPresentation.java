@@ -15,7 +15,7 @@ final class DockTabPresentation {
     private final String closeName;
     /** Characters read or displayed by the operation. */
     private final StringBinding text;
-    /** Appearance changed used by {@code unbind()}. */
+    /** Listener refreshing the tab's icon, caption and accessibility state. */
     private final InvalidationListener appearanceChanged = observable -> refreshClass();
 
     /**

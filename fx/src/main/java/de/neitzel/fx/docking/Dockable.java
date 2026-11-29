@@ -13,19 +13,45 @@ import java.util.Objects;
 
 /** Existing live content with stable identity and bindable tab presentation. */
 public final class Dockable {
-    /** Whether this dockable must remain in the main workspace. */
+    /**
+     * Whether this dockable must remain in the main workspace.
+     * @return whether this dockable must remain in the main workspace
+     * @param mainWindowOnly whether this dockable must remain in the main workspace
+     */
     @Getter @Setter private boolean mainWindowOnly;
-    /** Identifier used to look up this entry. */
+    /**
+     * Identifier used to look up this entry.
+     * @return identifier used to look up this entry
+     */
     @Getter private final DockableId id;
-    /** User interface content associated with the dockable. */
+    /**
+     * User interface content associated with the dockable.
+     * @return user interface content associated with the dockable
+     */
     @Getter private final Node content;
-    /** Node that should receive keyboard focus when content is activated. */
+    /**
+     * Node that should receive keyboard focus when content is activated.
+     * @return node that should receive keyboard focus when content is activated
+     * @param focusTarget node that should receive keyboard focus when content is activated
+     */
     @Getter @Setter private Supplier<? extends Node> focusTarget;
-    /** Cleanup callback for prepared content discarded before attachment. */
+    /**
+     * Cleanup callback for prepared content discarded before attachment.
+     * @return cleanup callback for prepared content discarded before attachment
+     * @param onDiscarded cleanup callback for prepared content discarded before attachment
+     */
     @Getter @Setter private Runnable onDiscarded;
-    /** Asynchronous decision consulted before removing the content. */
+    /**
+     * Asynchronous decision consulted before removing the content.
+     * @return asynchronous decision consulted before removing the content
+     * @param closeCheck asynchronous decision consulted before removing the content
+     */
     @Getter @Setter private CloseCheck closeCheck;
-    /** Cleanup callback invoked after committed closure. */
+    /**
+     * Cleanup callback invoked after committed closure.
+     * @return cleanup callback invoked after committed closure
+     * @param onClosed cleanup callback invoked after committed closure
+     */
     @Getter @Setter private Runnable onClosed;
     /** Human-readable label displayed for the content. */
     private final StringProperty title = new SimpleStringProperty(this, "title", "");

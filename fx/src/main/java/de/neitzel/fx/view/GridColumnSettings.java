@@ -14,7 +14,7 @@ import java.util.*;
  * @param <T> element type handled by this operation
  */
 final class GridColumnSettings<K, T> {
-    /** Dialog shared by {@code show()} and {@code close()}. */
+    /** Window containing the column settings controls. */
     private final Dialog<Void> dialog = new Dialog<>();
 
     /**

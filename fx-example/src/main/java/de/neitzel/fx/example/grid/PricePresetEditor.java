@@ -23,10 +23,10 @@ public final class PricePresetEditor implements FilterEditor {
     private final ReadOnlyStringWrapper validation = new ReadOnlyStringWrapper("");
 
     /**
-     * Initializes the preset choices from the committed filter.
+     * Loads the price-preset FXML and initializes its controller from the active editor context.
      *
      * @param context context in which the operation resolves its inputs
-     * @return the resulting price preset editor
+     * @return configured price-preset editor loaded from FXML
      */
     public static PricePresetEditor load(FilterEditorContext context) {
         try {

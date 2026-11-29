@@ -29,7 +29,7 @@ import java.util.function.Supplier;
 
 /** Explicit registration for the FX tests. Each test shares Models only within its own context. */
 final class TestViews implements ViewDependencies {
-    /** Components used by {@code isComponent()}. */
+    /** Component types made available to the test FXML loader. */
     private static final Set<Class<?>> COMPONENTS = Set.of(ActionRow.class, AddressForm.class,
             CaptionAddressForm.class, CityFirstRow.class, EnvelopeForm.class, VisitRow.class);
 
@@ -37,12 +37,12 @@ final class TestViews implements ViewDependencies {
     private final ViewModelContext models = new ViewModelContext();
     /** Test registry supplying the controller's dependencies. */
     private final ViewController.Registry registry = new ViewController.Registry();
-    /** Captions captured by the test views fixture. */
+    /** Text used to inspect localization or presentation in fixture views. */
     private final StreetCaption captions = new StreetCaption();
-    /** Greeting captured by the test views fixture. */
+    /** Example service supplying a controller greeting. */
     private final DeskGreeting greeting = new DeskGreeting();
 
-    /** Services used by {@code findService()}. */
+    /** Fixture dependencies resolved when the test view is loaded. */
     private final Map<Class<?>, Object> services = Map.of(
             ViewController.Registry.class, registry,
             CheckedStreetConverter.class, new CheckedStreetConverter(),
@@ -50,7 +50,7 @@ final class TestViews implements ViewDependencies {
             ShownAgeConverter.class, new ShownAgeConverter(),
             ReadableSourcesController.Caption.class, new ReadableSourcesController.Caption());
 
-    /** Factories used by {@code createViewObject()}. */
+    /** Construction callbacks keyed by requested component type. */
     private final Map<Class<?>, Supplier<?>> factories = Map.ofEntries(
             Map.entry(ActionRow.class, ActionRow::new),
             Map.entry(AddressForm.class, () -> new AddressForm(captions)),

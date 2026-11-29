@@ -13,21 +13,29 @@ public class Address {
 
     /**
      * The street.
+     * @return the street
+     * @param street the street
      */
     private String street = "";
 
     /**
      * The city.
+     * @return the city
+     * @param city the city
      */
     private String city = "";
 
     /**
      * The day of the visit, or {@code null} when the address is not a dated visit.
+     * @return the day of the visit, or {@code null} when the address is not a dated visit
+     * @param visitedOn the day of the visit, or {@code null} when the address is not a dated visit
      */
     private LocalDate visitedOn;
 
     /**
      * The note attached to this address, or {@code null} when there is none.
+     * @return the note attached to this address, or {@code null} when there is none
+     * @param note the note attached to this address, or {@code null} when there is none
      */
     private Note note;
 

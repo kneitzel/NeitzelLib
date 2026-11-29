@@ -22,7 +22,7 @@ import org.jsoup.safety.Safelist;
 
 /** Presentation preserves saved CSS; text indexing deliberately uses the simpler reader markup. */
 final class HtmlPresentation {
-    /** Constant for safe used by {@code HtmlPresentation}. */
+    /** Allowed formatting elements and attributes for offline HTML presentation. */
     private static final Safelist SAFE = Safelist.relaxed()
             .addTags("div", "main", "header", "footer", "nav", "aside", "section", "article", "figure",
                     "figcaption", "small", "mark", "s", "style", "picture", "details", "summary", "time",
@@ -34,7 +34,7 @@ final class HtmlPresentation {
             .addAttributes("style", "media", "type")
             .removeAttributes("a", "href")
             .addProtocols("img", "src", "data");
-    /** Constant for image used by {@code HtmlPresentation}. */
+    /** Rules for sanitizing image elements during document preparation. */
     private static final Pattern IMAGE = Pattern.compile(
             "data:image/(?:png|jpeg|gif|webp|svg\\+xml)(?:;[^,]*)?,.+", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
@@ -173,7 +173,7 @@ final class HtmlPresentation {
      * @param base starting configuration or location for resolving the requested value
      * @param allowExternal whether external image loading is permitted for this rendering
      * @param external whether external image loading is permitted for this rendering
-     * @return the resulting string
+     * @return sanitized style text for inclusion in the presentation
      */
     private static String css(String source, URI base, boolean allowExternal, boolean[] external) {
         checkCancelled();

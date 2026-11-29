@@ -21,9 +21,9 @@ class GridPersistenceAttachmentTest {
         GridSetup value;
         /** Token compared with the store on the next write. */
         int revision;
-        /** Writes used by {@code save()}. */
+        /** Number of writes observed by the in-memory setup store. */
         int writes;
-        /** Unreadable shared by {@code load()} and {@code save()}. */
+        /** Makes the test store reject reads for the failure-recovery scenario. */
         boolean unreadable;
 
         /**
@@ -53,7 +53,7 @@ class GridPersistenceAttachmentTest {
          * @param key stable key identifying the entry
          * @param expected outcome expected from the exercised behavior
          * @param setup grid configuration to apply or persist
-         * @return the resulting string
+         * @return revision identifying the newly stored setup
          * @throws java.io.IOException if the input or output operation cannot be completed
          */
         public synchronized String save(Key key, String expected, GridSetup setup)

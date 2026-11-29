@@ -23,13 +23,22 @@ import lombok.Getter;
 
 /** Application adapter: one loaded View becomes ordinary Dockable content. */
 public final class MvvmEditor implements AutoCloseable {
-    /** Application object represented by the view or result row. */
+    /**
+     * Application object represented by the view or result row.
+     * @return application object represented by the view or result row
+     */
     @Getter private final Note model = new Note("Edit this note, then move or float its tab.");
     /** Context providing the view models used by these views. */
     private final ViewModelContext models = new ViewModelContext();
-    /** Presentation node or object associated with the model. */
+    /**
+     * Presentation node or object associated with the model.
+     * @return presentation node or object associated with the model
+     */
     @Getter private final LoadedView view;
-    /** Content registered with the docking workspace. */
+    /**
+     * Content registered with the docking workspace.
+     * @return content registered with the docking workspace
+     */
     @Getter private final Dockable dockable;
     /** Characters read or displayed by the operation. */
     private final Property<String> text;

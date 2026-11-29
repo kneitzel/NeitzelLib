@@ -61,7 +61,7 @@ public final class ProductRow {
      * Updates the row controls from a product model.
      *
      * @param v value supplied for conversion
-     * @return the resulting string
+     * @return display text for the supplied cell value
      */
     private static String show(Object v) {
         return v == null ? "(missing)" : v.toString();

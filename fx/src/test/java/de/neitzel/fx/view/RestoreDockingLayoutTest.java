@@ -89,7 +89,7 @@ class RestoreDockingLayoutTest {
      * Counts the tabs represented by the restored workspace.
      *
      * @param snapshot state captured before subsequent changes
-     * @return the resulting int
+     * @return number of tabs represented by the supplied workspace or branch
      */
     private static int countTabs(LayoutSnapshot snapshot) {
         return snapshot.windows().stream().flatMap(window -> window.roots().stream())
@@ -99,7 +99,7 @@ class RestoreDockingLayoutTest {
      * Counts the tabs represented by the restored workspace.
      *
      * @param branch subtree of the docking layout
-     * @return the resulting int
+     * @return number of tabs represented by the supplied workspace or branch
      */
     private static int countTabs(LayoutSnapshot.Branch branch) {
         return branch instanceof LayoutSnapshot.Group group ? group.tabs().size()

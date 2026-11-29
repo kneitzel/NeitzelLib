@@ -51,7 +51,7 @@ class DataGridSetupTest {
         /**
          * Identifies the filter evaluator used by the selected data source.
          *
-         * @return the filter evaluator used by the selected data source
+         * @return stable identifier of the evaluator used to execute conditions
          */
         public String filterExecutionId() {
             return "local";

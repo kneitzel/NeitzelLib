@@ -21,7 +21,7 @@ public class LoggingRequestFilter implements ClientRequestFilter {
     public LoggingRequestFilter() {
         // Default constructor
     }
-    
+
     /**
      * Logs the details of HTTP requests before they are sent.
      *

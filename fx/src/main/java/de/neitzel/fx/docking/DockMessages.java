@@ -37,10 +37,10 @@ final class DockMessages {
     }
 
     /**
-     * Registers alternative text for a docking message.
+     * Looks up replacement text in the live catalog or local overrides.
      *
      * @param key stable key identifying the entry
-     * @return the resulting string
+     * @return overridden text, or null if the key has no override
      */
     private String override(String key) {
         return live != null && live.defines(key) ? live.text(key) : overrides.get(key);

@@ -10,7 +10,10 @@ import lombok.Getter;
  */
 public final class Command {
 
-    /** The availability observed by each control displaying this command. */
+    /**
+     * The availability observed by each control displaying this command.
+     * @return the availability observed by each control displaying this command
+     */
     @Getter
     private final ObservableBooleanValue canExecute;
 

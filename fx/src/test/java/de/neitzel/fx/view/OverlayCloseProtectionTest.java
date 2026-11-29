@@ -48,7 +48,7 @@ class OverlayCloseProtectionTest {
     /**
      * Exercises guarded layout operations and observes the resulting empty group.
      *
-     * @return the resulting stream
+     * @return combinations of guarded actions and empty-group behavior supplied to the parameterized test
      */
     static Stream<Arguments> operationsAndEmptyPresentation() {
         return Stream.of(false, true).flatMap(release -> Stream.of("check", "move", "open")

@@ -20,12 +20,12 @@ public interface GridSource<K, T> {
      * Starts a source execution for the requested filtering, ordering and page.
      *
      * @param query requested filters, sort order and page selection
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     QueryExecution<K, T> query(GridQuery query);
 
     /** Stable execution capability ID: "local" or an adapter-specific registration ID.
-     * @return the resulting string
+     * @return stable identifier of the evaluator used to execute conditions
      */
     default String filterExecutionId() {
         return "unspecified";
@@ -45,7 +45,7 @@ public interface GridSource<K, T> {
      * The default deliberately rejects All rather than performing an unsafe fetch-first check.
      * @param query requested filters, sort order and page selection
      * @param options options controlling how the operation runs
-     * @return the resulting query execution
+     * @return cancellable execution whose completion supplies the requested page or failure
      */
     default QueryExecution<K, T> query(GridQuery query, QueryOptions options) {
         java.util.Objects.requireNonNull(options);

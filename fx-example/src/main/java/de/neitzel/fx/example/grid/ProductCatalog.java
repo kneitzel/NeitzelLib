@@ -152,7 +152,7 @@ public final class ProductCatalog implements AutoCloseable {
     /**
      * Maps product model values to the in-memory query schema.
      *
-     * @return the memory columns result for the supplied state
+     * @return mappings used by the in-memory product query source
      */
     public static List<MemoryColumn<Product>> memoryColumns() {
         return List.of(
@@ -193,7 +193,7 @@ public final class ProductCatalog implements AutoCloseable {
      * Maps the current database row to its product model.
      *
      * @param rs JDBC result set positioned on the product row
-     * @return the resulting grid row
+     * @return product model decoded from the current JDBC row
      * @throws SQLException if the database rejects the query or JDBC resource access fails
      */
     public static GridRow<Long, Product> read(ResultSet rs) throws SQLException {

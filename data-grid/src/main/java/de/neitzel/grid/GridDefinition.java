@@ -96,7 +96,7 @@ public record GridDefinition(String id, int version, List<Column> columns) {
      * @param migrations schema transformations indexed by the starting version
      * @param source source of the values used by the operation
      * @param validateFilter validates each migrated condition against the target source
-     * @return the resulting prepared
+     * @return compatible setup and the adjustments made during migration or validation
      */
     public Prepared prepare(
             GridSetup input,

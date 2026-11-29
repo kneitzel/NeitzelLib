@@ -13,11 +13,11 @@ import java.util.function.Consumer;
 
 /** Opt-in, application-owned theme lifetime. All operations use the FX application thread. */
 public final class ThemeManager implements AutoCloseable {
-    /** Manager shared by {@code register()} and {@code applicationStyles()}. */
+    /** Scene property locating the theme manager responsible for a target. */
     private static final Object MANAGER = new Object();
-    /** Owner scene shared by {@code link()} and {@code inherit()}. */
+    /** Property identifying the scene from which a child window inherits its theme. */
     private static final Object OWNER_SCENE = new Object();
-    /** Constant for scope used by {@code ThemeManager}. */
+    /** Property marking a managed theme scope. */
     private static final String SCOPE = "neitzel-theme";
 
     /**
@@ -28,22 +28,22 @@ public final class ThemeManager implements AutoCloseable {
      */
     public record Failure(String message, Throwable cause) {}
 
-    /** Themes shared by {@code themes()} and {@code addTheme()}. */
+    /** Theme descriptors or manager used to switch the running scene's presentation. */
     private final Map<String, Theme> themes = new LinkedHashMap<>();
-    /** Scenes shared by {@code register()} and {@code select()}. */
+    /** Registered scenes and the resources installed for each. */
     private final Map<Scene, Registration> scenes = new LinkedHashMap<>();
-    /** Automatic shared by {@code inherit()} and {@code close()}. */
+    /** Automatically discovered theme targets associated with registered windows. */
     private final Map<Window, Registration> automatic = new IdentityHashMap<>();
     /** Current choice or set of choices. */
     private final ReadOnlyObjectWrapper<Theme> selected =
             new ReadOnlyObjectWrapper<>(Theme.light());
     /** Exception explaining the unsuccessful operation. */
     private final ReadOnlyObjectWrapper<Failure> failure = new ReadOnlyObjectWrapper<>();
-    /** Installation check shared by {@code register()} and {@code select()}. */
+    /** Preflight hook consulted before applying a stylesheet change. */
     private Consumer<Scene> installationCheck = scene -> {};
     /** Set after the owner releases its resources. */
     private boolean closed;
-    /** Switching used by {@code select()}. */
+    /** Guards against a second theme switch during an existing transition. */
     private boolean switching;
     /** Windows observed during this inventory. */
     private final ListChangeListener<Window> windows =
@@ -119,7 +119,7 @@ public final class ThemeManager implements AutoCloseable {
      * Registers a scene or parent with the manager's theme lifecycle.
      *
      * @param scene JavaFX scene being installed or updated
-     * @return the resulting registration
+     * @return registration that can be closed to remove managed theme resources
      */
     public Registration register(Scene scene) {
         check();
@@ -151,7 +151,7 @@ public final class ThemeManager implements AutoCloseable {
      * Applies a selected theme to the registered targets.
      *
      * @param id identifier used to look up this entry
-     * @return the outcome of the select check
+     * @return whether the requested theme was successfully selected
      */
     public boolean select(String id) {
         check();
@@ -207,7 +207,7 @@ public final class ThemeManager implements AutoCloseable {
 
     /** Startup fallback is explicit, and retains an explanation even after Light installs.
      * @param id identifier used to look up this entry
-     * @return the outcome of the select saved check
+     * @return whether the requested theme was successfully selected
      */
     public boolean selectSaved(String id) {
         if (select(id)) return true;
@@ -231,7 +231,7 @@ public final class ThemeManager implements AutoCloseable {
 
     /** Copy application/default CSS to another surface without freezing a selected theme there.
      * @param scene JavaFX scene being installed or updated
-     * @return the application styles result for the supplied state
+     * @return stylesheet URLs contributed by the application
      */
     public static List<String> applicationStyles(Scene scene) {
         var manager = (ThemeManager) scene.getProperties().get(MANAGER);
@@ -241,9 +241,9 @@ public final class ThemeManager implements AutoCloseable {
     }
 
     /**
-     * Tests whether a stylesheet or marker is owned by the theme manager.
+     * Collects stylesheet URLs reserved by the registered application themes.
      *
-     * @return the reserved result for the supplied state
+     * @return stylesheet URLs reserved by the theme manager
      */
     private Set<String> reserved() {
         Set<String> urls = new HashSet<>();
@@ -303,17 +303,17 @@ public final class ThemeManager implements AutoCloseable {
     public final class Registration implements AutoCloseable {
         /** JavaFX scene being installed or updated. */
         private final Scene scene;
-        /** Owner bound shared by {@code install()} and {@code close()}. */
+        /** Whether a child window follows the theme of its owner. */
         private final boolean ownerBound;
-        /** Managed shared by {@code install()} and {@code close()}. */
+        /** Stylesheet entries for which the theme registration is responsible. */
         private List<String> managed = List.of();
-        /** Marked shared by {@code mark()} and {@code unmark()}. */
+        /** Targets carrying manager-owned theme markers. */
         private Parent marked;
-        /** Added class shared by {@code mark()} and {@code unmark()}. */
+        /** Whether this registration must remove the style class it added. */
         private boolean addedClass;
         /** Set after listeners and UI resources have been detached. */
         private boolean disposed;
-        /** Root changed used by {@code close()}. */
+        /** Listener following replacement of the scene root. */
         private final ChangeListener<Parent> rootChanged =
                 (o, old, next) -> {
                     unmark(old);

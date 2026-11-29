@@ -13,7 +13,7 @@ public final class ViewModelContext implements AutoCloseable {
 
     /** Context providing the view models used by these views. */
     private final Map<Object, Object> viewModels = new IdentityHashMap<>();
-    /** Views shared by {@code openView()} and {@code close()}. */
+    /** View-scoped lifetimes currently registered with this model context. */
     private final ViewLifetime views = new ViewLifetime(this);
     /** Set after the owner releases its resources. */
     private boolean closed;

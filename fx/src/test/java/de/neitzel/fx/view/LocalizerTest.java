@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises localizer through its observable behavior and failure cases. */
 class LocalizerTest {
-    /** Folder used by {@code localePrecedesCatalogAndMissingKeysSurviveAnFxmlLoad()}. */
+    /** Temporary catalog location used to exercise resource loading. */
     @TempDir Path folder;
 
     /**

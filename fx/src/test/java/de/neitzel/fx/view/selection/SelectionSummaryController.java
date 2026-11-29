@@ -11,7 +11,7 @@ public class SelectionSummaryController {
 
     /** Supplies the summary fixture for {@code SelectionSummaryController}. */
     public static class Summary {
-        /** Summary used by {@code summaryProperty()}. */
+        /** Text describing the selection received by the fixture controller. */
         private final ObservableValue<String> summary;
 
         /**
@@ -25,9 +25,9 @@ public class SelectionSummaryController {
         }
 
         /**
-         * Exposes summary for JavaFX observation and binding.
+         * Exposes text describing the selection received by the fixture controller for JavaFX observation and binding.
          *
-         * @return observable summary
+         * @return observable text describing the selection received by the fixture controller
          */
         public ObservableValue<String> summaryProperty() {
             return summary;

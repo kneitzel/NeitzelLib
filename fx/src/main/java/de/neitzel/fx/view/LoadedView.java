@@ -14,6 +14,7 @@ public final class LoadedView implements AutoCloseable {
 
     /**
      * The scene-graph root of the loaded View.
+     * @return root node of the owned presentation or layout subtree
      */
     @Getter
     private final Parent root;

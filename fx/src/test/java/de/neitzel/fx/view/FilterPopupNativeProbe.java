@@ -24,13 +24,13 @@ import java.util.concurrent.*;
 public final class FilterPopupNativeProbe {
     /** JavaFX stage hosting the interaction. */
     private static Stage stage;
-    /** Opener shared by {@code open()} and {@code main()}. */
+    /** Control from which the filter popup was opened. */
     private static Button opener;
     /** Policy when the user interacts outside the popup. */
     private static TextField outside;
     /** Editor receiving the draft, action or focus. */
     private static BuiltInFilterEditor editor;
-    /** Date shared by {@code open()} and {@code main()}. */
+    /** Nested date chooser used to exercise popup ownership. */
     private static DatePicker date;
     /** Popup owned by the active UI interaction. */
     private static FilterPopup popup;
@@ -47,7 +47,7 @@ public final class FilterPopupNativeProbe {
      *
      * @param <T> element type handled by this operation
      * @param work operation to execute when the caller is ready
-     * @return the resulting t
+     * @return value produced on the JavaFX application thread
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static <T> T fx(Callable<T> work) throws Exception {

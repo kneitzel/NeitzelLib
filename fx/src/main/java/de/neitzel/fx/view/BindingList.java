@@ -19,6 +19,7 @@ public class BindingList {
 
     /**
      * The binding elements, in document order.
+     * @return the binding elements, in document order
      */
     @Getter
     private final List<Object> elements = new ArrayList<>();

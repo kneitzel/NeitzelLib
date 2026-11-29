@@ -147,7 +147,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         /**
          * Runs the preparation task for the current request.
          *
-         * @return the resulting html document
+         * @return preparation result for the selected document generation
          * @throws Exception if the underlying operation fails
          */
         HtmlDocument run() throws Exception; }

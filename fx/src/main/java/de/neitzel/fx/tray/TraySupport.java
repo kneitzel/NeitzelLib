@@ -45,7 +45,7 @@ public final class TraySupport implements AutoCloseable {
     private final BooleanSupplier mayQuit;
     /** Starts the example's guarded application close. */
     private final Runnable quit;
-    /** Previous implicit exit used by {@code close()}. */
+    /** JavaFX implicit-exit setting to restore after removing tray integration. */
     private final boolean previousImplicitExit;
     /** Whether the requested observation is supported. */
     private final ReadOnlyBooleanWrapper available = new ReadOnlyBooleanWrapper(false);
@@ -53,13 +53,13 @@ public final class TraySupport implements AutoCloseable {
     private final EventHandler<WindowEvent> closeHandler;
     /** Set after the owner releases its resources. */
     private volatile boolean closed;
-    /** Quitting used by {@code requestQuit()}. */
+    /** Guards the asynchronous application quit sequence. */
     private boolean quitting;
     /** Mapping between editor identity, factory and evaluated conditions. */
     private Registration registration;
-    /** Remove native quit used by {@code close()}. */
+    /** Uninstalls the operating-system quit hook. */
     private final Runnable removeNativeQuit;
-    /** Lifecycle lock used by {@code close()}. */
+    /** Coordinates setup and cleanup of the native tray registration. */
     private final Object lifecycleLock = new Object();
 
     /** Attaches asynchronously to the platform tray. Call on the JavaFX application thread.
@@ -68,7 +68,7 @@ public final class TraySupport implements AutoCloseable {
      * @param label display text corresponding to the stored value
      * @param mayQuit decision checked before the tray requests shutdown
      * @param quit callback requesting application shutdown
-     * @return the resulting tray support
+     * @return desktop tray registration owning the installed actions
      */
     public static TraySupport attach(Stage stage, Image icon, String label, BooleanSupplier mayQuit, Runnable quit) {
         return attach(stage, icon, label, mayQuit, quit, TraySupport::installAwt);
@@ -81,7 +81,7 @@ public final class TraySupport implements AutoCloseable {
      * @param mayQuit decision checked before the tray requests shutdown
      * @param quit callback requesting application shutdown
      * @param backend platform adapter providing native desktop operations
-     * @return the resulting tray support
+     * @return desktop tray registration owning the installed actions
      */
     public static TraySupport attach(Stage stage, Image icon, String label, BooleanSupplier mayQuit, Runnable quit, Backend backend) {
         if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Attach tray support on the JavaFX thread");

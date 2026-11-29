@@ -71,7 +71,7 @@ public class DeskApp extends Application {
 
     /** Configures one Model and shared service context for the app or a preview.
      * @param person person model supplying the editable desk data
-     * @return the resulting neitzel view dependencies
+     * @return application dependencies used when loading Person Desk views
      */
     public static NeitzelViewDependencies dependencies(Person person) {
         var context = new ApplicationContext(DeskApp.class);

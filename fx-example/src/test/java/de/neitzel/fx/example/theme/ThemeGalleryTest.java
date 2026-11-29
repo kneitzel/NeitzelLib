@@ -23,7 +23,7 @@ import javax.imageio.ImageIO;
 
 /** Exercises theme gallery through its observable behavior and failure cases. */
 class ThemeGalleryTest {
-    /** Uncaught shared by {@code captureFxErrors()} and {@code verifyFxErrors()}. */
+    /** JavaFX callback errors collected for the teardown assertion. */
     private static final java.util.Queue<Throwable> uncaught =
             new java.util.concurrent.ConcurrentLinkedQueue<>();
     /** Uncaught-exception handler restored when the fixture finishes. */
@@ -89,7 +89,7 @@ class ThemeGalleryTest {
     /**
      * Computes relative luminance from the sampled color channels.
      *
-     * @param c c
+     * @param c sRGB color being converted to relative luminance
      * @return relative luminance from the sampled color channels
      */
     static double luminance(Color c) {
@@ -102,7 +102,7 @@ class ThemeGalleryTest {
      * Converts a color channel to linear intensity.
      *
      * @param c vertical coordinate for the requested point
-     * @return the resulting double
+     * @return linear-light intensity of the supplied color channel
      */
     static double linear(double c) {
         return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
@@ -111,8 +111,8 @@ class ThemeGalleryTest {
     /**
      * Computes the contrast ratio of the sampled colors.
      *
-     * @param a a
-     * @param b b
+     * @param a first sRGB color of the contrast pair
+     * @param b second sRGB color of the contrast pair
      * @return the contrast ratio of the sampled colors
      */
     static double contrast(Color a, Color b) {

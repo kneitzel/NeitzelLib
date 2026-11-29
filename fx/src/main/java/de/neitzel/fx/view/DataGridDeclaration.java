@@ -26,15 +26,15 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
     private final ObjectProperty<ObservableList<T>> items = new SimpleObjectProperty<>();
     /** Source of the values used by the operation. */
     private final ObjectProperty<GridSource<K, T>> source = new SimpleObjectProperty<>();
-    /** Preview used by {@code preview()}. */
+    /** Result view used while displaying a design-time preview. */
     private final HBox preview = new HBox();
-    /** Items changed used by {@code close()}. */
+    /** Listener invalidating the grid after the local item collection changes. */
     private final ListChangeListener<T> itemsChanged = change -> changedItems();
     /** Executor on which work is scheduled. */
     private ExecutorService executor;
     /** Whether external image loading is permitted for this rendering. */
     private boolean external;
-    /** Assigning initial source used by {@code setInitialSource()}. */
+    /** Guards notifications while installing the initially declared source. */
     private boolean assigningInitialSource;
     /** Factory constructing the presentation of a row. */
     Function<T, ResultRow> rowFactory;
@@ -52,7 +52,7 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
     int pageSize = 50;
     /** Largest permitted bounded page size. */
     int maximumPageSize = 250;
-    /** Grouping enabled used by {@code open()}. */
+    /** Whether group headings are projected into the result surface. */
     boolean groupingEnabled;
     /** Columns used to build grouped result rows. */
     String groupBy = "";
@@ -146,9 +146,9 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
     }
 
     /**
-     * Exposes preview.
+     * Exposes result view used while displaying a design-time preview.
      *
-     * @return preview
+     * @return result view used while displaying a design-time preview
      */
     HBox preview() {
         return preview;

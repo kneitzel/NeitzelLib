@@ -13,7 +13,7 @@ final class MacApplicationQuit {
      * Registers the supplied close policy for macOS application quit requests.
      *
      * @param quit callback requesting application shutdown
-     * @return the resulting runnable
+     * @return callback removing the installed native quit handler
      */
     static Runnable install(Runnable quit) {
         if (!System.getProperty("os.name", "").startsWith("Mac")) return () -> {};

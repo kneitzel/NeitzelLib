@@ -36,7 +36,7 @@ public final class ReferenceWorkspace implements AutoCloseable {
     private final Map<DockableId, WorkspaceEditor> editors = new LinkedHashMap<>();
     /** Observable outcome displayed for this operation. */
     private final Label status = identified(new Label(), "workspaceStatus");
-    /** Active shared by {@code attach()} and {@code requestClose()}. */
+    /** Currently active editor used for action routing. */
     private final Label active = identified(new Label(), "activeLabel");
     /** Activity history displayed by the reference workspace. */
     private final TextArea events = identified(new TextArea(), "workspaceEvents");
@@ -160,7 +160,7 @@ public final class ReferenceWorkspace implements AutoCloseable {
      *
      * @param id identifier used to look up this entry
      * @param saved previously captured configuration used for restore
-     * @return the resulting dockable resolution
+     * @return resolution outcome for the requested saved content
      */
     private DockableResolution resolve(DockableId id, StoredWorkspace saved) {
         if (id.value().equals("readme") && skipReadme.isSelected()) return new DockableResolution.Missing();

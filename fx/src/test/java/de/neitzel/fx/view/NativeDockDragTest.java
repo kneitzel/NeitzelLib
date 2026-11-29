@@ -257,7 +257,7 @@ class NativeDockDragTest {
      * Returns the managed tool group for native navigation assertions.
      *
      * @param manager manager that owns the target workspace
-     * @return the resulting group
+     * @return group selected as the tool destination in this fixture
      */
     private static DockLayoutView.Group toolGroup(DockingManager manager) {
         return manager.layout().windows().getFirst().areas().stream().filter(area -> area.id().value().equals("tools"))
@@ -346,7 +346,7 @@ class NativeDockDragTest {
      *
      * @param <T> element type handled by this operation
      * @param action operation to execute when the caller is ready
-     * @return the resulting t
+     * @return value produced on the JavaFX application thread
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static <T> T onFx(Supplier<T> action) throws Exception {

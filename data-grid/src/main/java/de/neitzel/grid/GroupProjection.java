@@ -95,7 +95,7 @@ public final class GroupProjection {
         /**
          * Counts the rows represented by the grouping result.
          *
-         * @return the resulting int
+         * @return number of data rows represented by the group
          */
         public int count() {
             return rows.size();

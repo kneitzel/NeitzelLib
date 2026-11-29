@@ -12,9 +12,9 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /** WebView does not decode WebP. Convert embedded images once per preparation, without changing the file. */
 final class EmbeddedImages {
-    /** Constant for webp used by {@code EmbeddedImages}. */
+    /** Media type or signature identifying an embedded WebP image. */
     private static final Pattern WEBP = Pattern.compile("data:image/webp;base64,[A-Za-z0-9+/=]+", Pattern.CASE_INSENSITIVE);
-    /** Max pixels used by {@code png()}. */
+    /** Maximum decoded image area accepted before raster conversion. */
     private static final long MAX_PIXELS = 16 * 1024 * 1024;
     /** Cache of converted embedded image payloads. */
     private final Map<String, String> converted = new HashMap<>();
@@ -25,7 +25,7 @@ final class EmbeddedImages {
      * Converts embedded image data to a form the JavaFX renderer can display.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return image source suitable for embedding in the rendered HTML
      */
     String adapt(String value) {
         if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
@@ -37,7 +37,7 @@ final class EmbeddedImages {
      * Encodes the decoded image as PNG for embedding in the offline document.
      *
      * @param value value to read or apply
-     * @return the resulting string
+     * @return encoded PNG data for the supplied bitmap
      */
     private String png(String value) {
         if (remainingBytes <= 0) return value;
