@@ -13,10 +13,14 @@ import javafx.scene.layout.HBox;
 
 /** A rounded tag label with an optional remove action. */
 public final class TagChip extends HBox {
+    /** Display text corresponding to the stored value. */
     private final Label label = new Label();
+    /** Control or callback used to remove this item. */
     private final Button remove = new Button("×");
+    /** Whether the chip displays its remove action. */
     private final BooleanProperty removable = new SimpleBooleanProperty(this, "removable");
 
+    /** Creates the tag chip with its initial state. */
     public TagChip() {
         getStyleClass().add("tag-chip");
         getStylesheets().add(TagChip.class.getResource("tag-chip.css").toExternalForm());
@@ -29,17 +33,62 @@ public final class TagChip extends HBox {
         getChildren().addAll(label, remove);
     }
 
+    /**
+     * Creates the tag chip with characters read or displayed by the operation.
+     *
+     * @param text characters read or displayed by the operation
+     */
     public TagChip(String text) {
         this();
         setText(text);
     }
 
+    /**
+     * Exposes characters read or displayed by the operation for JavaFX observation and binding.
+     *
+     * @return observable characters read or displayed by the operation
+     */
     public StringProperty textProperty() { return label.textProperty(); }
+    /**
+     * Reads characters read or displayed by the operation.
+     *
+     * @return characters read or displayed by the operation
+     */
     public String getText() { return label.getText(); }
+    /**
+     * Updates characters read or displayed by the operation.
+     *
+     * @param value value to read or apply
+     */
     public void setText(String value) { label.setText(value); }
+    /**
+     * Exposes whether the chip displays its remove action for JavaFX observation and binding.
+     *
+     * @return observable whether the chip displays its remove action
+     */
     public BooleanProperty removableProperty() { return removable; }
+    /**
+     * Reports whether the chip displays its remove action.
+     *
+     * @return whether the chip displays its remove action
+     */
     public boolean isRemovable() { return removable.get(); }
+    /**
+     * Updates whether the chip displays its remove action.
+     *
+     * @param value value to read or apply
+     */
     public void setRemovable(boolean value) { removable.set(value); }
+    /**
+     * Reads on remove.
+     *
+     * @return on remove
+     */
     public EventHandler<ActionEvent> getOnRemove() { return remove.getOnAction(); }
+    /**
+     * Updates on remove.
+     *
+     * @param handler callback invoked when the event occurs
+     */
     public void setOnRemove(EventHandler<ActionEvent> handler) { remove.setOnAction(handler); }
 }

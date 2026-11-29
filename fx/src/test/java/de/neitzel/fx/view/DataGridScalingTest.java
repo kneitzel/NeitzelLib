@@ -13,14 +13,30 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** Exercises data grid scaling through its observable behavior and failure cases. */
 class DataGridScalingTest {
+    /**
+     * Test data carrying id for {@code DataGridScalingTest}.
+     *
+     * @param id identifier used to look up this entry
+     */
     record Item(long id) {}
 
+    /**
+     * Initializes JavaFX for the test class.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridGroupingTest.toolkit();
     }
 
+    /**
+     * Checks that page cycles bound rows and capture work including explicitly approved all.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pageCyclesBoundRowsAndCaptureWorkIncludingExplicitlyApprovedAll() throws Exception {
         var queries = new AtomicInteger();

@@ -14,17 +14,38 @@ import java.util.Locale;
 /** Narrow, read-only native mouse state. Unknown input state never means release. */
 @Slf4j
 final class NativeMouseButtons {
-    enum State { DOWN, UP, UNKNOWN }
-    @FunctionalInterface private interface Query { State sample() throws Throwable; }
+    /** Classifies native button state, including cases where it cannot be observed. */
+    enum State {
+        /** The native input backend reports a pressed mouse button. */
+        DOWN,
+        /** The native input backend reports a released mouse button. */
+        UP,
+        /** The native backend could not determine button state. */
+        UNKNOWN }
+    /** Samples the native mouse-button state without depending on JavaFX drag events. */
+    @FunctionalInterface private interface Query {
+        /**
+         * Queries the platform for the current native mouse-button state.
+         *
+         * @return the resulting state
+         * @throws Throwable if execution reports a failure
+         */
+        State sample() throws Throwable; }
+    /** Failed shared by {@code state()} and {@code create()}. */
     private static boolean failed;
 
+    /** Creates a native mouse buttons instance. */
     private NativeMouseButtons() { }
 
+    /** Provides the platform-specific native mouse-button query. */
     private static final class Backend {
+        /** Query retained by {@code Backend}. */
         private static final Query QUERY = create();
     }
 
-    /** Called on the JavaFX thread by floating-window geometry trackers. */
+    /** Called on the JavaFX thread by floating-window geometry trackers.
+     * @return the resulting state
+     */
     static State state() {
         if (failed || Backend.QUERY == null) return State.UNKNOWN;
         try {
@@ -37,6 +58,11 @@ final class NativeMouseButtons {
         }
     }
 
+    /**
+     * Chooses the native mouse observation for the host platform.
+     *
+     * @return the native mouse observation for the host platform
+     */
     private static Query create() {
         try {
             String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -55,11 +81,22 @@ final class NativeMouseButtons {
         return null;
     }
 
+    /**
+     * Checks whether the native backend is available for sampling.
+     *
+     * @param name name used to resolve the requested entry
+     * @return whether the native backend is available for sampling
+     */
     private static boolean present(String name) {
         String value = System.getenv(name);
         return value != null && !value.isBlank();
     }
 
+    /**
+     * Obtains native button state using the platform's desktop API.
+     *
+     * @return native button state using the platform's desktop API
+     */
     private static Query mac() {
         Linker linker = Linker.nativeLinker();
         if (!ValueLayout.JAVA_BOOLEAN.equals(linker.canonicalLayouts().get("bool"))) {
@@ -79,6 +116,11 @@ final class NativeMouseButtons {
         };
     }
 
+    /**
+     * Obtains native button state using the platform's desktop API.
+     *
+     * @return native button state using the platform's desktop API
+     */
     private static Query windows() {
         Linker linker = Linker.nativeLinker();
         SymbolLookup library = SymbolLookup.libraryLookup("user32.dll", Arena.global());
@@ -107,9 +149,16 @@ final class NativeMouseButtons {
 
     /** Both shutdown and sampling hold this monitor before accessing the display. */
     private static final class X11ConnectionState {
+        /** Set after the owner releases its resources. */
         private boolean closed;
     }
 
+    /**
+     * Obtains native button state using the platform's desktop API.
+     *
+     * @return native button state using the platform's desktop API
+     * @throws Throwable if execution reports a failure
+     */
     private static Query x11() throws Throwable {
         Linker linker = Linker.nativeLinker();
         if (!ValueLayout.JAVA_LONG.equals(linker.canonicalLayouts().get("long"))) {

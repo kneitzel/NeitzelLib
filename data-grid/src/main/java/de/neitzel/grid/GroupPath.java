@@ -2,14 +2,33 @@ package de.neitzel.grid;
 
 import java.util.*;
 
-/** Stable typed identity, independent of labels, page position and row identity. */
+/** Stable typed identity, independent of labels, page position and row identity.
+ * @param segments ordered column and value pairs identifying a group path
+ */
 public record GroupPath(List<Segment> segments) {
+    /**
+     * Identifies a grouping level by column and typed value.
+     *
+     * @param columnId identifier of the column in the query schema
+     * @param value value to read or apply
+     */
     public record Segment(String columnId, FilterValue value) {
+        /**
+         * Initializes {@code Segment} for {@code GroupPath}.
+         *
+         * @param columnId identifier of the column in the query schema
+         * @param value value to read or apply
+         */
         public Segment {
             Checks.id(columnId);
         }
     }
 
+    /**
+     * Creates the group path with ordered column and value pairs identifying a group path.
+     *
+     * @param segments ordered column and value pairs identifying a group path
+     */
     public GroupPath {
         segments = List.copyOf(segments);
         if (segments.isEmpty()) throw new IllegalArgumentException("Empty group path");
@@ -19,6 +38,13 @@ public record GroupPath(List<Segment> segments) {
                 throw new IllegalArgumentException("Repeated group column");
     }
 
+    /**
+     * Extends this path with a column and one grouping value.
+     *
+     * @param column column definition or identifier for the target value
+     * @param value value to read or apply
+     * @return the resulting group path
+     */
     public GroupPath child(String column, FilterValue value) {
         var next = new ArrayList<>(segments);
         next.add(new Segment(column, value));

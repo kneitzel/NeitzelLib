@@ -28,6 +28,7 @@ class SelectARowTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -36,6 +37,7 @@ class SelectARowTest {
 
     /**
      * A click selects the visit, including a click in a field, and a second click leaves it.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aClickSelectsTheVisit() throws Exception {
@@ -60,6 +62,7 @@ class SelectARowTest {
 
     /**
      * A click on the blank body clears Selection. Removing the element clears it too.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void theBlankBodyAndRemovalClearSelection() throws Exception {

@@ -39,6 +39,7 @@ class ShowATableOfRowsTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -55,6 +56,7 @@ class ShowATableOfRowsTest {
 
     /**
      * Each visit appears in collection order, with its fields under the headers.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void eachVisitAppearsInCollectionOrderUnderTheHeaders() throws Exception {
@@ -88,6 +90,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A row keeps the height of its own fields.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aRowKeepsTheHeightOfItsOwnFields() throws Exception {
@@ -102,6 +105,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A row whose fields are swapped still loads.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aRowWhoseFieldsAreSwappedStillLoads() throws Exception {
@@ -120,6 +124,7 @@ class ShowATableOfRowsTest {
 
     /**
      * Adding and removing a visit updates the table and the entity.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void addingAndRemovingAVisitUpdatesTheTableAndTheEntity() throws Exception {
@@ -146,6 +151,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A row scrolled out of sight still exists, and the header stays put.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aRowScrolledOutOfSightStillExists() throws Exception {
@@ -170,6 +176,7 @@ class ShowATableOfRowsTest {
 
     /**
      * An empty collection shows the headers and a blank body.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void anEmptyCollectionShowsTheHeadersAndABlankBody() throws Exception {
@@ -185,6 +192,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A table with no column fails to load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aTableWithNoColumnFailsToLoad() throws Exception {
@@ -196,6 +204,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A table that names one attribute twice fails to load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aRepeatedAttributeFailsToLoad() throws Exception {
@@ -207,6 +216,7 @@ class ShowATableOfRowsTest {
 
     /**
      * A column that is not a simple value fails to load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aComplexAttributeFailsToLoad() throws Exception {
@@ -312,6 +322,7 @@ class ShowATableOfRowsTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

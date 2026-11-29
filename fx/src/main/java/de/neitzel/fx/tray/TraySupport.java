@@ -21,37 +21,83 @@ import java.util.function.BooleanSupplier;
 public final class TraySupport implements AutoCloseable {
     /** Installed native icon. Removal must be safe from any thread. */
     @FunctionalInterface public interface Registration extends AutoCloseable {
+        /** {@inheritDoc} */
         @Override void close();
     }
 
     /** Native integration port. Return null when unsupported; callbacks may run on any thread. */
     @FunctionalInterface public interface Backend {
+        /**
+         * Connects the tray menu and quit handler to the desktop integration.
+         *
+         * @param icon graphic representing the action or content
+         * @param label display text corresponding to the stored value
+         * @param open callback for reopening the application's primary window
+         * @param quit callback requesting application shutdown
+         * @return completion of the requested operation, including a failure if it cannot finish
+         */
         CompletableFuture<Registration> install(Image icon, String label, Runnable open, Runnable quit);
     }
 
+    /** JavaFX stage hosting the interaction. */
     private final Stage stage;
+    /** Decision checked before the tray requests shutdown. */
     private final BooleanSupplier mayQuit;
+    /** Starts the example's guarded application close. */
     private final Runnable quit;
+    /** Previous implicit exit used by {@code close()}. */
     private final boolean previousImplicitExit;
+    /** Whether the requested observation is supported. */
     private final ReadOnlyBooleanWrapper available = new ReadOnlyBooleanWrapper(false);
+    /** Event handler coordinating closure of this detached window. */
     private final EventHandler<WindowEvent> closeHandler;
+    /** Set after the owner releases its resources. */
     private volatile boolean closed;
+    /** Quitting used by {@code requestQuit()}. */
     private boolean quitting;
+    /** Mapping between editor identity, factory and evaluated conditions. */
     private Registration registration;
+    /** Remove native quit used by {@code close()}. */
     private final Runnable removeNativeQuit;
+    /** Lifecycle lock used by {@code close()}. */
     private final Object lifecycleLock = new Object();
 
-    /** Attaches asynchronously to the platform tray. Call on the JavaFX application thread. */
+    /** Attaches asynchronously to the platform tray. Call on the JavaFX application thread.
+     * @param stage JavaFX stage hosting the interaction
+     * @param icon graphic representing the action or content
+     * @param label display text corresponding to the stored value
+     * @param mayQuit decision checked before the tray requests shutdown
+     * @param quit callback requesting application shutdown
+     * @return the resulting tray support
+     */
     public static TraySupport attach(Stage stage, Image icon, String label, BooleanSupplier mayQuit, Runnable quit) {
         return attach(stage, icon, label, mayQuit, quit, TraySupport::installAwt);
     }
 
-    /** Attaches using an alternate native backend; useful where AWT tray integration is unavailable. */
+    /** Attaches using an alternate native backend; useful where AWT tray integration is unavailable.
+     * @param stage JavaFX stage hosting the interaction
+     * @param icon graphic representing the action or content
+     * @param label display text corresponding to the stored value
+     * @param mayQuit decision checked before the tray requests shutdown
+     * @param quit callback requesting application shutdown
+     * @param backend platform adapter providing native desktop operations
+     * @return the resulting tray support
+     */
     public static TraySupport attach(Stage stage, Image icon, String label, BooleanSupplier mayQuit, Runnable quit, Backend backend) {
         if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Attach tray support on the JavaFX thread");
         return new TraySupport(stage, icon, label, mayQuit, quit, backend);
     }
 
+    /**
+     * Creates the tray support with JavaFX stage hosting the interaction, graphic representing the action or content.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param icon graphic representing the action or content
+     * @param label display text corresponding to the stored value
+     * @param mayQuit decision checked before the tray requests shutdown
+     * @param quit callback requesting application shutdown
+     * @param backend platform adapter providing native desktop operations
+     */
     private TraySupport(Stage stage, Image icon, String label, BooleanSupplier mayQuit, Runnable quit, Backend backend) {
         this.stage = Objects.requireNonNull(stage);
         this.mayQuit = Objects.requireNonNull(mayQuit);
@@ -79,8 +125,15 @@ public final class TraySupport implements AutoCloseable {
         });
     }
 
-    /** Whether a native icon has actually been installed; false while initialization is pending. */
+    /** Whether a native icon has actually been installed; false while initialization is pending.
+     * @return whether a native icon has actually been installed; false while initialization is pending
+     */
     public boolean isAvailable() { return available.get(); }
+    /**
+     * Exposes whether the requested observation is supported for JavaFX observation and binding.
+     *
+     * @return observable whether the requested observation is supported
+     */
     public ReadOnlyBooleanProperty availableProperty() { return available.getReadOnlyProperty(); }
 
     /** Restores and focuses the window. Call on the JavaFX thread. */
@@ -113,10 +166,24 @@ public final class TraySupport implements AutoCloseable {
         Platform.setImplicitExit(previousImplicitExit);
     }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param task operation to execute when the caller is ready
+     */
     private static void onFx(Runnable task) {
         if (Platform.isFxApplicationThread()) task.run(); else Platform.runLater(task);
     }
 
+    /**
+     * Creates the AWT tray integration on its owning thread.
+     *
+     * @param image icon presented by the native tray backend
+     * @param label display text corresponding to the stored value
+     * @param open callback for reopening the application's primary window
+     * @param quit callback requesting application shutdown
+     * @return the AWT tray integration on its owning thread
+     */
     private static CompletableFuture<Registration> installAwt(Image image, String label, Runnable open, Runnable quit) {
         CompletableFuture<Registration> result = new CompletableFuture<>();
         EventQueue.invokeLater(() -> {

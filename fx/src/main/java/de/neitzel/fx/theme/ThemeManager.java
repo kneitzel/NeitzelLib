@@ -13,19 +13,39 @@ import java.util.function.Consumer;
 
 /** Opt-in, application-owned theme lifetime. All operations use the FX application thread. */
 public final class ThemeManager implements AutoCloseable {
-    private static final Object MANAGER = new Object(), OWNER_SCENE = new Object();
+    /** Manager shared by {@code register()} and {@code applicationStyles()}. */
+    private static final Object MANAGER = new Object();
+    /** Owner scene shared by {@code link()} and {@code inherit()}. */
+    private static final Object OWNER_SCENE = new Object();
+    /** Constant for scope used by {@code ThemeManager}. */
     private static final String SCOPE = "neitzel-theme";
 
+    /**
+     * Describes a theme switch or installation error and its cause.
+     *
+     * @param message diagnostic text to present to the caller
+     * @param cause exception explaining the unsuccessful operation
+     */
     public record Failure(String message, Throwable cause) {}
 
+    /** Themes shared by {@code themes()} and {@code addTheme()}. */
     private final Map<String, Theme> themes = new LinkedHashMap<>();
+    /** Scenes shared by {@code register()} and {@code select()}. */
     private final Map<Scene, Registration> scenes = new LinkedHashMap<>();
+    /** Automatic shared by {@code inherit()} and {@code close()}. */
     private final Map<Window, Registration> automatic = new IdentityHashMap<>();
+    /** Current choice or set of choices. */
     private final ReadOnlyObjectWrapper<Theme> selected =
             new ReadOnlyObjectWrapper<>(Theme.light());
+    /** Exception explaining the unsuccessful operation. */
     private final ReadOnlyObjectWrapper<Failure> failure = new ReadOnlyObjectWrapper<>();
+    /** Installation check shared by {@code register()} and {@code select()}. */
     private Consumer<Scene> installationCheck = scene -> {};
-    private boolean closed, switching;
+    /** Set after the owner releases its resources. */
+    private boolean closed;
+    /** Switching used by {@code select()}. */
+    private boolean switching;
+    /** Windows observed during this inventory. */
     private final ListChangeListener<Window> windows =
             change -> {
                 while (change.next()) {
@@ -39,6 +59,7 @@ public final class ThemeManager implements AutoCloseable {
                 }
             };
 
+    /** Creates the theme manager with its initial state. */
     public ThemeManager() {
         requireFx();
         for (var theme : List.of(Theme.light(), Theme.dark(), Theme.highContrast()))
@@ -46,18 +67,38 @@ public final class ThemeManager implements AutoCloseable {
         Window.getWindows().addListener(windows);
     }
 
+    /**
+     * Exposes selected theme for JavaFX observation and binding.
+     *
+     * @return observable selected theme
+     */
     public ReadOnlyObjectProperty<Theme> selectedThemeProperty() {
         return selected.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes exception explaining the unsuccessful operation for JavaFX observation and binding.
+     *
+     * @return observable exception explaining the unsuccessful operation
+     */
     public ReadOnlyObjectProperty<Failure> failureProperty() {
         return failure.getReadOnlyProperty();
     }
 
+    /**
+     * Lists the theme descriptors available for selection.
+     *
+     * @return the theme descriptors available for selection
+     */
     public List<Theme> themes() {
         return List.copyOf(themes.values());
     }
 
+    /**
+     * Adds a theme to the choices available for scene registration.
+     *
+     * @param theme stylesheet descriptor to apply to the view
+     */
     public void addTheme(Theme theme) {
         check();
         if (themes.putIfAbsent(theme.id(), theme) != null)
@@ -67,12 +108,19 @@ public final class ThemeManager implements AutoCloseable {
     /**
      * Optional application CSS qualification; throwing rolls back a detectable installation
      * failure.
+     * @param check validation or consent operation to apply
      */
     public void setInstallationCheck(Consumer<Scene> check) {
         check();
         installationCheck = Objects.requireNonNull(check);
     }
 
+    /**
+     * Registers a scene or parent with the manager's theme lifecycle.
+     *
+     * @param scene JavaFX scene being installed or updated
+     * @return the resulting registration
+     */
     public Registration register(Scene scene) {
         check();
         Objects.requireNonNull(scene);
@@ -99,6 +147,12 @@ public final class ThemeManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Applies a selected theme to the registered targets.
+     *
+     * @param id identifier used to look up this entry
+     * @return the outcome of the select check
+     */
     public boolean select(String id) {
         check();
         if (switching) throw new IllegalStateException("Theme switch already in progress");
@@ -151,7 +205,10 @@ public final class ThemeManager implements AutoCloseable {
         }
     }
 
-    /** Startup fallback is explicit, and retains an explanation even after Light installs. */
+    /** Startup fallback is explicit, and retains an explanation even after Light installs.
+     * @param id identifier used to look up this entry
+     * @return the outcome of the select saved check
+     */
     public boolean selectSaved(String id) {
         if (select(id)) return true;
         var problem = failure.get();
@@ -163,13 +220,19 @@ public final class ThemeManager implements AutoCloseable {
         return false;
     }
 
-    /** Link a library-owned floating window without imposing JavaFX window ownership semantics. */
+    /** Link a library-owned floating window without imposing JavaFX window ownership semantics.
+     * @param child window inheriting theme settings from its owner
+     * @param owner object responsible for the target's lifecycle
+     */
     public static void link(Window child, Scene owner) {
         requireFx();
         child.getProperties().put(OWNER_SCENE, Objects.requireNonNull(owner));
     }
 
-    /** Copy application/default CSS to another surface without freezing a selected theme there. */
+    /** Copy application/default CSS to another surface without freezing a selected theme there.
+     * @param scene JavaFX scene being installed or updated
+     * @return the application styles result for the supplied state
+     */
     public static List<String> applicationStyles(Scene scene) {
         var manager = (ThemeManager) scene.getProperties().get(MANAGER);
         if (manager == null) return List.copyOf(scene.getStylesheets());
@@ -177,12 +240,22 @@ public final class ThemeManager implements AutoCloseable {
         return scene.getStylesheets().stream().filter(s -> !reserved.contains(s)).toList();
     }
 
+    /**
+     * Tests whether a stylesheet or marker is owned by the theme manager.
+     *
+     * @return the reserved result for the supplied state
+     */
     private Set<String> reserved() {
         Set<String> urls = new HashSet<>();
         themes.values().forEach(t -> urls.addAll(t.stylesheets()));
         return urls;
     }
 
+    /**
+     * Applies the enclosing target's theme to a registered child.
+     *
+     * @param window window associated with the operation
+     */
     private void inherit(Window window) {
         if (closed
                 || automatic.containsKey(window)
@@ -206,6 +279,11 @@ public final class ThemeManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Checks the proposed stylesheet changes before applying them.
+     *
+     * @param theme stylesheet descriptor to apply to the view
+     */
     private static void preflight(Theme theme) {
         for (String url : theme.stylesheets())
             try {
@@ -221,12 +299,21 @@ public final class ThemeManager implements AutoCloseable {
             }
     }
 
+    /** Tracks theme resources attached to a registered UI target. */
     public final class Registration implements AutoCloseable {
+        /** JavaFX scene being installed or updated. */
         private final Scene scene;
+        /** Owner bound shared by {@code install()} and {@code close()}. */
         private final boolean ownerBound;
+        /** Managed shared by {@code install()} and {@code close()}. */
         private List<String> managed = List.of();
+        /** Marked shared by {@code mark()} and {@code unmark()}. */
         private Parent marked;
-        private boolean addedClass, disposed;
+        /** Added class shared by {@code mark()} and {@code unmark()}. */
+        private boolean addedClass;
+        /** Set after listeners and UI resources have been detached. */
+        private boolean disposed;
+        /** Root changed used by {@code close()}. */
         private final ChangeListener<Parent> rootChanged =
                 (o, old, next) -> {
                     unmark(old);
@@ -234,6 +321,11 @@ public final class ThemeManager implements AutoCloseable {
                     next.applyCss();
                 };
 
+        /**
+         * Initializes {@code Registration} for {@code ThemeManager}.
+         *
+         * @param scene JavaFX scene being installed or updated
+         */
         private Registration(Scene scene) {
             this.scene = scene;
             // Standard JavaFX Dialogs bind this list to their owner. Never edit the bound target.
@@ -253,16 +345,31 @@ public final class ThemeManager implements AutoCloseable {
                         "Register a dialog's owner scene before the dialog");
         }
 
+        /**
+         * Updates ownership markers used to distinguish managed stylesheets.
+         *
+         * @param root top-level object from which traversal begins
+         */
         private void mark(Parent root) {
             marked = root;
             addedClass = !root.getStyleClass().contains(SCOPE);
             if (addedClass) root.getStyleClass().add(SCOPE);
         }
 
+        /**
+         * Updates ownership markers used to distinguish managed stylesheets.
+         *
+         * @param root top-level object from which traversal begins
+         */
         private void unmark(Parent root) {
             if (root == marked && addedClass) root.getStyleClass().remove(SCOPE);
         }
 
+        /**
+         * Installs the stylesheets required by the selected theme.
+         *
+         * @param theme stylesheet descriptor to apply to the view
+         */
         private void install(Theme theme) {
             if (marked == null) mark(scene.getRoot());
             if (ownerBound) {
@@ -283,6 +390,7 @@ public final class ThemeManager implements AutoCloseable {
             scene.getRoot().applyCss();
         }
 
+        /** Releases the resources owned by {@code Registration}. */
         public void close() {
             requireFx();
             if (disposed) return;
@@ -296,16 +404,19 @@ public final class ThemeManager implements AutoCloseable {
         }
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread())
             throw new IllegalStateException("Use the FX application thread");
     }
 
+    /** Validates a theme operation against the manager's lifecycle. */
     private void check() {
         requireFx();
         if (closed) throw new IllegalStateException("Theme manager closed");
     }
 
+    /** Releases the resources owned by {@code ThemeManager}. */
     public void close() {
         requireFx();
         if (closed) return;

@@ -38,12 +38,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Public geometry observations; native pointer movement requires an exclusive desktop opt-in. */
 class FloatingWindowGeometryTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that the layout exposes floating bounds and leaves main window geometry to the application.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void theLayoutExposesFloatingBoundsAndLeavesMainWindowGeometryToTheApplication() throws Exception {
         Fixture fixture = fixture();
@@ -56,6 +66,11 @@ class FloatingWindowGeometryTest {
         } finally { FxThread.onFx(fixture::close); }
     }
 
+    /**
+     * Checks that native titlebar and border gestures publish only after release even with a held pause.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     @EnabledIfSystemProperty(named = "neitzellib.nativeGeometryTest", matches = "true")
     void nativeTitlebarAndBorderGesturesPublishOnlyAfterReleaseEvenWithAHeldPause() throws Exception {
@@ -115,11 +130,24 @@ class FloatingWindowGeometryTest {
         }
     }
 
+    /**
+     * Computes the screen position used to drag the window's right edge.
+     *
+     * @param frame screen bounds of the observed window
+     * @return the screen position used to drag the window's right edge
+     */
     private static Point rightEdgeMidpoint(Rectangle2D frame) {
         // Avoid the rounded bottom corner, which can fall outside the native resize hit region.
         return new Point((int) frame.getMaxX() - 1, (int) (frame.getMinY() + frame.getHeight() / 2));
     }
 
+    /**
+     * Waits for the next committed floating-window geometry observation.
+     *
+     * @param fixture test state shared by the steps of this scenario
+     * @param previous state observed before applying the change
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void awaitPublishedFrame(Fixture fixture, Rectangle2D previous) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         AtomicReference<Boolean> complete = new AtomicReference<>(false);
@@ -131,6 +159,11 @@ class FloatingWindowGeometryTest {
         assertTrue(complete.get(), "Released native geometry must reach the public layout");
     }
 
+    /**
+     * Checks that another publication keeps split geometry committed during native resize.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     @EnabledIfSystemProperty(named = "neitzellib.nativeGeometryTest", matches = "true")
     void anotherPublicationKeepsSplitGeometryCommittedDuringNativeResize() throws Exception {
@@ -203,6 +236,13 @@ class FloatingWindowGeometryTest {
         }
     }
 
+    /**
+     * Waits until the client area has the expected width.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param minimum bound accepted by the target value or dimension
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void awaitClientWidth(Stage stage, double minimum) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         AtomicReference<Boolean> ready = new AtomicReference<>(false);
@@ -214,11 +254,23 @@ class FloatingWindowGeometryTest {
         assertTrue(ready.get(), "The native window's client layout must reach the starting width before splitting");
     }
 
+    /**
+     * Finds the split geometry retained by the published snapshot.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the split geometry retained by the published snapshot
+     */
     private static DockLayoutView.Split publishedSplit(DockingManager manager) {
         var area = manager.layout().windows().stream().filter(window -> !window.main()).findFirst().orElseThrow().areas().getFirst();
         return assertInstanceOf(DockLayoutView.Split.class, area.root());
     }
 
+    /**
+     * Provides the fixture step used by {@code FloatingWindowGeometryTest}.
+     *
+     * @return the fixture step used by {@code FloatingWindowGeometryTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static Fixture fixture() throws Exception {
         AtomicReference<Fixture> result = new AtomicReference<>();
         FxThread.onFx(() -> {
@@ -243,15 +295,36 @@ class FloatingWindowGeometryTest {
         return result.get();
     }
 
+    /**
+     * Reads the geometry present in the last published snapshot.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the geometry present in the last published snapshot
+     */
     private static Rectangle2D published(DockingManager manager) {
         return manager.layout().windows().stream().filter(window -> !window.main()).findFirst().orElseThrow().bounds();
     }
 
+    /**
+     * Reads the geometry of the displayed floating window.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @return the geometry of the displayed floating window
+     */
     private static Rectangle2D actual(Stage stage) {
         return new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
     }
 
+    /**
+     * Test data carrying main, floating, manager, committed for {@code FloatingWindowGeometryTest}.
+     *
+     * @param main primary workspace window
+     * @param floating detached window or content under test
+     * @param manager manager that owns the target workspace
+     * @param committed condition currently applied to the displayed results
+     */
     private record Fixture(Stage main, Stage floating, DockingManager manager, List<Rectangle2D> committed) {
+        /** Provides the close step used by {@code FloatingWindowGeometryTest}. */
         void close() { floating.hide(); main.hide(); }
     }
 }

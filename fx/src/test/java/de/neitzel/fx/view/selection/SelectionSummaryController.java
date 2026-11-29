@@ -9,14 +9,26 @@ import javafx.beans.value.ObservableValue;
 @ViewModelClass(SelectionSummaryController.Summary.class)
 public class SelectionSummaryController {
 
+    /** Supplies the summary fixture for {@code SelectionSummaryController}. */
     public static class Summary {
+        /** Summary used by {@code summaryProperty()}. */
         private final ObservableValue<String> summary;
 
+        /**
+         * Initializes the summary fixture for {@code SelectionSummaryController}.
+         *
+         * @param selection grid selection observed by the fixture controller
+         */
         public Summary(DataGridSelection<?, ?> selection) {
             summary = selection.selectionProperty().map(state ->
                     state.selectedKeys() + " · " + state.selectedElements().size() + " visible");
         }
 
+        /**
+         * Exposes summary for JavaFX observation and binding.
+         *
+         * @return observable summary
+         */
         public ObservableValue<String> summaryProperty() {
             return summary;
         }

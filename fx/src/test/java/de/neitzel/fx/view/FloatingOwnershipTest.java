@@ -34,12 +34,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Manager ownership and destination identity remain stable when windows and groups change. */
 class FloatingOwnershipTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that a floating window cannot be attached to a second manager.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aFloatingWindowCannotBeAttachedToASecondManager() throws Exception {
         FxThread.onFx(() -> {
@@ -61,6 +71,12 @@ class FloatingOwnershipTest {
         });
     }
 
+    /**
+     * Checks that a retired concrete group id never targets a new floating or split group.
+     *
+     * @param floating detached window or content under test
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aRetiredConcreteGroupIdNeverTargetsANewFloatingOrSplitGroup(boolean floating) throws Exception {
@@ -87,6 +103,11 @@ class FloatingOwnershipTest {
         });
     }
 
+    /**
+     * Checks that a generated floating area does not shadow an initial area with the same name.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aGeneratedFloatingAreaDoesNotShadowAnInitialAreaWithTheSameName() throws Exception {
         FxThread.onFx(() -> {
@@ -103,12 +124,26 @@ class FloatingOwnershipTest {
         });
     }
 
+    /**
+     * Checks that the removed or unresolved group cannot be found in the workspace.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @param group group referenced by the operation
+     */
     private static void assertMissingGroup(DockingManager manager, DockableId id, DockGroupId group) {
         MoveCheck.Rejected rejected = assertInstanceOf(MoveCheck.Rejected.class,
                 manager.checkMove(id, DockTarget.group(group)));
         assertEquals(DockFailure.Code.TARGET_NOT_FOUND, rejected.failure().code());
     }
 
+    /**
+     * Provides the fixture step used by {@code FloatingOwnershipTest}.
+     *
+     * @param centerId identifier assigned to the fixture's center group
+     * @param right group definition used on the right side of the fixture
+     * @return the fixture step used by {@code FloatingOwnershipTest}
+     */
     private static Fixture fixture(String centerId, DockGroupDefinition right) {
         List<Window> existing = List.copyOf(Window.getWindows());
         DockPane pane = new DockPane();
@@ -121,13 +156,28 @@ class FloatingOwnershipTest {
         return new Fixture(main, manager, existing);
     }
 
+    /**
+     * Test data carrying main, manager, existing for {@code FloatingOwnershipTest}.
+     *
+     * @param main primary workspace window
+     * @param manager manager that owns the target workspace
+     * @param existing object already present before the requested change
+     */
     private record Fixture(Stage main, DockingManager manager, List<Window> existing) implements AutoCloseable {
+        /**
+         * Provides the open step used by {@code FloatingOwnershipTest}.
+         *
+         * @param id identifier used to look up this entry
+         * @param area docking region associated with the operation
+         * @return the open step used by {@code FloatingOwnershipTest}
+         */
         Dockable open(String id, String area) {
             Dockable dockable = new Dockable(new DockableId(id), new TextArea(id));
             assertInstanceOf(ActionResult.Applied.class, manager.open(dockable, DockTarget.area(area)));
             return dockable;
         }
 
+        /** {@inheritDoc} */
         @Override public void close() {
             for (Window window : List.copyOf(Window.getWindows())) {
                 if (!existing.contains(window)) window.hide();

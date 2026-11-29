@@ -13,9 +13,20 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore docking layout through its observable behavior and failure cases. */
 class RestoreDockingLayoutTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that a fresh manager restores nested groups selection and overlay mode before its window is shown.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aFreshManagerRestoresNestedGroupsSelectionAndOverlayModeBeforeItsWindowIsShown() throws Exception {
         FxThread.onFx(() -> {
@@ -74,14 +85,32 @@ class RestoreDockingLayoutTest {
         });
     }
 
+    /**
+     * Counts the tabs represented by the restored workspace.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @return the resulting int
+     */
     private static int countTabs(LayoutSnapshot snapshot) {
         return snapshot.windows().stream().flatMap(window -> window.roots().stream())
                 .mapToInt(root -> countTabs(root.branch())).sum();
     }
+    /**
+     * Counts the tabs represented by the restored workspace.
+     *
+     * @param branch subtree of the docking layout
+     * @return the resulting int
+     */
     private static int countTabs(LayoutSnapshot.Branch branch) {
         return branch instanceof LayoutSnapshot.Group group ? group.tabs().size()
                 : countTabs(((LayoutSnapshot.Split) branch).first()) + countTabs(((LayoutSnapshot.Split) branch).second());
     }
+    /**
+     * Provides the manager step used by {@code RestoreDockingLayoutTest}.
+     *
+     * @param initial starting value before interaction or restore
+     * @return the manager step used by {@code RestoreDockingLayoutTest}
+     */
     private static DockingManager manager(DockLayout initial) {
         DockPane pane = new DockPane(); pane.setInitialLayout(initial);
         Stage stage = new Stage(); stage.setScene(new Scene(pane, 900, 600));

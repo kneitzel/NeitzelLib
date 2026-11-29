@@ -18,22 +18,51 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises filter editors through its observable behavior and failure cases. */
 class FilterEditorsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         DataGridTest.start();
         DataGridTest.fx(() -> javafx.application.Platform.setImplicitExit(false));
     }
 
+    /**
+     * Provides the node step used by {@code FilterEditorsTest}.
+     *
+     * @param <T> element type handled by this operation
+     * @param e editor used for the fixture interaction
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @return the node step used by {@code FilterEditorsTest}
+     */
     static <T extends Node> T node(FilterEditor e, String id, Class<T> type) {
         return type.cast(e.view().lookup("#" + id));
     }
 
+    /**
+     * Builds a candidate choice for the filter-editor fixture.
+     *
+     * @param e editor used for the fixture interaction
+     * @param id identifier used to look up this entry
+     * @param value value to read or apply
+     */
     @SuppressWarnings("unchecked")
     static void choice(FilterEditor e, String id, String value) {
         ((ComboBox<String>) e.view().lookup("#" + id)).setValue(value);
     }
 
+    /**
+     * Provides the context step used by {@code FilterEditorsTest}.
+     *
+     * @param config settings applied to the target operation
+     * @param committed condition currently applied to the displayed results
+     * @return the context step used by {@code FilterEditorsTest}
+     */
     static FilterEditorContext context(FilterColumn config, FilterCondition committed) {
         return new FilterEditorContext(
                 "x",
@@ -66,6 +95,11 @@ class FilterEditorsTest {
         });
     }
 
+    /**
+     * Checks that real fxml preserves literal text and exact locale numbers.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void realFxmlPreservesLiteralTextAndExactLocaleNumbers() throws Exception {
         DataGridTest.fx(
@@ -133,6 +167,11 @@ class FilterEditorsTest {
                 });
     }
 
+    /**
+     * Checks that lookup races failures and search never erase off batch selections.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void lookupRacesFailuresAndSearchNeverEraseOffBatchSelections() throws Exception {
         var pending = new ArrayList<CompletableFuture<FilterCandidates.Batch>>();
@@ -214,6 +253,11 @@ class FilterEditorsTest {
         DataGridTest.drain();
     }
 
+    /**
+     * Checks that configuration and capabilities fail visibly without fallback.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void configurationAndCapabilitiesFailVisiblyWithoutFallback() throws Exception {
         DataGridTest.fx(
@@ -257,6 +301,11 @@ class FilterEditorsTest {
                 });
     }
 
+    /**
+     * Checks that popup draft validation dismissal nested escape and owner cleanup.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void popupDraftValidationDismissalNestedEscapeAndOwnerCleanup() throws Exception {
         AtomicReference<FilterCondition> committed =
@@ -355,19 +404,41 @@ class FilterEditorsTest {
         DataGridTest.drain();
     }
 
+    /**
+     * Test data carrying column id, operand for {@code FilterEditorsTest}.
+     *
+     * @param columnId identifier of the column in the query schema
+     * @param operand value against which a candidate is compared
+     */
     public record Prefix(String columnId, String operand) implements FilterCondition {
+        /**
+         * Supplies the stable identifier used to match this condition to its evaluator or codec.
+         *
+         * @return the stable identifier used to match this condition to its evaluator or codec
+         */
         public String typeId() {
             return "test.prefix";
         }
     }
 
+    /** Supplies the custom editor fixture for {@code FilterEditorsTest}. */
     public static final class CustomEditor implements FilterEditor {
+        /** Value to read or apply. */
         @javafx.fxml.FXML private TextField value;
+        /** Root node of the owned presentation or layout subtree. */
         private Parent root;
+        /** Column definition or identifier for the target value. */
         private String column;
+        /** Diagnostic text to present to the caller. */
         private final javafx.beans.property.ReadOnlyStringWrapper message =
                 new javafx.beans.property.ReadOnlyStringWrapper("");
 
+        /**
+         * Provides the load step used by {@code FilterEditorsTest}.
+         *
+         * @param context context in which the operation resolves its inputs
+         * @return the load step used by {@code FilterEditorsTest}
+         */
         static CustomEditor load(FilterEditorContext context) {
             try {
                 var loader =
@@ -384,21 +455,42 @@ class FilterEditorsTest {
             }
         }
 
+        /**
+         * Provides the view step used by {@code FilterEditorsTest}.
+         *
+         * @return top-level object from which traversal begins
+         */
         public Parent view() {
             return root;
         }
 
+        /**
+         * Exposes validation message for JavaFX observation and binding.
+         *
+         * @return observable validation message
+         */
         public javafx.beans.property.ReadOnlyStringProperty validationMessageProperty() {
             return message.getReadOnlyProperty();
         }
 
+        /**
+         * Reads the typed filter draft from the test editor.
+         *
+         * @return the typed filter draft from the test editor
+         */
         public FilterCondition draft() {
             return new Prefix(column, value.getText());
         }
 
+        /** Provides the close step used by {@code FilterEditorsTest}. */
         public void close() {}
     }
 
+    /**
+     * Checks that custom fxml registration and header action respect actual source capabilities.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void customFxmlRegistrationAndHeaderActionRespectActualSourceCapabilities() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, String>>();

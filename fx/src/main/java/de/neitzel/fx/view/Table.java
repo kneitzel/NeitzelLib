@@ -156,7 +156,9 @@ public class Table extends VBox {
      * One Row per element that has been shown. A hidden element keeps its Row.
      */
     private final Map<Object, Node> rows = new IdentityHashMap<>();
+    /** Row lifetimes shared by {@code open()} and {@code onCollectionChange()}. */
     private final Map<Object, ViewLifetime> rowLifetimes = new IdentityHashMap<>();
+    /** Scope owning listeners and resources for the view. */
     private ViewLifetime lifetime;
 
     /**
@@ -245,12 +247,27 @@ public class Table extends VBox {
      * Opens the opt-in queried-result renderer on a fresh Table. Existing FXML/collection behavior
      * is unchanged. This must be called on the FX thread before legacy ViewLoader initialization.
      * The returned renderer owns rows until closed; its factory supplies mapped, already-bound nodes.
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param definitions mapped columns from which the results view is built
+     * @param factory creates a fresh instance when the owner needs it
+     * @return the resulting table results
      */
     public <K, T> TableResults<K, T> openResults(List<ResultColumn> definitions,
             java.util.function.Function<T, ResultRow> factory) {
         return openResults(definitions, factory, null);
     }
 
+    /**
+     * Creates the interactive results surface for the table.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param definitions mapped columns from which the results view is built
+     * @param factory creates a fresh instance when the owner needs it
+     * @param headerAccessory optional region displayed alongside the column headings
+     * @return the interactive results surface for the table
+     */
     <K, T> TableResults<K, T> openResults(List<ResultColumn> definitions,
             java.util.function.Function<T, ResultRow> factory, Region headerAccessory) {
         if (!javafx.application.Platform.isFxApplicationThread()) {
@@ -361,6 +378,7 @@ public class Table extends VBox {
      * @param root      the View root
      * @param viewModel the ViewModel for this View
      * @param context   the container that creates each Row
+     * @param lifetime scope owning listeners and resources for the view
      */
     static void openAll(Parent root, Object viewModel, ViewInstances context, ViewLifetime lifetime) {
         walk(root, root, viewModel, context, lifetime);
@@ -371,6 +389,7 @@ public class Table extends VBox {
      *
      * @param viewModel the ViewModel for this View
      * @param context   the container that creates each Row
+     * @param owner object responsible for the target's lifecycle
      */
     void open(Object viewModel, ViewInstances context, ViewLifetime owner) {
         if (resultMode) {
@@ -1350,6 +1369,7 @@ public class Table extends VBox {
      * Refreshes the Table when a field in the Row is edited.
      *
      * @param node the Row or one of its fields
+     * @param rowLifetime scope owning listeners attached for this row
      */
     private void watchEdits(Node node, ViewLifetime rowLifetime) {
         if (node instanceof javafx.scene.control.TextInputControl input) {
@@ -1564,6 +1584,8 @@ public class Table extends VBox {
      * @param node      a node in the View
      * @param viewModel the ViewModel for this View
      * @param context   the container that creates each Row
+     * @param root top-level object from which traversal begins
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static void walk(Node node, Parent root, Object viewModel, ViewInstances context,
                              ViewLifetime lifetime) {

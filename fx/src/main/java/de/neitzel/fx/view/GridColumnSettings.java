@@ -9,8 +9,12 @@ import javafx.util.StringConverter;
 
 import java.util.*;
 
-/** Keyboard-operable equivalents of header resizing, reordering and grouping. */
+/** Keyboard-operable equivalents of header resizing, reordering and grouping.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
+ */
 final class GridColumnSettings<K, T> {
+    /** Dialog shared by {@code show()} and {@code close()}. */
     private final Dialog<Void> dialog = new Dialog<>();
 
     /**
@@ -127,14 +131,24 @@ final class GridColumnSettings<K, T> {
         column.getSelectionModel().selectFirst();
     }
 
+    /** Opens the control for editing column order and visibility. */
     void show() {
         dialog.show();
     }
 
+    /** Releases the resources owned by {@code GridColumnSettings}. */
     void close() {
         dialog.close();
     }
 
+    /**
+     * Checks whether the requested column reordering is permitted.
+     *
+     * @param renderer component projecting result rows into JavaFX nodes
+     * @param id identifier used to look up this entry
+     * @param index zero-based position within the ordered items
+     * @return whether the requested column reordering is permitted
+     */
     private static boolean canMove(TableResults<?, ?> renderer, String id, int index) {
         var order = new ArrayList<>(renderer.columnOrder());
         if (index < 0 || index >= order.size()) return false;
@@ -145,6 +159,16 @@ final class GridColumnSettings<K, T> {
                         c -> c.fixedPosition() < 0 || order.get(c.fixedPosition()).equals(c.id()));
     }
 
+    /**
+     * Reorders the selected column using the settings dialog.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param grid grid whose query or presentation is being exercised
+     * @param renderer component projecting result rows into JavaFX nodes
+     * @param id identifier used to look up this entry
+     * @param delta signed displacement in the ordered columns
+     */
     private static <K, T> void move(
             DataGrid<K, T> grid, TableResults<K, T> renderer, String id, int delta) {
         var order = new ArrayList<>(renderer.columnOrder());
@@ -154,6 +178,16 @@ final class GridColumnSettings<K, T> {
         grid.setColumnOrder(order);
     }
 
+    /**
+     * Changes the order of grouping columns.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param grid grid whose query or presentation is being exercised
+     * @param renderer component projecting result rows into JavaFX nodes
+     * @param id identifier used to look up this entry
+     * @param delta signed displacement in the ordered columns
+     */
     private static <K, T> void moveGroup(
             DataGrid<K, T> grid, TableResults<K, T> renderer, String id, int delta) {
         var order = new ArrayList<>(renderer.groupingColumns());

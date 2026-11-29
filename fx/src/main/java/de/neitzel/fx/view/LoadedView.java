@@ -23,6 +23,7 @@ public final class LoadedView implements AutoCloseable {
      */
     private final Object viewModel;
 
+    /** Scope owning listeners and resources for the view. */
     private final ViewLifetime lifetime;
 
     /**

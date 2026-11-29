@@ -41,9 +41,16 @@ import static de.neitzel.fx.example.docking.workspace.ReferenceWorkspaceTest.onF
 /** Actual application controls plus OS input; requires an exclusive interactive desktop. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeWorkspaceTest", matches = "true")
 class NativeReferenceWorkspaceTest {
+    /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
+    /** Keys used by {@code actualDragTypingAndKeyboardReturnKeepTheEditorUntilEveryCloseAnswer()}. */
     private static final int[] KEYS = {KeyEvent.VK_DOWN, KeyEvent.VK_ENTER, KeyEvent.VK_1, KeyEvent.VK_2};
 
+    /**
+     * Checks that actual drag typing and keyboard return keep the editor until every close answer.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test @Timeout(35)
     void actualDragTypingAndKeyboardReturnKeepTheEditorUntilEveryCloseAnswer() throws Exception {
         Robot robot = new Robot();
@@ -143,6 +150,13 @@ class NativeReferenceWorkspaceTest {
         }
     }
 
+    /**
+     * Writes the native test screenshot when capture is requested.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param fixture test state shared by the steps of this scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void captureRequestedScreenshot(Robot robot, Fixture fixture) throws Exception {
         String output = System.getProperty("neitzellib.workspaceScreenshot");
         if (output == null || output.isBlank()) return;
@@ -157,6 +171,11 @@ class NativeReferenceWorkspaceTest {
         ImageIO.write(robot.createScreenCapture(frame), "png", Path.of(output).toFile());
     }
 
+    /**
+     * Checks that every close guard ran before any cleanup began.
+     *
+     * @param log recipient or record of observed operations
+     */
     private static void assertAllCheckedBeforeAnyClosed(String log) {
         for (String id : List.of("notes", "readme", "project", "changes")) {
             int checked = log.indexOf("Checked " + id + " — MAIN_WINDOW");
@@ -165,6 +184,14 @@ class NativeReferenceWorkspaceTest {
         }
     }
 
+    /**
+     * Provides the command step used by {@code NativeReferenceWorkspaceTest}.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param f f
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void command(Robot robot, Fixture f, String action) throws Exception {
         AtomicReference<TabPane> strip = new AtomicReference<>();
         AtomicReference<ContextMenu> menu = new AtomicReference<>();
@@ -190,16 +217,34 @@ class NativeReferenceWorkspaceTest {
         press(robot, KeyEvent.VK_ENTER);
     }
 
+    /**
+     * Runs the action while the expected fixture owns native focus.
+     *
+     * @param menu menu presenting the target actions
+     * @return the resulting string
+     */
     private static String focusedAction(ContextMenu menu) {
         return menu.getSkin().getNode().lookupAll(".menu-item:focused").stream()
                 .map(node -> (String) node.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT))
                 .findFirst().orElse(null);
     }
+    /**
+     * Locates the tab pane owning the tested header or content.
+     *
+     * @param content user interface content associated with the dockable
+     * @return the tab pane owning the tested header or content
+     */
     private static TabPane owningTabs(Node content) {
         Node current = content;
         while (current != null && !(current instanceof TabPane)) current = current.getParent();
         return assertInstanceOf(TabPane.class, current);
     }
+    /**
+     * Computes an on-screen point within the requested tab header.
+     *
+     * @param notes editor receiving the scenario's text or focus
+     * @return an on-screen point within the requested tab header
+     */
     private static Point headerPoint(TextArea notes) {
         TabPane tabs = owningTabs(notes);
         Node header = tabs.lookup("#" + tabs.getSelectionModel().getSelectedItem().getId());
@@ -207,6 +252,14 @@ class NativeReferenceWorkspaceTest {
         Bounds bounds = header.localToScreen(header.getBoundsInLocal());
         return new Point((int) bounds.getCenterX(), (int) bounds.getCenterY());
     }
+    /**
+     * Provides the drag step used by {@code NativeReferenceWorkspaceTest}.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param from source of the proposed transition
+     * @param to requested destination of the transition
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void drag(Robot robot, Point from, Point to) throws Exception {
         robot.mouseMove(from.x, from.y); Thread.sleep(100);
         robot.mousePress(InputEvent.BUTTON1_DOWN_MASK);
@@ -217,23 +270,60 @@ class NativeReferenceWorkspaceTest {
             }
         } finally { robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); }
     }
+    /**
+     * Sends native keyboard input to the focused control.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param notes editor receiving the scenario's text or focus
+     * @param key stable key identifying the entry
+     * @param expected outcome expected from the exercised behavior
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void type(Robot robot, TextArea notes, int key, String expected) throws Exception {
         await(() -> notes.getScene().getWindow().isFocused() && notes.getScene().getFocusOwner() == notes,
                 "Transfer must restore native/content focus without a click");
         press(robot, key);
         await(() -> expected.equals(notes.getText()), "Actual typing must preserve the selection/caret: " + expected);
     }
+    /**
+     * Provides the press step used by {@code NativeReferenceWorkspaceTest}.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param key stable key identifying the entry
+     */
     private static void press(Robot robot, int key) {
         try { robot.keyPress(key); } finally { robot.keyRelease(key); }
     }
+    /**
+     * Provides the value step used by {@code NativeReferenceWorkspaceTest}.
+     *
+     * @param <T> element type handled by this operation
+     * @param action operation to execute when the caller is ready
+     * @return the value step used by {@code NativeReferenceWorkspaceTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static <T> T value(Supplier<T> action) throws Exception {
         AtomicReference<T> result = new AtomicReference<>(); onFx(() -> result.set(action.get())); return result.get();
     }
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param message diagnostic text to present to the caller
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void await(BooleanSupplier condition, String message) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
         boolean ready;
         do { Thread.sleep(25); ready = value(condition::getAsBoolean); } while (!ready && System.nanoTime() < deadline);
         assertTrue(ready, message);
     }
+    /**
+     * Test data carrying main, notes, keyboard for {@code NativeReferenceWorkspaceTest}.
+     *
+     * @param main primary workspace window
+     * @param notes editor receiving the scenario's text or focus
+     * @param keyboard native input driver focused on the fixture
+     */
     private record Fixture(Stage main, TextArea notes, javafx.scene.robot.Robot keyboard) { }
 }

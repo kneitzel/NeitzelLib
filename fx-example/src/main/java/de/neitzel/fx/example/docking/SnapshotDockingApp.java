@@ -33,13 +33,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Keeps layout data in application memory and restores fresh content before showing another workspace. */
 public final class SnapshotDockingApp extends Application {
+    /** Constant for documents used by {@code SnapshotDockingApp}. */
     private static final List<Document> DOCUMENTS = List.of(
             new Document("notes", "primary", "Notes", "Notes loaded from the application document source."),
             new Document("readme", "secondary", "Readme", "The saved layout contains identities, not this text."),
             new Document("preview", "preview", "Preview", "Preview belongs to a nested editor split."),
             new Document("project", "tools", "Project", "Project is a temporary overlay."));
+    /** Last state retained by the example for comparison or restore. */
     private LayoutSnapshot saved;
 
+    /** {@inheritDoc} */
     @Override public void start(Stage stage) throws Exception {
         DockPane pane = loadPane();
         Label status = new Label("Rearrange the workspace, capture its layout, then restore into a fresh window.");
@@ -102,6 +105,14 @@ public final class SnapshotDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Restores the example window with the selected snapshot policy.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @param scenario restore or failure case demonstrated by the example
+     * @param failCleanup whether the scenario injects an error during resource cleanup
+     * @param sourceStatus label receiving the source workspace's restore outcome
+     */
     private static void restoreWindow(LayoutSnapshot snapshot, RestoreScenario scenario, boolean failCleanup, Label sourceStatus) {
         List<Window> visibleBefore = List.copyOf(Window.getWindows());
         Stage target = new Stage();
@@ -169,14 +180,33 @@ public final class SnapshotDockingApp extends Application {
         }
     }
 
+    /**
+     * Loads the example workspace pane from its FXML resource.
+     *
+     * @return the example workspace pane from its FXML resource
+     * @throws java.io.IOException if the input or output operation cannot be completed
+     */
     private static DockPane loadPane() throws java.io.IOException {
         return FXMLLoader.load(SnapshotDockingApp.class.getResource("SnapshotDocking.fxml"));
     }
 
+    /**
+     * Counts visible floating windows for the example's restore diagnostics.
+     *
+     * @param previous state observed before applying the change
+     * @param main primary workspace window
+     * @return the resulting long
+     */
     private static long visibleFloatingWindows(List<Window> previous, Stage main) {
         return Window.getWindows().stream().filter(window -> window != main && !previous.contains(window)).count();
     }
 
+    /**
+     * Builds the stored layout used to demonstrate off-screen window recovery.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @return the stored layout used to demonstrate off-screen window recovery
+     */
     private static LayoutSnapshot offscreenSnapshot(LayoutSnapshot snapshot) {
         return new LayoutSnapshot(snapshot.version(), snapshot.windows().stream().map(window -> window.main() ? window
                 : new LayoutSnapshot.Window(window.id(), false,
@@ -184,6 +214,12 @@ public final class SnapshotDockingApp extends Application {
                         window.roots())).toList(), snapshot.activeDockableId(), snapshot.returnPositions(), snapshot.initialIntents());
     }
 
+    /**
+     * Assembles the options for the selected restore scenario.
+     *
+     * @param scenario restore or failure case demonstrated by the example
+     * @return the resulting docking options
+     */
     private static DockingOptions restoreOptions(RestoreScenario scenario) {
         DockingOptions options = new DockingOptions();
         AtomicInteger configured = new AtomicInteger();
@@ -208,15 +244,44 @@ public final class SnapshotDockingApp extends Application {
         return options;
     }
 
+    /**
+     * Recreates example content for a saved document identifier.
+     *
+     * @param document document state supplied for presentation or persistence
+     * @return the resulting dockable
+     */
     private static Dockable content(Document document) {
         Dockable content = new Dockable(new DockableId(document.id()), new TextArea(document.text()));
         content.setTitle(document.title());
         return content;
     }
 
+    /**
+     * Describes document content to reconstruct when opening the example workspace.
+     *
+     * @param id identifier used to look up this entry
+     * @param area docking region associated with the operation
+     * @param title human-readable label displayed for the content
+     * @param text characters read or displayed by the operation
+     */
     private record Document(String id, String area, String title, String text) { }
+    /** Selects the conditions demonstrated by the next workspace restore. */
     private enum RestoreScenario {
-        NORMAL, LOAD_FAILURE, MISSING_CONTENT, PROJECT_FALLBACK, REJECT_PROJECT,
-        PARTIAL_FLOATING, OFFSCREEN, ABORT_CUSTOMIZER
+        /** Restores the complete reference workspace. */
+        NORMAL,
+            /** Demonstrates failure while resolving a saved document. */
+            LOAD_FAILURE,
+            /** Demonstrates restore when a saved dockable cannot be supplied. */
+            MISSING_CONTENT,
+            /** Exercises fallback placement for the example project view. */
+            PROJECT_FALLBACK,
+            /** Demonstrates a project placement rejected by the workspace policy. */
+            REJECT_PROJECT,
+        /** Demonstrates restoring an incomplete set of floating contents. */
+        PARTIAL_FLOATING,
+            /** Demonstrates recovery of saved window bounds outside the available screens. */
+            OFFSCREEN,
+            /** Demonstrates a failure while customizing a staged floating window. */
+            ABORT_CUSTOMIZER
     }
 }

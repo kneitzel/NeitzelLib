@@ -8,13 +8,25 @@ import java.nio.file.Path;
 
 /** Standalone entry point; resources are application-owned and released on shutdown. */
 public final class ProductGridApp extends Application {
+    /** Product data sources owned by the running example. */
     private ProductCatalog catalog;
+    /** Demo shared by {@code start()} and {@code stop()}. */
     private ProductGridDemo demo;
 
+    /**
+     * Initializes the resources used by the product grid example.
+     *
+     * @throws Exception if the underlying operation fails
+     */
     public void init() throws Exception {
         catalog = new ProductCatalog(10000);
     }
 
+    /**
+     * Creates the product grid scene and shows the application stage.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     */
     public void start(Stage stage) {
         demo =
                 new ProductGridDemo(
@@ -30,6 +42,7 @@ public final class ProductGridApp extends Application {
         stage.show();
     }
 
+    /** Releases grid, persistence and catalog resources at shutdown. */
     public void stop() {
         DemoResources.closeAll(demo, catalog);
     }

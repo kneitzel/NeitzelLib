@@ -20,13 +20,24 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/** Exercises managed view through its observable behavior and failure cases. */
 class ManagedViewTest {
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void start() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation shares view model within context and closes only the requested view.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void sharesViewModelWithinContextAndClosesOnlyTheRequestedView() throws Exception {
         FxThread.onFx(() -> {
@@ -69,6 +80,11 @@ class ManagedViewTest {
         });
     }
 
+    /**
+     * Checks that failed binding closes controller and rolls back earlier binding.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failedBindingClosesControllerAndRollsBackEarlierBinding() throws Exception {
         FxThread.onFx(() -> {
@@ -92,6 +108,11 @@ class ManagedViewTest {
         });
     }
 
+    /**
+     * Verifies that the implementation opens a component directly and detaches only its own bindings.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void opensAComponentDirectlyAndDetachesOnlyItsOwnBindings() throws Exception {
         FxThread.onFx(() -> {
@@ -112,6 +133,11 @@ class ManagedViewTest {
         });
     }
 
+    /**
+     * Checks that removing a repeat child detaches its bindings.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void removingARepeatChildDetachesItsBindings() throws Exception {
         FxThread.onFx(() -> {
@@ -140,6 +166,11 @@ class ManagedViewTest {
         });
     }
 
+    /**
+     * Checks that removing a table row detaches its bindings.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void removingATableRowDetachesItsBindings() throws Exception {
         FxThread.onFx(() -> {
@@ -163,10 +194,23 @@ class ManagedViewTest {
         });
     }
 
+    /**
+     * Resolves the FXML resource for the managed view fixture.
+     *
+     * @param path location or hierarchy used to identify the target
+     * @return the FXML resource for the managed view fixture
+     */
     private static URL fxml(String path) {
         return ManagedViewTest.class.getResource(path);
     }
 
+    /**
+     * Locates the view field used in a managed-lifetime assertion.
+     *
+     * @param root top-level object from which traversal begins
+     * @param id identifier used to look up this entry
+     * @return the view field used in a managed-lifetime assertion
+     */
     private static TextField field(javafx.scene.Node root, String id) {
         return (TextField) root.lookup(id);
     }

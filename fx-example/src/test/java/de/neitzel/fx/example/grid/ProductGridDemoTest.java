@@ -22,14 +22,26 @@ import java.util.function.BooleanSupplier;
 
 import javax.imageio.ImageIO;
 
+/** Exercises product grid demo through its observable behavior and failure cases. */
 class ProductGridDemoTest {
+    /** Uncaught shared by {@code open()} and {@code close()}. */
     static final Queue<Throwable> uncaught = new ConcurrentLinkedQueue<>();
+    /** Product data sources owned by the running example. */
     ProductCatalog catalog;
+    /** Demo shared by {@code open()} and {@code close()}. */
     ProductGridDemo demo;
+    /** JavaFX stage hosting the interaction. */
     Stage stage;
+    /** Grid configuration to apply or persist. */
     Path setup;
+    /** State observed before applying the change. */
     Thread.UncaughtExceptionHandler previous;
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startup() throws Exception {
         var ready = new CountDownLatch(1);
@@ -42,12 +54,23 @@ class ProductGridDemoTest {
         fx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param work operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void fx(Runnable work) throws Exception {
         var f = new FutureTask<Void>(work, null);
         Platform.runLater(f);
         f.get(90, TimeUnit.SECONDS);
     }
 
+    /**
+     * Prepares fresh state for each scenario.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeEach
     void open() throws Exception {
         catalog = new ProductCatalog(10000);
@@ -66,6 +89,11 @@ class ProductGridDemoTest {
         ready();
     }
 
+    /**
+     * Releases the state created by the preceding test.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @AfterEach
     void close() throws Exception {
         fx(
@@ -81,6 +109,12 @@ class ProductGridDemoTest {
         uncaught.clear();
     }
 
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     void await(BooleanSupplier condition) throws Exception {
         long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
         var value = new AtomicBoolean();
@@ -92,10 +126,20 @@ class ProductGridDemoTest {
         fail("Timed out waiting for demo state");
     }
 
+    /**
+     * Waits for the product grid to publish its ready result.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     void ready() throws Exception {
         await(() -> demo.grid.stateProperty().get().phase() == GridCoordinator.Phase.READY);
     }
 
+    /**
+     * Provides the click step used by {@code ProductGridDemoTest}.
+     *
+     * @param label display text corresponding to the stored value
+     */
     void click(String label) {
         Button button =
                 (Button)
@@ -106,6 +150,11 @@ class ProductGridDemoTest {
         button.fire();
     }
 
+    /**
+     * Checks that fxml fields align with headers after css and reorder.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fxmlFieldsAlignWithHeadersAfterCssAndReorder() throws Exception {
         fx(
@@ -146,6 +195,11 @@ class ProductGridDemoTest {
                 });
     }
 
+    /**
+     * Checks that current page checklist keeps exact original values.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void currentPageChecklistKeepsExactOriginalValues() throws Exception {
         var root = new AtomicReference<javafx.scene.Parent>();
@@ -223,6 +277,11 @@ class ProductGridDemoTest {
                                         .toList()));
     }
 
+    /**
+     * Checks that actual fxml editors source switch setup themes and capability errors.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void actualFxmlEditorsSourceSwitchSetupThemesAndCapabilityErrors() throws Exception {
         fx(
@@ -341,6 +400,11 @@ class ProductGridDemoTest {
                 });
     }
 
+    /**
+     * Checks that late success failure retry and disappearing page.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void lateSuccessFailureRetryAndDisappearingPage() throws Exception {
         fx(() -> click("Late success then failure"));
@@ -386,6 +450,11 @@ class ProductGridDemoTest {
                                         .pageIndex()));
     }
 
+    /**
+     * Checks that all cancellation supersession restoration and full materialization.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void allCancellationSupersessionRestorationAndFullMaterialization() throws Exception {
         var decision = new CompletableFuture<Boolean>();

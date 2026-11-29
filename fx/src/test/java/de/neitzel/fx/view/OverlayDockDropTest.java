@@ -34,12 +34,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** An overlay rail previews a drop without changing which overlay is open. */
 class OverlayDockDropTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that only a completed drop opens the target overlay and collapses the prior overlay.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void onlyACompletedDropOpensTheTargetOverlayAndCollapsesThePriorOverlay(Side side) throws Exception {
@@ -133,6 +144,12 @@ class OverlayDockDropTest {
         });
     }
 
+    /**
+     * Checks that expanded overlay content receives drops above the underlying editor.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void expandedOverlayContentReceivesDropsAboveTheUnderlyingEditor(Side side) throws Exception {
@@ -188,6 +205,13 @@ class OverlayDockDropTest {
         });
     }
 
+    /**
+     * Finds the group's edge region in the displayed workspace.
+     *
+     * @param layout workspace arrangement used for this operation
+     * @param side edge determining placement or geometry
+     * @param group group referenced by the operation
+     */
     private static void edge(DockLayout layout, Side side, DockGroupDefinition group) {
         switch (side) {
             case LEFT -> layout.setLeft(group);
@@ -197,28 +221,71 @@ class OverlayDockDropTest {
         }
     }
 
+    /**
+     * Measures the displayed edge extent after the drop.
+     *
+     * @param tabs tabs participating in this layout operation
+     * @param side edge determining placement or geometry
+     * @return the displayed edge extent after the drop
+     */
     private static double extent(TabPane tabs, Side side) {
         return side.isVertical() ? tabs.getWidth() : tabs.getHeight();
     }
 
+    /**
+     * Provides the group step used by {@code OverlayDockDropTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the group step used by {@code OverlayDockDropTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager) { return group(manager, "tools"); }
 
+    /**
+     * Provides the group step used by {@code OverlayDockDropTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param name name used to resolve the requested entry
+     * @return the group step used by {@code OverlayDockDropTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager, String name) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().value().equals(name)).findFirst().orElseThrow().groups().getFirst();
     }
 
+    /**
+     * Provides the tabs step used by {@code OverlayDockDropTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param id identifier used to look up this entry
+     * @return the tabs step used by {@code OverlayDockDropTest}
+     */
     private static TabPane tabs(DockPane pane, DockableId id) {
         return pane.lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .filter(tabs -> tabs.getTabs().stream().anyMatch(tab -> id.equals(tab.getUserData())))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the header step used by {@code OverlayDockDropTest}.
+     *
+     * @param tabs tabs participating in this layout operation
+     * @param id identifier used to look up this entry
+     * @return the header step used by {@code OverlayDockDropTest}
+     */
     private static Node header(TabPane tabs, DockableId id) {
         return tabs.lookup("#" + tabs.getTabs().stream().filter(tab -> id.equals(tab.getUserData()))
                 .findFirst().orElseThrow().getId());
     }
 
+    /**
+     * Provides the mouse step used by {@code OverlayDockDropTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type,
                               double screenX, double screenY, boolean down) {
         var local = source.screenToLocal(screenX, screenY);

@@ -6,8 +6,15 @@ import java.util.Map;
 
 /** Isolates the JavaFX native Quit hook, which has no public JavaFX equivalent. */
 final class MacApplicationQuit {
+    /** Initializes the mac application quit. */
     private MacApplicationQuit() {}
 
+    /**
+     * Registers the supplied close policy for macOS application quit requests.
+     *
+     * @param quit callback requesting application shutdown
+     * @return the resulting runnable
+     */
     static Runnable install(Runnable quit) {
         if (!System.getProperty("os.name", "").startsWith("Mac")) return () -> {};
         Application app = Application.GetApplication();

@@ -10,22 +10,97 @@ import java.util.Locale;
 
 /** Win32 top-level windows; unavailable process identity is never replaced by a guessed name. */
 final class WindowsForegroundDetector implements ForegroundDetector {
-    interface WindowCallback extends StdCallLibrary.StdCallCallback { boolean invoke(Pointer window, Pointer data); }
+    /** Receives each top-level window enumerated by Windows. */
+    interface WindowCallback extends StdCallLibrary.StdCallCallback {
+        /**
+         * Receives the enumerated native window through the JNA callback.
+         *
+         * @param window window associated with the operation
+         * @param data source content used to construct the result
+         * @return the outcome of the invoke check
+         */
+        boolean invoke(Pointer window, Pointer data); }
+    /** Maps the Windows APIs used to locate windows and their owning processes. */
     interface User32 extends StdCallLibrary {
+        /**
+         * Reads the native handle of the window in the foreground.
+         *
+         * @return the native handle of the window in the foreground
+         */
         Pointer GetForegroundWindow();
+        /**
+         * Obtains the process identifier associated with a window handle.
+         *
+         * @param window window associated with the operation
+         * @param pid operating-system process identifier at observation time
+         * @return the process identifier associated with a window handle
+         */
         int GetWindowThreadProcessId(Pointer window, IntByReference pid);
+        /**
+         * Copies a window caption into a UTF-16 buffer.
+         *
+         * @param window window associated with the operation
+         * @param text characters read or displayed by the operation
+         * @param size number of entries or dimensions requested by the caller
+         * @return the resulting int
+         */
         int GetWindowTextW(Pointer window, char[] text, int size);
+        /**
+         * Tests the visibility flag on a native window.
+         *
+         * @param window window associated with the operation
+         * @return the visibility flag on a native window
+         */
         boolean IsWindowVisible(Pointer window);
+        /**
+         * Enumerates top-level windows through the supplied native callback.
+         *
+         * @param callback callback invoked when the event occurs
+         * @param data source content used to construct the result
+         * @return the outcome of the enum windows check
+         */
         boolean EnumWindows(WindowCallback callback, Pointer data);
     }
+    /** Maps the process-handle operations needed to resolve executable identities on Windows. */
     interface Kernel32 extends StdCallLibrary {
+        /**
+         * Opens the process with the requested access rights.
+         *
+         * @param access requested Windows process access rights
+         * @param inherit whether the returned handle can be inherited by a child process
+         * @param pid operating-system process identifier at observation time
+         * @return the resulting pointer
+         */
         Pointer OpenProcess(int access, boolean inherit, int pid);
+        /**
+         * Copies the full executable image path for a process into a wide-character buffer.
+         *
+         * @param process native process handle used for the executable-path query
+         * @param flags native API options for the requested query
+         * @param path location or hierarchy used to identify the target
+         * @param size number of entries or dimensions requested by the caller
+         * @return the outcome of the query full process image name w check
+         */
         boolean QueryFullProcessImageNameW(Pointer process, int flags, char[] path, IntByReference size);
+        /**
+         * Releases a Windows kernel handle held by the detector.
+         *
+         * @param handle native resource identifier used by the operating system
+         * @return the outcome of the close handle check
+         */
         boolean CloseHandle(Pointer handle);
     }
+    /** User32 bindings for top-level window discovery. */
     private final User32 user = Native.load("user32", User32.class);
+    /** Kernel32 bindings for process-handle queries. */
     private final Kernel32 kernel = Native.load("kernel32", Kernel32.class);
 
+    /**
+     * Reads the handle, owning process and available caption for a window.
+     *
+     * @param handle native resource identifier used by the operating system
+     * @return the handle, owning process and available caption for a window
+     */
     private Window window(Pointer handle) {
         if (handle == null) return null;
         IntByReference pid = new IntByReference(); user.GetWindowThreadProcessId(handle, pid);
@@ -45,6 +120,11 @@ final class WindowsForegroundDetector implements ForegroundDetector {
         return new Window("hwnd:" + Long.toUnsignedString(Pointer.nativeValue(handle)), app, count > 0 ? new String(text, 0, count) : null);
     }
 
+    /**
+     * Captures the current state for use independently of later changes.
+     *
+     * @return the current state for use independently of later changes
+     */
     public Snapshot snapshot() {
         Pointer handle = user.GetForegroundWindow();
         Window window = window(handle);
@@ -52,6 +132,11 @@ final class WindowsForegroundDetector implements ForegroundDetector {
                 handle != null && window == null ? "Foreground application identity is unavailable or hosted; use a supported application or Manual mode." : "");
     }
 
+    /**
+     * Enumerates applications and windows together so callers can present a manual selection.
+     *
+     * @return the resulting inventory
+     */
     public Inventory inventory() {
         List<Window> windows = new ArrayList<>();
         var apps = new LinkedHashMap<String, Application>();

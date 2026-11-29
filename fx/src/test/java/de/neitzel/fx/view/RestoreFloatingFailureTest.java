@@ -16,11 +16,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore floating failure through its observable behavior and failure cases. */
 class RestoreFloatingFailureTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that a later customizer failure discards all prepared contents and never shows prepared hosts.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void aLaterCustomizerFailureDiscardsAllPreparedContentsAndNeverShowsPreparedHosts() throws Exception {
         FxThread.onFx(() -> {
             List<Window> existing = List.copyOf(Window.getWindows());
@@ -75,6 +86,13 @@ class RestoreFloatingFailureTest {
         });
     }
 
+    /**
+     * Provides the attach step used by {@code RestoreFloatingFailureTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param options options controlling how the operation runs
+     * @return the attach step used by {@code RestoreFloatingFailureTest}
+     */
     private static DockingManager attach(Stage stage, DockingOptions options) {
         DockPane pane = new DockPane(); pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
         stage.setScene(new Scene(pane, 700, 500)); return DockingManager.attach(stage, pane, options);

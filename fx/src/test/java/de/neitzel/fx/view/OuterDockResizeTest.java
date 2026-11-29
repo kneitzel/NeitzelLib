@@ -32,12 +32,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The public surface follows a boundary drag before publishing its finished layout. */
 class OuterDockResizeTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that side boundary resizes live and publishes once on release.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void sideBoundaryResizesLiveAndPublishesOnceOnRelease(Side side) throws Exception {
@@ -168,12 +179,28 @@ class OuterDockResizeTest {
         });
     }
 
+    /**
+     * Locates the tab surface for the edge-resize scenario.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param content user interface content associated with the dockable
+     * @return the tab surface for the edge-resize scenario
+     */
     private static javafx.scene.control.TabPane tabPane(DockPane pane, Node content) {
         return pane.lookupAll(".tab-pane").stream().map(javafx.scene.control.TabPane.class::cast)
                 .filter(tabs -> tabs.getTabs().stream().anyMatch(tab -> tab.getContent() == content))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the mouse step used by {@code OuterDockResizeTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type,
                               double screenX, double screenY, boolean down) {
         var local = source.screenToLocal(screenX, screenY);

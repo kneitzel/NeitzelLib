@@ -17,6 +17,7 @@ final class ViewModels {
     static final ViewModelContext LEGACY = new ViewModelContext();
 
     // Preserve the single-argument constructor used by custom and generated ViewModels.
+    /** Constructing shared by {@code constructingContext()} and {@code of()}. */
     private static final ThreadLocal<ViewModelContext> CONSTRUCTING = new ThreadLocal<>();
 
     /**
@@ -25,14 +26,32 @@ final class ViewModels {
     private ViewModels() {
     }
 
+    /**
+     * Obtains the view model associated with an application model.
+     *
+     * @param model application object represented by the view or result row
+     * @return the view model associated with an application model
+     */
     static Object of(Object model) {
         return of(model, null);
     }
 
+    /**
+     * Obtains the view model associated with an application model.
+     *
+     * @param model application object represented by the view or result row
+     * @param viewModelClass explicit class to resolve for the application model
+     * @return the view model associated with an application model
+     */
     static Object of(Object model, Class<?> viewModelClass) {
         return of(LEGACY, model, viewModelClass);
     }
 
+    /**
+     * Retrieves the context active during construction of a view model.
+     *
+     * @return the resulting view model context
+     */
     static ViewModelContext constructingContext() {
         ViewModelContext context = CONSTRUCTING.get();
         return context == null ? LEGACY : context;
@@ -40,6 +59,10 @@ final class ViewModels {
 
     /**
      * Gets or builds the ViewModel for this Model identity in the caller's context.
+     * @param context context in which the operation resolves its inputs
+     * @param model application object represented by the view or result row
+     * @param viewModelClass explicit class to resolve for the application model
+     * @return the resulting object
      */
     static Object of(ViewModelContext context, Object model, Class<?> viewModelClass) {
         Map<Object, Object> instances = context.viewModels();

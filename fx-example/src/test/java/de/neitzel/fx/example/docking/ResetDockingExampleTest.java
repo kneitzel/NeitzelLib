@@ -20,6 +20,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the visible reset and rule controls of the actual runnable application. */
 class ResetDockingExampleTest {
+    /**
+     * Checks that reset button reports rejection then returns the same unsaved editor.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resetButtonReportsRejectionThenReturnsTheSameUnsavedEditor() throws Exception {
         onFx(() -> {
@@ -61,11 +66,24 @@ class ResetDockingExampleTest {
         });
     }
 
+    /**
+     * Provides the button step used by {@code ResetDockingExampleTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param text characters read or displayed by the operation
+     * @return the button step used by {@code ResetDockingExampleTest}
+     */
     private static Button button(Parent root, String text) {
         return root.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> button.getText().equals(text)).findFirst().orElseThrow();
     }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void onFx(FxAction action) throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); }
@@ -82,6 +100,13 @@ class ResetDockingExampleTest {
         if (failure.get() != null) fail("Reset docking example failed", failure.get());
     }
 
+    /** Supplies the fx action fixture for {@code ResetDockingExampleTest}. */
     @FunctionalInterface
-    private interface FxAction { void run() throws Exception; }
+    private interface FxAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

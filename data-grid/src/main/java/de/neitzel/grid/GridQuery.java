@@ -4,8 +4,18 @@ import java.util.*;
 
 /**
  * Immutable query. Filters combine with AND; sort keys include the source's stable-key tie-breaker.
+ * @param filters column conditions combined in the query
+ * @param sort ordered keys determining result ordering
+ * @param page bounded page or all-row selection
  */
 public record GridQuery(List<FilterCondition> filters, List<SortKey> sort, PageRequest page) {
+    /**
+     * Creates the grid query with column conditions combined in the query, ordered keys determining result ordering.
+     *
+     * @param filters column conditions combined in the query
+     * @param sort ordered keys determining result ordering
+     * @param page bounded page or all-row selection
+     */
     public GridQuery {
         filters = List.copyOf(filters);
         sort = List.copyOf(sort);

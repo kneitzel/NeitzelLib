@@ -25,8 +25,14 @@ import java.util.function.Function;
 
 /** The example's explicit JSON shape; no adapter is registered in the fx library. */
 final class WorkspaceJson {
+    /** Initializes the workspace json. */
     private WorkspaceJson() { }
 
+    /**
+     * Configures Gson with the adapters required by stored workspace variants.
+     *
+     * @return the resulting gson
+     */
     static Gson create() {
         return new GsonBuilder().setPrettyPrinting().enableComplexMapKeySerialization()
                 .registerTypeAdapter(DockableId.class, new Identifier<>(DockableId::value, DockableId::new))
@@ -43,11 +49,20 @@ final class WorkspaceJson {
                 .create();
     }
 
+    /**
+     * Converts a typed workspace identifier to and from its persisted representation.
+     *
+     * @param <T> element type handled by this operation
+     * @param print maps a typed identifier to its stored string
+     * @param parse reconstructs a typed identifier from its stored string
+     */
     private record Identifier<T>(Function<T, String> print, Function<String, T> parse)
             implements JsonSerializer<T>, JsonDeserializer<T> {
+        /** {@inheritDoc} */
         @Override public JsonElement serialize(T value, Type type, JsonSerializationContext context) {
             return new JsonPrimitive(print.apply(value));
         }
+        /** {@inheritDoc} */
         @Override public T deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
             if (!json.isJsonPrimitive() || !json.getAsJsonPrimitive().isString()) {
                 throw new JsonParseException("An identity must be a string");
@@ -56,8 +71,15 @@ final class WorkspaceJson {
         }
     }
 
+    /**
+     * Chooses a concrete workspace variant from its serialized discriminator.
+     *
+     * @param <T> element type handled by this operation
+     * @param variants concrete record classes indexed by their persisted discriminator
+     */
     private record Tagged<T>(Map<String, Class<? extends T>> variants)
             implements JsonSerializer<T>, JsonDeserializer<T> {
+        /** {@inheritDoc} */
         @Override public JsonElement serialize(T value, Type type, JsonSerializationContext context) {
             var variant = variants.entrySet().stream().filter(entry -> entry.getValue() == value.getClass())
                     .findFirst().orElseThrow(() -> new JsonParseException("Unsupported stored layout value"));
@@ -65,6 +87,7 @@ final class WorkspaceJson {
             object.addProperty("kind", variant.getKey());
             return object;
         }
+        /** {@inheritDoc} */
         @Override public T deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
             JsonObject object = json.getAsJsonObject();
             JsonElement kind = object.get("kind");
@@ -74,7 +97,9 @@ final class WorkspaceJson {
         }
     }
 
+    /** Converts floating-window geometry to and from the workspace format. */
     private static final class Bounds implements JsonSerializer<Rectangle2D>, JsonDeserializer<Rectangle2D> {
+        /** {@inheritDoc} */
         @Override public JsonElement serialize(Rectangle2D value, Type type, JsonSerializationContext context) {
             JsonObject object = new JsonObject();
             object.addProperty("x", value.getMinX());
@@ -83,6 +108,7 @@ final class WorkspaceJson {
             object.addProperty("height", value.getHeight());
             return object;
         }
+        /** {@inheritDoc} */
         @Override public Rectangle2D deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
             JsonObject object = json.getAsJsonObject();
             return new Rectangle2D(object.get("x").getAsDouble(), object.get("y").getAsDouble(),

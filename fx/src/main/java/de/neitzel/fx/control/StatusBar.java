@@ -14,8 +14,11 @@ import javafx.scene.layout.Region;
  * Modify the item lists on the JavaFX Application Thread.
  */
 public final class StatusBar extends Region {
+    /** Region reserved for this side of the status bar. */
     private final HBox left = new HBox(8);
+    /** Region reserved for this side of the status bar. */
     private final HBox right = new HBox(8);
+    /** Horizontal layout arranging the status regions. */
     private final HBox row;
 
     /** Creates an empty status bar with independently populated left and right sides. */
@@ -51,32 +54,43 @@ public final class StatusBar extends Region {
         return right.getChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return snappedLeftInset() + row.minWidth(height) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         return snappedLeftInset() + row.prefWidth(height) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return snappedTopInset() + row.minHeight(contentWidth(width)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         return snappedTopInset() + row.prefHeight(contentWidth(width)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         row.resizeRelocate(snappedLeftInset(), snappedTopInset(), contentWidth(getWidth()),
                 Math.max(0, getHeight() - snappedTopInset() - snappedBottomInset()));
     }
 
+    /**
+     * Computes the horizontal extent available to status-bar content.
+     *
+     * @param width extent in logical pixels
+     * @return the horizontal extent available to status-bar content
+     */
     private double contentWidth(double width) {
         return width < 0 ? width : Math.max(0, width - snappedLeftInset() - snappedRightInset());
     }

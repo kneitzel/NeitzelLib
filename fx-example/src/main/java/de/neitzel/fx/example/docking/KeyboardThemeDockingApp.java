@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Keyboard menus, icon names, translated policy failures and a shared application theme. */
 public final class KeyboardThemeDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override public void start(Stage stage) {
         DockPane pane = new DockPane();
         pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
@@ -107,12 +108,25 @@ public final class KeyboardThemeDockingApp extends Application {
         ((TextArea) notes.getContent()).selectRange(2, 4);
     }
 
+    /**
+     * Creates the editor content used by this example.
+     *
+     * @param id identifier used to look up this entry
+     * @param title human-readable label displayed for the content
+     * @param text characters read or displayed by the operation
+     * @return the editor content used by this example
+     */
     private static Dockable editor(String id, String title, String text) {
         Dockable dockable = new Dockable(new DockableId(id), new TextArea(text));
         dockable.setTitle(title);
         return dockable;
     }
 
+    /**
+     * Supplies localized captions for the example's docking actions.
+     *
+     * @return localized captions for the example's docking actions
+     */
     private static ListResourceBundle translations() {
         return new ListResourceBundle() {
             @Override protected Object[][] getContents() {

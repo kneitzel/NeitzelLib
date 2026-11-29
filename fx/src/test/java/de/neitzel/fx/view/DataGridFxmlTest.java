@@ -25,23 +25,41 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises data grid fxml through its observable behavior and failure cases. */
 class DataGridFxmlTest {
+    /**
+     * Test data carrying id, text, count for {@code DataGridFxmlTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param text characters read or displayed by the operation
+     * @param count number of matching or collected entries
+     */
     public record Item(long id, String text, int count) {}
 
+    /** Supplies the model fixture for {@code DataGridFxmlTest}. */
     @Getter
     @Setter
     public static class Model {
+        /** Rows participating in this result. */
         private List<Item> rows = new ArrayList<>();
+        /** Number of product units represented by the row. */
         private int quantity = 10;
     }
 
+    /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 
+    /**
+     * Initializes JavaFX for the test class.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridTest.start();
     }
 
+    /** Constant for grid used by {@code DataGridFxmlTest}. */
     private static final String GRID =
             """
             <?import de.neitzel.fx.view.*?>
@@ -54,6 +72,11 @@ class DataGridFxmlTest {
             </DataGrid>
             """;
 
+    /**
+     * Checks that group label entries retain literal keys alongside map attributes.
+     *
+     * @throws IOException if the input or output operation cannot be completed
+     */
     @Test
     void groupLabelEntriesRetainLiteralKeysAlongsideMapAttributes() throws IOException {
         String xml = """
@@ -70,6 +93,11 @@ class DataGridFxmlTest {
                 column.getGroupLabels());
     }
 
+    /**
+     * Verifies that the implementation loads reusable tag and completion controls.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void loadsReusableTagAndCompletionControls() throws Exception {
         DataGridTest.fx(() -> {
@@ -103,6 +131,11 @@ class DataGridFxmlTest {
         });
     }
 
+    /**
+     * Checks that dismissible toolbar retains its items when reopened.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void dismissibleToolbarRetainsItsItemsWhenReopened() throws Exception {
         DataGridTest.fx(() -> {
@@ -133,6 +166,14 @@ class DataGridFxmlTest {
         });
     }
 
+    /**
+     * Provides the load step used by {@code DataGridFxmlTest}.
+     *
+     * @param fxml resource describing the view to load
+     * @param namespace namespace qualifying the stable identifier
+     * @return the load step used by {@code DataGridFxmlTest}
+     * @throws IOException if the input or output operation cannot be completed
+     */
     @SuppressWarnings("unchecked")
     private static DataGrid<Long, Item> load(String fxml, Map<String, Object> namespace)
             throws IOException {
@@ -141,6 +182,11 @@ class DataGridFxmlTest {
         return loader.load(new ByteArrayInputStream(fxml.getBytes(StandardCharsets.UTF_8)));
     }
 
+    /**
+     * Checks that ordinary fxml shows columns without starting queries.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void ordinaryFxmlShowsColumnsWithoutStartingQueries() throws Exception {
         DataGridTest.fx(() -> {
@@ -159,6 +205,11 @@ class DataGridFxmlTest {
         });
     }
 
+    /**
+     * Checks that local items refresh replace and dispose with typed queries and saved defaults.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void localItemsRefreshReplaceAndDisposeWithTypedQueriesAndSavedDefaults() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, Item>>();
@@ -213,6 +264,11 @@ class DataGridFxmlTest {
                         GridCoordinator.Phase.CLOSED, ref.get().stateProperty().get().phase()));
     }
 
+    /**
+     * Verifies that the implementation binds model collection through view loader.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void bindsModelCollectionThroughViewLoader() throws Exception {
         Path document = directory.resolve("bound.fxml");
@@ -267,6 +323,11 @@ class DataGridFxmlTest {
         DataGridTest.fx(() -> ref.get().close());
     }
 
+    /**
+     * Checks that external source is assigned without loading and uses the same fxml columns.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void externalSourceIsAssignedWithoutLoadingAndUsesTheSameFxmlColumns() throws Exception {
         var calls = new AtomicInteger();
@@ -312,6 +373,11 @@ class DataGridFxmlTest {
         });
     }
 
+    /**
+     * Checks that all public controls can be constructed by ordinary fxml.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void allPublicControlsCanBeConstructedByOrdinaryFxml() throws Exception {
         DataGridTest.fx(() -> {
@@ -363,6 +429,13 @@ class DataGridFxmlTest {
         });
     }
 
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param grid grid whose query or presentation is being exercised
+     * @param condition predicate checked against each candidate value
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void await(DataGrid<?, ?> grid, java.util.function.BooleanSupplier condition)
             throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);

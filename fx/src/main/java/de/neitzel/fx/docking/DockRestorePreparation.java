@@ -8,14 +8,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Owns prepared resolver results until they are either installed or discarded exactly once. */
+/** Owns prepared resolver results until they are either installed or discarded exactly once.
+ * @param contents dockables to prepare or close together
+ * @param missingIds identifiers that the resolver could not supply during restore
+ * @param layoutAdjusted whether the prepared layout differs from the stored layout
+ * @param rejection result explaining why the restore could not commit
+ */
 record DockRestorePreparation(Map<DockableId, Dockable> contents, List<DockableId> missingIds,
                               boolean layoutAdjusted, RestoreResult.Rejected rejection) {
+    /**
+     * Resolves saved contents while tracking resources acquired during preparation.
+     *
+     * @param candidate proposed state to validate before committing it
+     * @param resolver supplies content for identifiers encountered during restore
+     * @param fallback value used when the preferred choice is unavailable
+     * @param placement destination within the layout
+     * @return saved contents while tracking resources acquired during preparation
+     */
     static DockRestorePreparation resolve(DockLayoutCandidate candidate, DockableResolver resolver, DockTarget fallback,
                                           java.util.function.BiFunction<Dockable, ResolvedDockTarget, MoveCheck> placement) {
         return resolve(List.of(candidate), resolver, fallback, placement);
     }
 
+    /**
+     * Resolves saved contents while tracking resources acquired during preparation.
+     *
+     * @param candidates candidate values available for selection
+     * @param resolver supplies content for identifiers encountered during restore
+     * @param fallback value used when the preferred choice is unavailable
+     * @param placement destination within the layout
+     * @return saved contents while tracking resources acquired during preparation
+     */
     static DockRestorePreparation resolve(List<DockLayoutCandidate> candidates, DockableResolver resolver, DockTarget fallback,
                                           java.util.function.BiFunction<Dockable, ResolvedDockTarget, MoveCheck> placement) {
         Map<DockableId, Dockable> prepared = new LinkedHashMap<>();
@@ -88,6 +111,13 @@ record DockRestorePreparation(Map<DockableId, Dockable> contents, List<DockableI
                 !missing.isEmpty() || !fallbackContents.isEmpty(), null);
     }
 
+    /**
+     * Builds a restore rejection and releases prepared resources.
+     *
+     * @param prepared contents already created and still owned by restore preparation
+     * @param primary failure that caused preparation to abort
+     * @return a restore rejection and releases prepared resources
+     */
     static DockRestorePreparation rejected(Map<DockableId, Dockable> prepared, DockFailure primary) {
         List<DockFailure> cleanup = new ArrayList<>();
         var discarded = Collections.newSetFromMap(new IdentityHashMap<Dockable, Boolean>());

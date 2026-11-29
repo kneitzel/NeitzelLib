@@ -19,33 +19,71 @@ import java.util.function.Consumer;
 
 /** One transactional edit session. All methods run on the FX thread; close always rolls back. */
 public final class FilterPopup implements AutoCloseable {
+    /** Determines how a click outside the filter popup resolves the draft. */
     public enum Outside {
+        /** Cancels the pending operation. */
         CANCEL,
+        /** Commits a valid draft when the interaction is dismissed. */
         ACCEPT
     }
 
+    /**
+     * Configures dismissal behavior and the actions presented by the popup.
+     *
+     * @param outside policy when the user interacts outside the popup
+     * @param showOk whether to present this action in the filter popup
+     * @param showCancel whether to present this action in the filter popup
+     */
     public record Options(Outside outside, boolean showOk, boolean showCancel) {
+        /**
+         * Initializes {@code Options} for {@code FilterPopup}.
+         *
+         * @param outside policy when the user interacts outside the popup
+         * @param showOk whether to present this action in the filter popup
+         * @param showCancel whether to present this action in the filter popup
+         */
         public Options {
             Objects.requireNonNull(outside);
         }
 
+        /**
+         * Defines the initial dismissal and action-button policy.
+         *
+         * @return the resulting options
+         */
         public static Options defaults() {
             return new Options(Outside.CANCEL, true, true);
         }
     }
 
+    /** Opener shared by {@code show()} and {@code finish()}. */
     private final Node opener;
+    /** Object responsible for the target's lifecycle. */
     private final Window owner;
+    /** Editor receiving the draft, action or focus. */
     private final FilterEditor editor;
-    private final Consumer<FilterCondition> validate, commit;
+    /** Validate used by {@code finish()}. */
+    private final Consumer<FilterCondition> validate;
+    /** Commit used by {@code finish()}. */
+    private final Consumer<FilterCondition> commit;
+    /** Options controlling how the operation runs. */
     private final Options options;
+    /** Popup owned by the active UI interaction. */
     private final Popup popup = new Popup();
+    /** Exception explaining the unsuccessful operation. */
     private final Label error = new Label();
+    /** Observable disposal failure exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<RuntimeException> disposalFailure =
             new ReadOnlyObjectWrapper<>();
+    /** Root node of the owned presentation or layout subtree. */
     private final VBox root;
-    private boolean closed, reopening;
+    /** Set after the owner releases its resources. */
+    private boolean closed;
+    /** Reopening used by {@code finish()}. */
+    private boolean reopening;
+    /** Owner hidden used by {@code close()}. */
     private final EventHandler<WindowEvent> ownerHidden = e -> close();
+    /** Detached used by {@code close()}. */
     private final ChangeListener<Scene> detached =
             (o, a, b) -> {
                 if (a != b) close();
@@ -148,6 +186,7 @@ public final class FilterPopup implements AutoCloseable {
         opener.sceneProperty().addListener(detached);
     }
 
+    /** Opens a draft editor for the selected column. */
     public void show() {
         requireFx();
         if (closed) throw new IllegalStateException("Filter session closed");
@@ -166,26 +205,48 @@ public final class FilterPopup implements AutoCloseable {
                 });
     }
 
+    /**
+     * Reports callback for reopening the application's primary window.
+     *
+     * @return {@code true} when {@code !closed} evaluates to true
+     */
     public boolean isOpen() {
         return !closed;
     }
 
+    /**
+     * Reports showing.
+     *
+     * @return {@code true} when {@code popup.isShowing()} evaluates to true
+     */
     public boolean isShowing() {
         return popup.isShowing();
     }
 
+    /**
+     * Exposes disposal failure for JavaFX observation and binding.
+     *
+     * @return observable disposal failure
+     */
     public ReadOnlyObjectProperty<RuntimeException> disposalFailureProperty() {
         return disposalFailure.getReadOnlyProperty();
     }
 
+    /**
+     * Chooses the message to display after a filter operation fails.
+     *
+     * @return the message to display after a filter operation fails
+     */
     public String errorMessage() {
         return error.getText();
     }
 
+    /** Validates the edited draft and commits an accepted condition. */
     public void accept() {
         finish(true, true, false);
     }
 
+    /** Closes the editor and discards its uncommitted changes. */
     public void cancel() {
         finish(false, true, false);
     }
@@ -195,6 +256,13 @@ public final class FilterPopup implements AutoCloseable {
         finish(options.outside() == Outside.ACCEPT, false, false);
     }
 
+    /**
+     * Releases editor resources and completes the popup interaction.
+     *
+     * @param accept whether closing the popup commits its current draft
+     * @param focus node or focus policy used for activation
+     * @param clear clear action or flag selected by the caller
+     */
     private void finish(boolean accept, boolean focus, boolean clear) {
         requireFx();
         if (closed) return;
@@ -221,33 +289,57 @@ public final class FilterPopup implements AutoCloseable {
         if (focus && owner.isShowing() && opener.getScene() != null) opener.requestFocus();
     }
 
+    /**
+     * Checks whether the relevant popup control is visible.
+     *
+     * @param node scene-graph node participating in the operation
+     * @return whether the relevant popup control is visible
+     */
     private static boolean visible(Node node) {
         for (Node current = node; current != null; current = current.getParent())
             if (!current.isVisible() || current.isDisabled()) return false;
         return true;
     }
 
+    /**
+     * Collects chooser controls associated with the active editor.
+     *
+     * @return chooser controls associated with the active editor
+     */
     private List<ComboBoxBase<?>> choosers() {
         List<ComboBoxBase<?>> found = new ArrayList<>();
         collect(editor.view(), found);
         return found;
     }
 
+    /**
+     * Traverses child nodes to identify nested popup controls.
+     *
+     * @param node scene-graph node participating in the operation
+     * @param found collects nested chooser controls discovered in the subtree
+     */
     private static void collect(Node node, List<ComboBoxBase<?>> found) {
         if (node instanceof ComboBoxBase<?> chooser) found.add(chooser);
         if (node instanceof Parent parent)
             for (Node child : parent.getChildrenUnmodifiable()) collect(child, found);
     }
 
+    /**
+     * Detects whether a nested editor popup owns the interaction.
+     *
+     * @return whether a nested editor popup owns the interaction
+     */
     private boolean nested() {
         return editor.nestedPopupShowing() || choosers().stream().anyMatch(ComboBoxBase::isShowing);
     }
 
+    /** Hides nested menus and popups owned by the filter editor. */
     private void hideNested() {
         editor.closeNestedPopup();
         choosers().forEach(ComboBoxBase::hide);
     }
 
+    /** Releases the resources owned by {@code FilterPopup}. */
     public void close() {
         requireFx();
         if (closed) return;
@@ -266,6 +358,7 @@ public final class FilterPopup implements AutoCloseable {
         }
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread())
             throw new IllegalStateException("Use the FX application thread");

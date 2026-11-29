@@ -29,14 +29,20 @@ import java.util.function.Supplier;
 
 /** Explicit registration for the FX tests. Each test shares Models only within its own context. */
 final class TestViews implements ViewDependencies {
+    /** Components used by {@code isComponent()}. */
     private static final Set<Class<?>> COMPONENTS = Set.of(ActionRow.class, AddressForm.class,
             CaptionAddressForm.class, CityFirstRow.class, EnvelopeForm.class, VisitRow.class);
 
+    /** Context providing the view models used by these views. */
     private final ViewModelContext models = new ViewModelContext();
+    /** Test registry supplying the controller's dependencies. */
     private final ViewController.Registry registry = new ViewController.Registry();
+    /** Captions captured by the test views fixture. */
     private final StreetCaption captions = new StreetCaption();
+    /** Greeting captured by the test views fixture. */
     private final DeskGreeting greeting = new DeskGreeting();
 
+    /** Services used by {@code findService()}. */
     private final Map<Class<?>, Object> services = Map.of(
             ViewController.Registry.class, registry,
             CheckedStreetConverter.class, new CheckedStreetConverter(),
@@ -44,6 +50,7 @@ final class TestViews implements ViewDependencies {
             ShownAgeConverter.class, new ShownAgeConverter(),
             ReadableSourcesController.Caption.class, new ReadableSourcesController.Caption());
 
+    /** Factories used by {@code createViewObject()}. */
     private final Map<Class<?>, Supplier<?>> factories = Map.ofEntries(
             Map.entry(ActionRow.class, ActionRow::new),
             Map.entry(AddressForm.class, () -> new AddressForm(captions)),
@@ -61,20 +68,31 @@ final class TestViews implements ViewDependencies {
             Map.entry(VisitRow.class, VisitRow::new),
             Map.entry(WorkingAgeController.class, WorkingAgeController::new));
 
+    /**
+     * Provides the load step used by {@code TestViews}.
+     *
+     * @param fxml resource describing the view to load
+     * @param model application object represented by the view or result row
+     * @param dependencies service provider for loading the view and its controllers
+     * @return the load step used by {@code TestViews}
+     */
     static LoadedView load(URL fxml, Object model, TestViews dependencies) {
         return ViewLoader.loadWithDependencies(fxml, model, dependencies, dependencies.models);
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isComponent(Class<?> type) {
         return COMPONENTS.contains(type);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> Optional<T> findService(Class<T> type) {
         return Optional.ofNullable(services.get(type)).map(type::cast);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> ViewObject<T> createViewObject(Class<T> type) {
         Supplier<?> factory = factories.get(type);

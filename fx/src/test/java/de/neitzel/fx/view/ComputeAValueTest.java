@@ -24,6 +24,7 @@ class ComputeAValueTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -40,6 +41,7 @@ class ComputeAValueTest {
 
     /**
      * Computed binding shows the method result and leaves the model unchanged.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void computedBindingShowsTheMethodResultAndLeavesTheModelUnchanged() throws Exception {
@@ -59,6 +61,7 @@ class ComputeAValueTest {
 
     /**
      * Typing in another text field updates the computed label.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void typingInAnotherTextFieldUpdatesTheComputedLabel() throws Exception {
@@ -78,6 +81,7 @@ class ComputeAValueTest {
 
     /**
      * Setting a view model property updates the computed label.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void settingAViewModelPropertyUpdatesTheComputedLabel() throws Exception {
@@ -98,6 +102,7 @@ class ComputeAValueTest {
 
     /**
      * Changing the computed label does not run the method again.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void changingTheComputedLabelDoesNotRunTheMethodAgain() throws Exception {
@@ -118,6 +123,7 @@ class ComputeAValueTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

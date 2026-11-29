@@ -30,6 +30,7 @@ class CarryChildMessageTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -46,6 +47,7 @@ class CarryChildMessageTest {
 
     /**
      * A street notice on the address appears on the person as address street.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aStreetNoticeOnTheAddressAppearsOnThePersonAsAddressStreet() throws Exception {
@@ -74,6 +76,7 @@ class CarryChildMessageTest {
 
     /**
      * A nested street notice reads as person address street.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aNestedStreetNoticeReadsAsPersonAddressStreet() throws Exception {
@@ -103,6 +106,7 @@ class CarryChildMessageTest {
 
     /**
      * A bad street is owned by the address and carried as address street.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aBadStreetIsOwnedByTheAddressAndCarriedAsAddressStreet() throws Exception {
@@ -136,6 +140,7 @@ class CarryChildMessageTest {
 
     /**
      * A fixed street drops the notice from the address and the person.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aFixedStreetDropsTheNoticeFromTheAddressAndThePerson() throws Exception {
@@ -162,6 +167,7 @@ class CarryChildMessageTest {
 
     /**
      * Another bad street updates the carried notice in place.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void anotherBadStreetUpdatesTheCarriedNoticeInPlace() throws Exception {
@@ -208,6 +214,7 @@ class CarryChildMessageTest {
 
     /**
      * Clearing the address drops the carried notice and a new address brings its own.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void clearingTheAddressDropsTheCarriedNoticeAndANewAddressBringsItsOwn() throws Exception {
@@ -250,6 +257,7 @@ class CarryChildMessageTest {
 
     /**
      * Fixing the street leaves the persons own notice.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void fixingTheStreetLeavesThePersonsOwnNotice() throws Exception {
@@ -293,6 +301,7 @@ class CarryChildMessageTest {
 
     /**
      * A fixed nested street drops the notice up the path.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aFixedNestedStreetDropsTheNoticeUpThePath() throws Exception {
@@ -324,6 +333,7 @@ class CarryChildMessageTest {
 
     /**
      * A shared address carries the street notice on home and on work.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aSharedAddressCarriesTheStreetNoticeOnHomeAndOnWork() throws Exception {
@@ -354,6 +364,7 @@ class CarryChildMessageTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

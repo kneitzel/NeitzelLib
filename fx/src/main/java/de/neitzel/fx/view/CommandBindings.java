@@ -13,8 +13,10 @@ import javafx.scene.control.MenuItem;
 /** Attaches reusable commands to JavaFX action controls. */
 public final class CommandBindings {
 
+    /** Registration key used by {@code attach()}. */
     private static final Object REGISTRATION_KEY = new Object();
 
+    /** Creates a command bindings instance. */
     private CommandBindings() {
     }
 
@@ -48,6 +50,15 @@ public final class CommandBindings {
         return attach(item.getProperties(), item.disableProperty(), item.onActionProperty(), command);
     }
 
+    /**
+     * Installs the command binding on its action control.
+     *
+     * @param properties node property map holding the installed binding
+     * @param disable target disabled-state property updated from command availability
+     * @param onAction target event property receiving the command handler
+     * @param command operation invoked by the executor or UI action
+     * @return the resulting registration
+     */
     private static Registration attach(Map<Object, Object> properties, BooleanProperty disable,
                                        ObjectProperty<EventHandler<ActionEvent>> onAction, Command command) {
         Objects.requireNonNull(command);

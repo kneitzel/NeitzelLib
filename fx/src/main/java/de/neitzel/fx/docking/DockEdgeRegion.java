@@ -11,19 +11,39 @@ import java.util.function.BooleanSupplier;
 
 /** Retains a side area's extent while its split branch is replaced or hidden. */
 final class DockEdgeRegion extends Region {
+    /** Constant for divider size used by {@code DockEdgeRegion}. */
     private static final double DIVIDER_SIZE = 5;
+    /** Edge determining placement or geometry. */
     private final Side side;
+    /** Resize control for changing the group's extent. */
     private final Region divider = new Region();
+    /** Upper bound used by the current operation. */
     private final DoubleSupplier maximum;
+    /** Callback invoked after the size change is committed. */
     private final Runnable completed;
+    /** Policy checked before beginning an interactive resize. */
     private final BooleanSupplier canResize;
+    /** User interface content associated with the dockable. */
     private Node content;
+    /** Laid-out extent of the edge region. */
     private double extent = -1;
+    /** Extent retained after the last completed resize. */
     private double committedExtent = -1;
+    /** Pointer or extent sampled at the start of the resize gesture. */
     private double pressedAt;
+    /** Pointer or extent sampled at the start of the resize gesture. */
     private double pressedExtent;
+    /** Whether the current pointer gesture has progressed to a drag. */
     private boolean dragging;
 
+    /**
+     * Creates the dock edge region with edge determining placement or geometry, bound accepted by the target value or dimension.
+     *
+     * @param side edge determining placement or geometry
+     * @param maximum bound accepted by the target value or dimension
+     * @param canResize whether the requested divider change is permitted
+     * @param completed callback invoked after the size change is committed
+     */
     DockEdgeRegion(Side side, DoubleSupplier maximum, BooleanSupplier canResize, Runnable completed) {
         this.side = side;
         this.maximum = maximum;
@@ -74,12 +94,18 @@ final class DockEdgeRegion extends Region {
         });
     }
 
+    /** Discards an in-progress edge resize. */
     private void cancelResize() {
         dragging = false;
         extent = committedExtent;
         requestLayout();
     }
 
+    /**
+     * Updates user interface content associated with the dockable.
+     *
+     * @param content user interface content associated with the dockable
+     */
     void setContent(Node content) {
         managedProperty().unbind();
         visibleProperty().unbind();
@@ -96,11 +122,24 @@ final class DockEdgeRegion extends Region {
         requestLayout();
     }
 
+    /**
+     * Tests whether an edge resize would change the stored extent.
+     *
+     * @param width extent in logical pixels
+     * @param height extent in logical pixels
+     * @return whether an edge resize would change the stored extent
+     */
     boolean changesPreferredExtent(Double width, Double height) {
         Double requested = side.isVertical() ? width : height;
         return requested != null && Double.compare(requested, committedExtent) != 0;
     }
 
+    /**
+     * Stores the new preferred size along the edge's resize axis.
+     *
+     * @param width extent in logical pixels
+     * @param height extent in logical pixels
+     */
     void updatePreferredExtent(Double width, Double height) {
         Double requested = side.isVertical() ? width : height;
         if (requested == null) return;
@@ -109,14 +148,27 @@ final class DockEdgeRegion extends Region {
         requestLayout();
     }
 
+    /**
+     * Reads the last committed extent on the resize axis.
+     *
+     * @return the last committed extent on the resize axis
+     */
     double committedExtent() { initializeExtent(); return committedExtent; }
 
+    /** Sets the initial edge size before interactive resizing begins. */
     private void initializeExtent() {
         if (extent >= 0 || content == null) return;
         extent = expandedPreference(content, side.isVertical());
         committedExtent = extent;
     }
 
+    /**
+     * Reads the preferred extent to restore when expanded.
+     *
+     * @param node scene-graph node participating in the operation
+     * @param width extent in logical pixels
+     * @return the preferred extent to restore when expanded
+     */
     private static double expandedPreference(Node node, boolean width) {
         if (node instanceof DockGroupSurface anchor) return width ? anchor.expandedWidth() : anchor.expandedHeight();
         if (!(node instanceof javafx.scene.control.SplitPane split)) return width ? node.prefWidth(-1) : node.prefHeight(-1);
@@ -133,33 +185,58 @@ final class DockEdgeRegion extends Region {
         return extent + (width ? split.getInsets().getLeft() + split.getInsets().getRight()
                 : split.getInsets().getTop() + split.getInsets().getBottom());
     }
+    /**
+     * Exposes edge determining placement or geometry.
+     *
+     * @return edge determining placement or geometry
+     */
     Side side() { return side; }
+    /**
+     * Reports whether an interactive divider resize is active.
+     *
+     * @return whether an interactive divider resize is active
+     */
     boolean isResizing() { return dragging; }
 
+    /** {@inheritDoc} */
     @Override protected double computePrefWidth(double height) {
         return side.isVertical() ? displayedExtent() + dividerSize() : content == null ? 0 : content.prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override protected double computePrefHeight(double width) {
         return side.isHorizontal() ? displayedExtent() + dividerSize() : content == null ? 0 : content.prefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override protected double computeMinWidth(double height) {
         return content == null ? 0 : content.minWidth(height) + (side.isVertical() ? dividerSize() : 0);
     }
 
+    /** {@inheritDoc} */
     @Override protected double computeMinHeight(double width) {
         return content == null ? 0 : content.minHeight(width) + (side.isHorizontal() ? dividerSize() : 0);
     }
 
+    /**
+     * Measures the divider along the resize axis.
+     *
+     * @return the divider along the resize axis
+     */
     private double dividerSize() { return DockGroupPane.allCollapsed(content) ? 0 : DIVIDER_SIZE; }
 
+    /**
+     * Measures the currently laid out extent of the edge region.
+     *
+     * @return the currently laid out extent of the edge region
+     */
     private double displayedExtent() {
         initializeExtent();
         return DockGroupPane.allCollapsed(content)
                 ? side.isVertical() ? content.prefWidth(-1) : content.prefHeight(-1) : extent;
     }
 
+    /** {@inheritDoc} */
     @Override protected void layoutChildren() {
         if (content == null) return;
         double dividerSize = dividerSize();

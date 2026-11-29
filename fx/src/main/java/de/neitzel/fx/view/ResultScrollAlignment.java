@@ -10,14 +10,30 @@ import javafx.scene.layout.VBox;
 
 /** Makes equal normalized scroll values represent equal pixel offsets in queried results. */
 final class ResultScrollAlignment implements AutoCloseable {
+    /** Column or tab header targeted by the interaction. */
     private final HBox header;
+    /** Scrollable or rendered portion below the header. */
     private final VBox body;
+    /** Original minimum used by {@code close()}. */
     private final double originalMinimum;
+    /** Original padding used by {@code close()}. */
     private final Insets originalPadding;
+    /** Body padding used by {@code close()}. */
     private final ObjectBinding<Insets> bodyPadding;
+    /** Bound accepted by the target value or dimension. */
     private final DoubleBinding minimum;
+    /** Viewport difference used by {@code close()}. */
     private final DoubleBinding viewportDifference;
 
+    /**
+     * Creates the result scroll alignment with column or tab header targeted by the interaction, scrollable or rendered portion below the header.
+     *
+     * @param header column or tab header targeted by the interaction
+     * @param body scrollable or rendered portion below the header
+     * @param headerScroll scroll pane containing the column headings
+     * @param bodyScroll scroll pane containing the data rows
+     * @param hasHeaderAccessory whether an extra header region consumes part of the viewport
+     */
     ResultScrollAlignment(
             HBox header, VBox body, ScrollPane headerScroll, ScrollPane bodyScroll,
             boolean hasHeaderAccessory) {
@@ -51,6 +67,7 @@ final class ResultScrollAlignment implements AutoCloseable {
         header.minWidthProperty().bind(minimum);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         header.minWidthProperty().unbind();

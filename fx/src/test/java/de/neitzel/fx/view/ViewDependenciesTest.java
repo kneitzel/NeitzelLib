@@ -32,13 +32,24 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Exercises view dependencies through its observable behavior and failure cases. */
 class ViewDependenciesTest {
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startFx() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation creates controllers for each view and include and releases each once.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void createsControllersForEachViewAndIncludeAndReleasesEachOnce() throws Exception {
         FxThread.onFx(() -> {
@@ -64,6 +75,11 @@ class ViewDependenciesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation creates exact components and releases children as their models are removed.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void createsExactComponentsAndReleasesChildrenAsTheirModelsAreRemoved() throws Exception {
         FxThread.onFx(() -> {
@@ -103,6 +119,11 @@ class ViewDependenciesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation rolls back every acquired object when a component load fails.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void rollsBackEveryAcquiredObjectWhenAComponentLoadFails() throws Exception {
         FxThread.onFx(() -> {
@@ -119,6 +140,11 @@ class ViewDependenciesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation resolves converters and distinguishes missing services from lookup failure.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resolvesConvertersAndDistinguishesMissingServicesFromLookupFailure() throws Exception {
         FxThread.onFx(() -> {
@@ -146,36 +172,62 @@ class ViewDependenciesTest {
         });
     }
 
+    /**
+     * Provides the controller step used by {@code ViewDependenciesTest}.
+     *
+     * @param view presentation node or object associated with the model
+     * @param id identifier used to look up this entry
+     * @return the controller step used by {@code ViewDependenciesTest}
+     */
     private static ViewController controller(LoadedView view, String id) {
         return (ViewController) view.getRoot().lookup(id).getUserData();
     }
 
+    /**
+     * Provides the load step used by {@code ViewDependenciesTest}.
+     *
+     * @param resource classpath location of the FXML document to load
+     * @param model application object represented by the view or result row
+     * @param source source of the values used by the operation
+     * @param models context providing the view models for this view
+     * @return the load step used by {@code ViewDependenciesTest}
+     */
     private static LoadedView load(String resource, Object model, ViewDependencies source, ViewModelContext models) {
         URL fxml = ViewDependenciesTest.class.getResource(resource);
         return ViewLoader.loadWithDependencies(fxml, model, source, models);
     }
 
+    /** Supplies the dependencies fixture for {@code ViewDependenciesTest}. */
     private static final class Dependencies implements ViewDependencies {
+        /** Test registry supplying the controller's dependencies. */
         private final ViewController.Registry registry = new ViewController.Registry();
+        /** Services used by {@code findService()}. */
         private final Map<Class<?>, Object> services = new HashMap<>(Map.of(
                 ViewController.Registry.class, registry,
                 PrefixedAgeConverter.class, new PrefixedAgeConverter(new AgeUnit())));
+        /** Releases used by {@code createViewObject()}. */
         private final Map<Object, Integer> releases = new IdentityHashMap<>();
+        /** Address factory used by {@code createViewObject()}. */
         private Function<StreetCaption, AddressForm> addressFactory = AddressForm::new;
+        /** Lookup failure used by {@code findService()}. */
         private RuntimeException lookupFailure;
+        /** Fail on release used by {@code createViewObject()}. */
         private boolean failOnRelease;
 
+        /** {@inheritDoc} */
         @Override
         public boolean isComponent(Class<?> type) {
             return type == VisitRow.class || (type == AddressForm.class && addressFactory != null);
         }
 
+        /** {@inheritDoc} */
         @Override
         public <T> Optional<T> findService(Class<T> type) {
             if (type == Localizer.class && lookupFailure != null) throw lookupFailure;
             return Optional.ofNullable(services.get(type)).map(type::cast);
         }
 
+        /** {@inheritDoc} */
         @Override
         public <T> ViewObject<T> createViewObject(Class<T> type) {
             Object instance;

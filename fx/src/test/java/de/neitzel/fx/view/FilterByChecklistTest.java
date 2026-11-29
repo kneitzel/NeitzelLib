@@ -33,6 +33,7 @@ class FilterByChecklistTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -41,6 +42,7 @@ class FilterByChecklistTest {
 
     /**
      * Confirming a subset hides the rest, and the same Row comes back when the Filter is cleared.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void confirmingASubsetHidesTheOtherRows() throws Exception {
@@ -72,6 +74,7 @@ class FilterByChecklistTest {
 
     /**
      * All checked is no Filter. A later value is shown. None checked hides every Row.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void allCheckedLeavesNoFilterAndNoneCheckedHidesEveryRow() throws Exception {
@@ -104,6 +107,7 @@ class FilterByChecklistTest {
 
     /**
      * An edit that fails the Filter hides that Row and keeps the new value on the entity.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void anEditThatFailsTheFilterHidesTheRow() throws Exception {
@@ -126,6 +130,7 @@ class FilterByChecklistTest {
 
     /**
      * A click outside the popup keeps the previous Filter.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aClickOutsideKeepsThePreviousFilter() throws Exception {

@@ -27,6 +27,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -43,6 +44,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Both ways text field shows the name and typing updates the model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void bothWaysTextFieldShowsTheNameAndTypingUpdatesTheModel() throws Exception {
@@ -61,6 +63,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Toward view label shows the name follows the field and does not write the model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void towardViewLabelShowsTheNameFollowsTheFieldAndDoesNotWriteTheModel() throws Exception {
@@ -83,6 +86,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Entity setter after load leaves the text control unchanged.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void entitySetterAfterLoadLeavesTheTextControlUnchanged() throws Exception {
@@ -100,6 +104,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Binding a read only getter fails the load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void bindingAReadOnlyGetterFailsTheLoad() throws Exception {
@@ -116,6 +121,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Binding a method declared on object fails the load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void bindingAMethodDeclaredOnObjectFailsTheLoad() throws Exception {
@@ -132,6 +138,7 @@ class ShowAndEditOneAttributeTest {
 
     /**
      * Null integer attribute uses an integer property.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void nullIntegerAttributeUsesAnIntegerProperty() throws Exception {
@@ -149,6 +156,7 @@ class ShowAndEditOneAttributeTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

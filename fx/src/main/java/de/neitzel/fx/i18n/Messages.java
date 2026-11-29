@@ -20,30 +20,58 @@ import java.util.Set;
 
 /** A live ResourceBundle for FXML, controller injection and immediate Java lookups. */
 public final class Messages extends ResourceBundle {
+    /** Rules shared by {@code values()} and {@code read()}. */
     private static final Control RULES = Control.getControl(Control.FORMAT_PROPERTIES);
+    /** Context tracking the active locale and its resources. */
     private final Localizer localizer;
+    /** Ordered resource families consulted for message lookup. */
     private final List<Localizer.Family> families;
+    /** Setup and revision obtained by the preceding read. */
     private Locale loaded;
+    /** Entries used by {@code values()}. */
     private Map<String,String> entries;
 
+    /**
+     * Creates the messages with context tracking the active locale and its resources, ordered resource families consulted for message lookup.
+     *
+     * @param localizer context tracking the active locale and its resources
+     * @param families ordered resource families consulted for message lookup
+     */
     Messages(Localizer localizer, List<Localizer.Family> families) {
         this.localizer = localizer;
         this.families = families;
     }
 
-    /** Opt-in live label for JavaFX property binding. */
+    /** Opt-in live label for JavaFX property binding.
+     * @param key stable key identifying the entry
+     * @return the resulting observable value
+     */
     public javafx.beans.value.ObservableValue<String> observable(String key) {
         return localizer.localeProperty().map(locale -> text(key));
     }
 
+    /**
+     * Resolves the localized text associated with a message key.
+     *
+     * @param key stable key identifying the entry
+     * @param arguments values interpolated into the message format
+     * @return the localized text associated with a message key
+     */
     public String text(String key, Object... arguments) {
         String pattern = getString(key);
         return arguments.length == 0 ? pattern : new MessageFormat(pattern, getLocale()).format(arguments);
     }
 
+    /**
+     * Exposes context tracking the active locale and its resources.
+     *
+     * @return context tracking the active locale and its resources
+     */
     public Localizer localizer() { return localizer; }
+    /** {@inheritDoc} */
     @Override public Locale getLocale() { return localizer.getLocale(); }
 
+    /** {@inheritDoc} */
     @Override protected Object handleGetObject(String key) {
         String value = values().get(Objects.requireNonNull(key));
         if (value != null) return value;
@@ -53,10 +81,23 @@ public final class Messages extends ResourceBundle {
 
     /** FXMLLoader checks containsKey before getString. Every key has a visible fallback. */
     @Override public boolean containsKey(String key) { Objects.requireNonNull(key); return true; }
+    /**
+     * Checks whether the catalog contains the requested key.
+     *
+     * @param key stable key identifying the entry
+     * @return whether the catalog contains the requested key
+     */
     public boolean defines(String key) { return values().containsKey(key); }
+    /** {@inheritDoc} */
     @Override public Enumeration<String> getKeys() { return Collections.enumeration(values().keySet()); }
+    /** {@inheritDoc} */
     @Override protected Set<String> handleKeySet() { return values().keySet(); }
 
+    /**
+     * Reads the message values available for the requested locale.
+     *
+     * @return the message values available for the requested locale
+     */
     private synchronized Map<String,String> values() {
         Locale current = getLocale();
         if (current.equals(loaded)) return entries;
@@ -73,6 +114,13 @@ public final class Messages extends ResourceBundle {
         return entries;
     }
 
+    /**
+     * Loads catalog values from the resource identified by the caller.
+     *
+     * @param family resource family from which locale variants are loaded
+     * @param locale language and region used for message lookup
+     * @param result outcome produced by the operation
+     */
     private static void read(Localizer.Family family, Locale locale, Map<String,String> result) {
         String file = RULES.toBundleName(family.path(), locale) + ".properties";
         try {

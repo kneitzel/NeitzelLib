@@ -25,10 +25,17 @@ final class LoadSession {
      */
     private final List<BindingList> bindingLists = new ArrayList<>();
 
+    /** Binding failure shared by {@code recordFailure()} and {@code checkFailure()}. */
     private Throwable bindingFailure;
 
     // JavaFX reports exceptions from a property listener to the thread's uncaught handler.
     // Keep a synchronous Component failure with the load that triggered that property change.
+    /**
+     * Retains the first failure encountered while loading the view.
+     *
+     * @param failure exception explaining the unsuccessful operation
+     * @return the outcome of the record failure check
+     */
     static boolean recordFailure(Throwable failure) {
         Deque<LoadSession> stack = STACK.get();
         if (stack == null) return false;
@@ -41,6 +48,7 @@ final class LoadSession {
         return true;
     }
 
+    /** Rethrows a failure captured during view loading. */
     void checkFailure() {
         if (bindingFailure instanceof RuntimeException runtime) throw runtime;
         if (bindingFailure instanceof Error error) throw error;

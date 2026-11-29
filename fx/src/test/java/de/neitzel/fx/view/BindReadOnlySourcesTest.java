@@ -23,13 +23,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** DirectBinding reads declared observables toward the view. */
 class BindReadOnlySourcesTest {
+    /** Constant for document used by {@code BindReadOnlySourcesTest}. */
     private static final URL DOCUMENT = BindReadOnlySourcesTest.class.getResource("readable-sources.fxml");
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation follows only dependencies of the view model source.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void followsOnlyDependenciesOfTheViewModelSource() throws Exception {
         FxThread.onFx(() -> {
@@ -67,6 +78,13 @@ class BindReadOnlySourcesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation identifies an invalid write back with its document and endpoints.
+     *
+     * @param direction requested ordering or movement direction
+     * @param temporary temporary fixture directory supplied by JUnit
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @ValueSource(strings = {"both", "model"})
     void identifiesAnInvalidWriteBackWithItsDocumentAndEndpoints(String direction, @TempDir Path temporary)
@@ -85,6 +103,11 @@ class BindReadOnlySourcesTest {
         });
     }
 
+    /**
+     * Provides the context step used by {@code BindReadOnlySourcesTest}.
+     *
+     * @return the context step used by {@code BindReadOnlySourcesTest}
+     */
     private static TestViews context() {
         return new TestViews();
     }

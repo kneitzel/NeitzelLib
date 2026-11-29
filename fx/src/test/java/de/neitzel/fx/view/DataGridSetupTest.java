@@ -17,35 +17,73 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises data grid setup through its observable behavior and failure cases. */
 class DataGridSetupTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         DataGridTest.start();
         DataGridTest.fx(() -> Platform.setImplicitExit(false));
     }
 
+    /** Supplies the source fixture for {@code DataGridSetupTest}. */
     static class Source implements GridSource<Integer, String> {
+        /** Counter recording submitted queries. */
         List<GridQuery> queries = new ArrayList<>();
+        /** Options controlling how the operation runs. */
         List<QueryOptions> options = new ArrayList<>();
+        /** Operation retained until its decision or result becomes available. */
         List<CompletableFuture<PageResult<Integer, String>>> pending = new ArrayList<>();
 
+        /**
+         * Describes the operations and typed conditions this source can execute.
+         *
+         * @return the operations and typed conditions this source can execute
+         */
         public SourceCapabilities capabilities() {
             return new SourceCapabilities(true, true, 100);
         }
 
+        /**
+         * Identifies the filter evaluator used by the selected data source.
+         *
+         * @return the filter evaluator used by the selected data source
+         */
         public String filterExecutionId() {
             return "local";
         }
 
+        /**
+         * Checks the requested condition against the source's supported semantics before execution.
+         *
+         * @param filter typed condition applied to a mapped column
+         */
         public void validateFilter(FilterCondition filter) {
             if (!(filter instanceof TextFilter))
                 throw new UnsupportedOperationException("Only text comparisons supported");
         }
 
+        /**
+         * Provides the query step used by {@code DataGridSetupTest}.
+         *
+         * @param q requested filtering, ordering and page
+         * @return the query step used by {@code DataGridSetupTest}
+         */
         public QueryExecution<Integer, String> query(GridQuery q) {
             return query(q, QueryOptions.defaults());
         }
 
+        /**
+         * Provides the query step used by {@code DataGridSetupTest}.
+         *
+         * @param q requested filtering, ordering and page
+         * @param o consent and threshold settings for the requested execution
+         * @return the query step used by {@code DataGridSetupTest}
+         */
         public QueryExecution<Integer, String> query(GridQuery q, QueryOptions o) {
             queries.add(q);
             options.add(o);
@@ -60,6 +98,12 @@ class DataGridSetupTest {
             };
         }
 
+        /**
+         * Builds a successful result for the simulated source operation.
+         *
+         * @param index zero-based position within the ordered items
+         * @param model application object represented by the view or result row
+         */
         void success(int index, String model) {
             pending.get(index)
                     .complete(
@@ -71,11 +115,16 @@ class DataGridSetupTest {
         }
     }
 
+    /** Supplies the harness fixture for {@code DataGridSetupTest}. */
     static class Harness {
+        /** Source of the values used by the operation. */
         Source source = new Source();
+        /** Set after listeners and UI resources have been detached. */
         AtomicInteger disposed = new AtomicInteger();
+        /** Grid whose query or presentation is being exercised. */
         DataGrid<Integer, String> grid;
 
+        /** Initializes the harness fixture for {@code DataGridSetupTest}. */
         Harness() {
             grid =
                     new DataGrid<>(
@@ -96,6 +145,12 @@ class DataGridSetupTest {
             grid.configureSetups("items", 1, Map.of("a", "text", "b", "text"), Map.of());
         }
 
+        /**
+         * Builds the candidate setup used for the restore scenario.
+         *
+         * @param page bounded page or all-row selection
+         * @return the candidate setup used for the restore scenario
+         */
         GridSetup candidate(PageRequest page) {
             return new GridSetup(
                     1,
@@ -110,12 +165,24 @@ class DataGridSetupTest {
         }
     }
 
+    /**
+     * Provides the create step used by {@code DataGridSetupTest}.
+     *
+     * @return the create step used by {@code DataGridSetupTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static Harness create() throws Exception {
         var ref = new AtomicReference<Harness>();
         DataGridTest.fx(() -> ref.set(new Harness()));
         return ref.get();
     }
 
+    /**
+     * Reports whether the requested fixture data or document has finished loading.
+     *
+     * @param h fixture containing the grid and its controlled source
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void loaded(Harness h) throws Exception {
         DataGridTest.fx(h.grid::load);
         DataGridTest.drain();
@@ -123,6 +190,11 @@ class DataGridSetupTest {
         DataGridTest.drain();
     }
 
+    /**
+     * Checks that startup restore issues one query and publishes layout and rows together.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void startupRestoreIssuesOneQueryAndPublishesLayoutAndRowsTogether() throws Exception {
         var h = create();
@@ -156,6 +228,11 @@ class DataGridSetupTest {
                 });
     }
 
+    /**
+     * Checks that decode validation query and row construction failures preserve committed state.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void decodeValidationQueryAndRowConstructionFailuresPreserveCommittedState() throws Exception {
         var h = create();
@@ -216,6 +293,11 @@ class DataGridSetupTest {
                 });
     }
 
+    /**
+     * Checks that newer query and layout changes supersede restore and late approval.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void newerQueryAndLayoutChangesSupersedeRestoreAndLateApproval() throws Exception {
         var h = create();
@@ -262,6 +344,11 @@ class DataGridSetupTest {
                 });
     }
 
+    /**
+     * Checks that all restore requires fresh confirmation and cancel does not install layout.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void allRestoreRequiresFreshConfirmationAndCancelDoesNotInstallLayout() throws Exception {
         var h = create();
@@ -317,6 +404,11 @@ class DataGridSetupTest {
                 });
     }
 
+    /**
+     * Checks that saving leaves draft open and restore cancels it only after guard allows.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void savingLeavesDraftOpenAndRestoreCancelsItOnlyAfterGuardAllows() throws Exception {
         var h = create();

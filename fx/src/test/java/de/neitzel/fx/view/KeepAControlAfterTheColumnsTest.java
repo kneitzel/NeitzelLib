@@ -25,6 +25,7 @@ class KeepAControlAfterTheColumnsTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -33,6 +34,7 @@ class KeepAControlAfterTheColumnsTest {
 
     /**
      * The remove button stays its own size and the row is wide enough to show it.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aControlAfterTheFieldsKeepsItsOwnWidth() throws Exception {

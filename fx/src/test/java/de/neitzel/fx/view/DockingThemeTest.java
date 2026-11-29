@@ -20,12 +20,23 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises docking theme through its observable behavior and failure cases. */
 class DockingThemeTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that application theme styles headers and both drag previews across windows.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void applicationThemeStylesHeadersAndBothDragPreviewsAcrossWindows() throws Exception {
         FxThread.onFx(() -> {
             var existing = List.copyOf(Window.getWindows());
@@ -79,6 +90,11 @@ class DockingThemeTest {
             }
         });
     }
+    /**
+     * Checks that split and outer dividers are themeable before any pointer interaction.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void splitAndOuterDividersAreThemeableBeforeAnyPointerInteraction() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -109,17 +125,44 @@ class DockingThemeTest {
         });
     }
 
+    /**
+     * Checks the rendered color of the docked tab header.
+     *
+     * @param node scene-graph node participating in the operation
+     */
     private static void assertHeaderColor(Node node) {
         assertEquals(Color.web("#f1e2c3"), ((Region) node).getBackground().getFills().getFirst().getFill());
     }
+    /**
+     * Creates the content used to exercise docking in this scenario.
+     *
+     * @param name name used to resolve the requested entry
+     * @return the content used to exercise docking in this scenario
+     */
     private static Dockable dockable(String name) {
         Dockable result = new Dockable(new DockableId(name), new TextArea(name)); result.setTitle(name); return result;
     }
+    /**
+     * Provides the header step used by {@code DockingThemeTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param text characters read or displayed by the operation
+     * @return the header step used by {@code DockingThemeTest}
+     */
     private static Node header(Node root, String text) {
         return root.lookupAll(".dock-tab-header").stream()
                 .filter(node -> node.lookup(".tab-label") instanceof Label label && text.equals(label.getText()))
                 .findFirst().orElseThrow();
     }
+    /**
+     * Provides the mouse step used by {@code DockingThemeTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type, double x, double y, boolean down) {
         var local = source.screenToLocal(x, y);
         source.fireEvent(new MouseEvent(type, local.getX(), local.getY(), x, y, MouseButton.PRIMARY, 1,

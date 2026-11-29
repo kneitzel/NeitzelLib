@@ -32,22 +32,47 @@ import javax.imageio.ImageIO;
 @EnabledIfSystemProperty(named = "neitzellib.nativeGridTest", matches = "true")
 @Timeout(120)
 class DataGridNativeInteractionTest {
+    /**
+     * Test data carrying id, type, status for {@code DataGridNativeInteractionTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @param status observable outcome displayed for this operation
+     */
     record Item(long id, String type, String status) {}
 
+    /** JavaFX stage hosting the interaction. */
     Stage stage;
+    /** Input driver used to reproduce the interaction. */
     Robot robot;
+    /** Pointer shared by {@code open()} and {@code close()}. */
     java.awt.Robot pointer;
+    /** Grid whose query or presentation is being exercised. */
     DataGrid<Long, Item> grid;
+    /** Themes shared by {@code open()} and {@code close()}. */
     ThemeManager themes;
+    /** Root node of the owned presentation or layout subtree. */
     VBox root;
+    /** Drag done shared by {@code close()} and {@code begin()}. */
     CountDownLatch dragDone;
+    /** Fx failures shared by {@code open()} and {@code close()}. */
     final List<Throwable> fxFailures = new CopyOnWriteArrayList<>();
+    /** Previous exception handler shared by {@code open()} and {@code close()}. */
     Thread.UncaughtExceptionHandler previousExceptionHandler;
+    /** Editors currently associated with open documents. */
     Map<Long, TextField> editors = new HashMap<>();
-    AtomicInteger queries = new AtomicInteger(),
-            created = new AtomicInteger(),
-            disposed = new AtomicInteger();
+    /** Counter recording submitted queries. */
+    AtomicInteger queries = new AtomicInteger();
+    /** Created shared by {@code open()} and {@code close()}. */
+    AtomicInteger created = new AtomicInteger();
+    /** Set after listeners and UI resources have been detached. */
+    AtomicInteger disposed = new AtomicInteger();
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridTest.start();
@@ -58,6 +83,11 @@ class DataGridNativeInteractionTest {
                     + " or IDE access");
     }
 
+    /**
+     * Probes whether this desktop accepts synthetic native input.
+     *
+     * @return whether this desktop accepts synthetic native input
+     */
     private static boolean canPostInput() {
         if (!System.getProperty("os.name").startsWith("Mac")) return true;
         var library =
@@ -69,6 +99,11 @@ class DataGridNativeInteractionTest {
                 != 0;
     }
 
+    /**
+     * Prepares fresh state for each scenario.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeEach
     void open() throws Exception {
         pointer = new java.awt.Robot();
@@ -169,6 +204,11 @@ class DataGridNativeInteractionTest {
                         + fx(stage::getOutputScaleX));
     }
 
+    /**
+     * Releases the state created by the preceding test.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @AfterEach
     void close() throws Exception {
         if (stage == null) return;
@@ -188,6 +228,11 @@ class DataGridNativeInteractionTest {
         assertEquals(created.get(), disposed.get(), "Close releases all retained rows");
     }
 
+    /**
+     * Checks that resize preview escape bounds and release.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resizePreviewEscapeBoundsAndRelease() throws Exception {
         var before = setup();
@@ -212,6 +257,11 @@ class DataGridNativeInteractionTest {
         System.out.println("PASS native resize preview/Escape/default intent/minimum/release");
     }
 
+    /**
+     * Checks that header reorder fixed invalid outside and escape.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void headerReorderFixedInvalidOutsideAndEscape() throws Exception {
         var original = order();
@@ -262,6 +312,11 @@ class DataGridNativeInteractionTest {
                         + " sort");
     }
 
+    /**
+     * Checks that grouping add duplicate unmapped chip reorder outside escape and remove.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void groupingAddDuplicateUnmappedChipReorderOutsideEscapeAndRemove() throws Exception {
         var original = order();
@@ -313,6 +368,11 @@ class DataGridNativeInteractionTest {
                         + " reorder/duplicate/unmapped/outside/Escape/removal/disabled capability");
     }
 
+    /**
+     * Checks that edge scroll stops outside and keeps headers aligned.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void edgeScrollStopsOutsideAndKeepsHeadersAligned() throws Exception {
         fx(() -> {
@@ -371,6 +431,11 @@ class DataGridNativeInteractionTest {
                 "PASS native edge hover/outside stop/header-body alignment/offscreen drop");
     }
 
+    /**
+     * Checks that disclosure focus drafts filter isolation and themes.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void disclosureFocusDraftsFilterIsolationAndThemes() throws Exception {
         Node heading =
@@ -421,16 +486,33 @@ class DataGridNativeInteractionTest {
                         + " themes");
     }
 
+    /**
+     * Checks that the gesture preserved the source query state.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void unchangedSource() throws Exception {
         assertEquals(1, queries.get());
         assertEquals(0, disposed.get());
         assertTrue(setup().sort().isEmpty());
     }
 
+    /**
+     * Provides the path step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @param value value to read or apply
+     * @return the path step used by {@code DataGridNativeInteractionTest}
+     */
     private static GroupPath path(String value) {
         return new GroupPath(List.of(new GroupPath.Segment("type", new FilterValue.Text(value))));
     }
 
+    /**
+     * Provides the header step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @return the header step used by {@code DataGridNativeInteractionTest}
+     */
     private HBox header(String id) {
         return (HBox)
                 grid.lookupAll(".column-cell").stream()
@@ -439,14 +521,31 @@ class DataGridNativeInteractionTest {
                         .orElseThrow();
     }
 
+    /**
+     * Locates the text displayed by the fixture for comparison.
+     *
+     * @param id identifier used to look up this entry
+     * @return the text displayed by the fixture for comparison
+     */
     private Node label(String id) {
         return header(id).getChildren().getFirst();
     }
 
+    /**
+     * Locates the visible scroll bar in the grid fixture.
+     *
+     * @return the visible scroll bar in the grid fixture
+     */
     private HBox bar() {
         return (HBox) grid.lookup(".data-grid-grouping");
     }
 
+    /**
+     * Locates the grouping chip used as a native input target.
+     *
+     * @param id identifier used to look up this entry
+     * @return the grouping chip used as a native input target
+     */
     private HBox chip(String id) {
         return (HBox)
                 bar().getChildren().stream()
@@ -455,18 +554,43 @@ class DataGridNativeInteractionTest {
                         .orElseThrow();
     }
 
+    /**
+     * Provides the setup step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @return the setup step used by {@code DataGridNativeInteractionTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private GridSetup setup() throws Exception {
         return fx(grid::snapshotSetup);
     }
 
+    /**
+     * Reads the current display order after the exercised interaction.
+     *
+     * @return the current display order after the exercised interaction
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private List<String> order() throws Exception {
         return setup().columns().stream().map(GridSetup.ColumnState::id).toList();
     }
 
+    /**
+     * Reads grouping order from the visible test controls.
+     *
+     * @return grouping order from the visible test controls
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private List<String> groups() throws Exception {
         return fx(grid::groupingColumns);
     }
 
+    /**
+     * Measures the target control in logical pixels.
+     *
+     * @param id identifier used to look up this entry
+     * @return the target control in logical pixels
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private ColumnWidth width(String id) throws Exception {
         return setup().columns().stream()
                 .filter(c -> c.id().equals(id))
@@ -475,6 +599,15 @@ class DataGridNativeInteractionTest {
                 .width();
     }
 
+    /**
+     * Locates the screen point used for the next input gesture.
+     *
+     * @param n target node for the input gesture
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @return the screen point used for the next input gesture
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private Point2D point(Node n, double x, double y) throws Exception {
         return fx(() -> {
             root.applyCss();
@@ -485,6 +618,7 @@ class DataGridNativeInteractionTest {
         });
     }
 
+    /** Provides the focus step used by {@code DataGridNativeInteractionTest}. */
     private void focus() {
         boolean ownedFocus =
                 javafx.stage.Window.getWindows().stream()
@@ -492,6 +626,12 @@ class DataGridNativeInteractionTest {
         assertTrue(ownedFocus, "Stop input if fixture and its owned popups lose focus");
     }
 
+    /**
+     * Checks that the event target belongs to the currently displayed test controls.
+     *
+     * @param window window associated with the operation
+     * @return the outcome of the belongs to fixture check
+     */
     private boolean belongsToFixture(javafx.stage.Window window) {
         for (var current = window; current != null; ) {
             if (current == stage) return true;
@@ -503,6 +643,12 @@ class DataGridNativeInteractionTest {
         return false;
     }
 
+    /**
+     * Provides the press step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @param p p
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void press(Point2D p) throws Exception {
         fx(() -> {
             focus();
@@ -514,6 +660,12 @@ class DataGridNativeInteractionTest {
         pause(100);
     }
 
+    /**
+     * Begins a native interaction sequence against the displayed fixture.
+     *
+     * @param n target node for the input gesture
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void begin(Node n) throws Exception {
         dragDone = new CountDownLatch(1);
         var completed = dragDone;
@@ -527,6 +679,12 @@ class DataGridNativeInteractionTest {
         pause(160);
     }
 
+    /**
+     * Requests the selected item or group at the proposed position.
+     *
+     * @param end screen position where the gesture ends
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void move(Point2D end) throws Exception {
         Point2D start = fx(() -> new Point2D(robot.getMouseX(), robot.getMouseY()));
         for (int i = 1; i <= 12; i++) {
@@ -541,6 +699,11 @@ class DataGridNativeInteractionTest {
         pause(70);
     }
 
+    /**
+     * Provides the release step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void release() throws Exception {
         pointer.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
         if (dragDone != null) {
@@ -553,11 +716,23 @@ class DataGridNativeInteractionTest {
         pause(140);
     }
 
+    /**
+     * Provides the click step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @param n target node for the input gesture
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void click(Node n) throws Exception {
         press(point(n, .5, .5));
         release();
     }
 
+    /**
+     * Provides the key step used by {@code DataGridNativeInteractionTest}.
+     *
+     * @param code stable classification of the requested outcome
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void key(KeyCode code) throws Exception {
         fx(() -> {
             focus();
@@ -576,6 +751,12 @@ class DataGridNativeInteractionTest {
         }
     }
 
+    /**
+     * Captures the fixture's visible or persisted state for assertions.
+     *
+     * @param name name used to resolve the requested entry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private void capture(String name) throws Exception {
         Path dir = Path.of(System.getProperty("neitzellib.nativeGridOutput", "target/native-grid"));
         Files.createDirectories(dir);
@@ -599,16 +780,37 @@ class DataGridNativeInteractionTest {
         ImageIO.write(output, "png", dir.resolve(name + ".png").toFile());
     }
 
+    /**
+     * Allows outstanding JavaFX events and layout work to complete.
+     *
+     * @param ms duration in milliseconds
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     private static void pause(long ms) throws InterruptedException {
         Thread.sleep(ms);
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param <V> type of the associated value
+     * @param action operation to execute when the caller is ready
+     * @return the resulting v
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static <V> V fx(Callable<V> action) throws Exception {
         var task = new FutureTask<>(action);
         Platform.runLater(task);
         return task.get(5, TimeUnit.SECONDS);
     }
 
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param message diagnostic text to present to the caller
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void waitFor(BooleanSupplier condition, String message) throws Exception {
         long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
         while (System.nanoTime() < until) {

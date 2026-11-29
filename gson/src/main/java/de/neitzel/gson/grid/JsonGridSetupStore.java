@@ -15,20 +15,35 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /** Optional file store: safe opaque identities, strict JSON, locked compare-and-atomic-replace. */
 public final class JsonGridSetupStore implements GridSetupStore {
+    /** Jvm locks used by {@code save()}. */
     private static final ReentrantLock[] JVM_LOCKS = new ReentrantLock[64];
 
     static {
         Arrays.setAll(JVM_LOCKS, i -> new ReentrantLock());
     }
 
+    /** Configuration directory containing the stored setups. */
     private final Path directory;
+    /** Serialized representation used by the persistence codec. */
     private final GridSetupJson json;
 
+    /**
+     * Creates the json grid setup store with configuration directory containing the stored setups, serialized representation used by the persistence codec.
+     *
+     * @param directory configuration directory containing the stored setups
+     * @param json serialized representation used by the persistence codec
+     */
     public JsonGridSetupStore(Path directory, GridSetupJson json) {
         this.directory = Objects.requireNonNull(directory).toAbsolutePath().normalize();
         this.json = Objects.requireNonNull(json);
     }
 
+    /**
+     * Computes the configuration file location for a grid storage key.
+     *
+     * @param key stable key identifying the entry
+     * @return the configuration file location for a grid storage key
+     */
     public Path path(Key key) {
         String identity =
                 key.gridId().length()
@@ -40,6 +55,7 @@ public final class JsonGridSetupStore implements GridSetupStore {
         return directory.resolve(hash(identity.getBytes(StandardCharsets.UTF_8)) + ".json");
     }
 
+    /** {@inheritDoc} */
     @Override
     public Stored load(Key key) throws IOException {
         Path path = path(key);
@@ -63,12 +79,14 @@ public final class JsonGridSetupStore implements GridSetupStore {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public String revision(Key key) throws IOException {
         Path path = path(key);
         return Files.exists(path) ? hash(Files.readAllBytes(path)) : "absent";
     }
 
+    /** {@inheritDoc} */
     @Override
     public String save(Key key, String expected, GridSetup setup) throws IOException {
         // Encode fully before touching the existing document or acquiring its lock.
@@ -114,6 +132,12 @@ public final class JsonGridSetupStore implements GridSetupStore {
         }
     }
 
+    /**
+     * Computes the digest used to identify a stored revision.
+     *
+     * @param bytes encoded content read from native memory or storage
+     * @return the digest used to identify a stored revision
+     */
     private static String hash(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));

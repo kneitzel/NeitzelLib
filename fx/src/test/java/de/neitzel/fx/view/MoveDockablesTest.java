@@ -14,8 +14,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Placement commands retain live contents and publish completed moves. */
 class MoveDockablesTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void start() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that an unchanged position needs no new placement permission.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void anUnchangedPositionNeedsNoNewPlacementPermission() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -38,6 +48,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that an incorrect factory cannot discard already open content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void anIncorrectFactoryCannotDiscardAlreadyOpenContent() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -56,6 +71,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that a failed factory reports the cause without opening content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void aFailedFactoryReportsTheCauseWithoutOpeningContent() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -73,6 +93,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that a factory cannot open a different identity than requested.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void aFactoryCannotOpenADifferentIdentityThanRequested() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -94,6 +119,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that cleanup failure is reported alongside the placement rejection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void cleanupFailureIsReportedAlongsideThePlacementRejection() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -112,6 +142,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that rejected factory content is discarded but prepared content remains with its caller.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void rejectedFactoryContentIsDiscardedButPreparedContentRemainsWithItsCaller() throws Exception {
         FxThread.onFx(() -> {
             DockLayout initial = new DockLayout();
@@ -145,6 +180,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation checks are side effect free and execution rechecks the captured rule.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void checksAreSideEffectFreeAndExecutionRechecksTheCapturedRule() throws Exception {
         FxThread.onFx(() -> {
             DockLayout initial = new DockLayout();
@@ -179,6 +219,11 @@ class MoveDockablesTest {
         });
     }
 
+    /**
+     * Checks that moves the same editor before another tab and publishes once.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void movesTheSameEditorBeforeAnotherTabAndPublishesOnce() throws Exception {
         FxThread.onFx(() -> {
             DockLayout initial = new DockLayout();

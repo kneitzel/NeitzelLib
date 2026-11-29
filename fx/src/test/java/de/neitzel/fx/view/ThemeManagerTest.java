@@ -17,11 +17,19 @@ import org.junit.jupiter.api.*;
 
 import java.util.*;
 
+/** Exercises theme manager through its observable behavior and failure cases. */
 class ThemeManagerTest {
+    /** Uncaught shared by {@code captureFxErrors()} and {@code verifyFxErrors()}. */
     private static final java.util.Queue<Throwable> uncaught =
             new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Uncaught-exception handler restored when the fixture finishes. */
     private static Thread.UncaughtExceptionHandler previousHandler;
 
+    /**
+     * Prepares fresh state for each scenario.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeEach
     void captureFxErrors() throws Exception {
         DataGridTest.fx(
@@ -32,6 +40,11 @@ class ThemeManagerTest {
                 });
     }
 
+    /**
+     * Releases the state created by the preceding test.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @AfterEach
     void verifyFxErrors() throws Exception {
         DataGridTest.fx(() -> Thread.currentThread().setUncaughtExceptionHandler(previousHandler));
@@ -40,12 +53,22 @@ class ThemeManagerTest {
         assertTrue(errors.isEmpty(), "Uncaught FX errors: " + errors);
     }
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         DataGridTest.start();
         DataGridTest.fx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that opt in switch preserves application styles and close removes only owned styles.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void optInSwitchPreservesApplicationStylesAndCloseRemovesOnlyOwnedStyles() throws Exception {
         DataGridTest.fx(
@@ -85,6 +108,11 @@ class ThemeManagerTest {
                 });
     }
 
+    /**
+     * Checks that missing theme and detectable partial installation roll back every scene.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void missingThemeAndDetectablePartialInstallationRollBackEveryScene() throws Exception {
         DataGridTest.fx(
@@ -120,6 +148,11 @@ class ThemeManagerTest {
                 });
     }
 
+    /**
+     * Checks that filter draft nested chooser dialog and future owned window follow live theme.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void filterDraftNestedChooserDialogAndFutureOwnedWindowFollowLiveTheme() throws Exception {
         DataGridTest.fx(
@@ -224,6 +257,11 @@ class ThemeManagerTest {
                 });
     }
 
+    /**
+     * Checks that docking floating windows inherit without changing window ownership.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void dockingFloatingWindowsInheritWithoutChangingWindowOwnership() throws Exception {
         DataGridTest.fx(

@@ -16,8 +16,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Establishes the starting desktop state once; never used to repair focus after a tested operation. */
 final class NativeFixtureFocus {
+    /** Initializes the native fixture focus. */
     private NativeFixtureFocus() { }
 
+    /**
+     * Brings the fixture to the foreground and establishes keyboard focus.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param editor editor receiving the draft, action or focus
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void establish(Robot robot, TextArea editor) throws Exception {
         Point original = MouseInfo.getPointerInfo().getLocation();
         AtomicReference<Point> client = new AtomicReference<>();

@@ -18,19 +18,41 @@ import java.util.concurrent.*;
 
 /** Application-owned composition; existing person-desk launcher and legacy Table are unchanged. */
 public final class ProductGridDemo extends VBox implements AutoCloseable {
+    /** Grid whose query or presentation is being exercised. */
     public final DataGrid<Long, Product> grid;
+    /** Themes shared by {@code install()} and {@code close()}. */
     public final ThemeManager themes = new ThemeManager();
-    public final ComboBox<String> sourcePicker = new ComboBox<>(), themePicker = new ComboBox<>();
+    /** Choice control used to change the running demo configuration. */
+    public final ComboBox<String> sourcePicker = new ComboBox<>();
+    /** Choice control used to change the running demo configuration. */
+    public final ComboBox<String> themePicker = new ComboBox<>();
+    /** Controls affecting the behavior of the next example source request. */
     public final TextArea diagnostics = new TextArea();
+    /** Diagnostic text to present to the caller. */
     public final Label message = new Label();
+    /** Product data sources owned by the running example. */
     public final ProductCatalog catalog;
+    /** Scheduler for delayed fixture or demo operations. */
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor();
-    private final DiagnosticSource memory, jdbc;
+    /** Source used for the corresponding local or JDBC execution path. */
+    private final DiagnosticSource memory;
+    /** Source used for the corresponding local or JDBC execution path. */
+    private final DiagnosticSource jdbc;
+    /** Most recently requested operation or query. */
     private DiagnosticSource requested;
+    /** Codec used to read or write a persisted representation. */
     private final GridSetupJson codec = new GridSetupJson();
+    /** Filesystem location of the saved grid setup. */
     private final Path setupFile;
+    /** Set after the owner releases its resources. */
     private boolean closed;
 
+    /**
+     * Creates the product grid demo with product data sources owned by the running example, file used to persist this example's grid settings.
+     *
+     * @param catalog product data sources owned by the running example
+     * @param setupFile file used to persist this example's grid settings
+     */
     public ProductGridDemo(ProductCatalog catalog, Path setupFile) {
         this.catalog = catalog;
         this.setupFile = setupFile;
@@ -278,11 +300,24 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
         grid.load();
     }
 
+    /** Represents a catalog mutation the demo may execute and report. */
     @FunctionalInterface
     private interface Work {
+        /**
+         * Executes the requested example operation and reports its outcome.
+         *
+         * @throws Exception if the underlying operation fails
+         */
         void run() throws Exception;
     }
 
+    /**
+     * Builds an example button bound to the supplied action.
+     *
+     * @param text characters read or displayed by the operation
+     * @param action operation to execute when the caller is ready
+     * @return an example button bound to the supplied action
+     */
     private Button button(String text, Work action) {
         var b = new Button(text);
         b.setOnAction(
@@ -297,10 +332,21 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
         return b;
     }
 
+    /**
+     * Applies the supplied catalog change and refreshes its presentation.
+     *
+     * @param work operation to execute when the caller is ready
+     */
     private void mutate(Work work) {
         mutate(work, grid::refresh);
     }
 
+    /**
+     * Applies the supplied catalog change and refreshes its presentation.
+     *
+     * @param work operation to execute when the caller is ready
+     * @param publish callback accepting the committed result
+     */
     private void mutate(Work work, Runnable publish) {
         CompletableFuture.runAsync(
                         () -> {
@@ -322,6 +368,11 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
                                         }));
     }
 
+    /**
+     * Writes the current grid configuration.
+     *
+     * @throws java.io.IOException if the input or output operation cannot be completed
+     */
     public void save() throws java.io.IOException {
         String document = codec.encode(grid.snapshotSetup());
         Files.createDirectories(setupFile.toAbsolutePath().getParent());
@@ -365,6 +416,12 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
                         new PageRequest.Paged(0, 50)));
     }
 
+    /**
+     * Converts an earlier saved setup to the current grid definition.
+     *
+     * @param old state observed before applying the change
+     * @return the resulting grid setup
+     */
     private static GridSetup migrateLegacy(GridSetup old) {
         var columns =
                 old.columns().stream()
@@ -401,10 +458,17 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
                 old.formatVersion(), old.definitionId(), 2, columns, sorts, filters, old.page());
     }
 
+    /**
+     * Changes the selected product's name.
+     *
+     * @param id identifier used to look up this entry
+     * @return the resulting string
+     */
     private static String rename(String id) {
         return id.equals("group") ? "category" : id;
     }
 
+    /** Loads the grid configuration stored by the example. */
     public void restore() {
         grid.restoreSetup(
                 () -> {
@@ -417,6 +481,11 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
                 });
     }
 
+    /**
+     * Adds a diagnostic message to the example's visible activity log.
+     *
+     * @param text characters read or displayed by the operation
+     */
     private void log(String text) {
         Platform.runLater(
                 () -> {
@@ -427,10 +496,16 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
                 });
     }
 
+    /**
+     * Installs the example controls and grid connections.
+     *
+     * @param scene JavaFX scene being installed or updated
+     */
     public void install(Scene scene) {
         themes.register(scene);
     }
 
+    /** Releases the resources owned by {@code ProductGridDemo}. */
     public void close() {
         closed = true;
         DemoResources.closeAll(grid, themes, clock::shutdown);

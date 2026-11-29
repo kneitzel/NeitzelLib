@@ -50,12 +50,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Split gestures are observed through visible controls and the public layout. */
 class SplitDockGroupsByGestureTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that an edge drop creates the previewed adjacent group.
+     *
+     * @param edge side of the docking pane used for layout
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void anEdgeDropCreatesThePreviewedAdjacentGroup(Side edge) throws Exception {
@@ -105,6 +116,11 @@ class SplitDockGroupsByGestureTest {
         });
     }
 
+    /**
+     * Checks that split menu explains rejected directions and uses the same move operation.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void splitMenuExplainsRejectedDirectionsAndUsesTheSameMoveOperation() throws Exception {
         FxThread.onFx(() -> {
@@ -153,6 +169,12 @@ class SplitDockGroupsByGestureTest {
         });
     }
 
+    /**
+     * Checks that a rejected edge split falls back to joining the target group.
+     *
+     * @param restriction placement rule injected into the gesture scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @ValueSource(strings = {"directions", "minimum", "placement"})
     void aRejectedEdgeSplitFallsBackToJoiningTheTargetGroup(String restriction) throws Exception {
@@ -199,6 +221,11 @@ class SplitDockGroupsByGestureTest {
         });
     }
 
+    /**
+     * Checks that a sole tab dropped at its own edge is an explicit no change.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aSoleTabDroppedAtItsOwnEdgeIsAnExplicitNoChange() throws Exception {
         FxThread.onFx(() -> {
@@ -233,6 +260,13 @@ class SplitDockGroupsByGestureTest {
         });
     }
 
+    /**
+     * Checks that a persistent group remains an invisible drop target and restores its extent.
+     *
+     * @param edge side of the docking pane used for layout
+     * @param releaseSpace whether an empty group retains its layout extent
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @CsvSource({"LEFT,true", "RIGHT,true", "TOP,true", "BOTTOM,true",
             "LEFT,false", "RIGHT,false", "TOP,false", "BOTTOM,false"})
@@ -296,6 +330,13 @@ class SplitDockGroupsByGestureTest {
         });
     }
 
+    /**
+     * Provides the header step used by {@code SplitDockGroupsByGestureTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param title human-readable label displayed for the content
+     * @return the header step used by {@code SplitDockGroupsByGestureTest}
+     */
     private static Node header(DockPane pane, String title) {
         return pane.lookupAll(".tab").stream().filter(node -> {
             Node label = node.lookup(".tab-label");
@@ -303,6 +344,15 @@ class SplitDockGroupsByGestureTest {
         }).findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the mouse step used by {@code SplitDockGroupsByGestureTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type,
                               double screenX, double screenY, boolean down) {
         var local = source.screenToLocal(screenX, screenY);

@@ -14,9 +14,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Group presentation is exercised through public operations and the rendered JavaFX surface. */
 class CollapseDockGroupsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that collapsing an edge group keeps its headers and releases its content space.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void collapsingAnEdgeGroupKeepsItsHeadersAndReleasesItsContentSpace() throws Exception {
         FxThread.onFx(() -> {
@@ -55,6 +65,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that clicking project then changed files collapses and reopens the shared group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void clickingProjectThenChangedFilesCollapsesAndReopensTheSharedGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -76,6 +91,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that a group update applies only explicit settings together including false.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aGroupUpdateAppliesOnlyExplicitSettingsTogetherIncludingFalse() throws Exception {
         FxThread.onFx(() -> {
@@ -107,6 +127,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that escape returns focus to the symbol and activation reopens the requested tab.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void escapeReturnsFocusToTheSymbolAndActivationReopensTheRequestedTab() throws Exception {
         FxThread.onFx(() -> {
@@ -128,6 +153,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that closing the last visible content does not activate a collapsed group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void closingTheLastVisibleContentDoesNotActivateACollapsedGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -141,6 +171,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that a pending center close protects its geometry from tool group changes.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aPendingCenterCloseProtectsItsGeometryFromToolGroupChanges() throws Exception {
         FxThread.onFx(() -> {
@@ -188,6 +223,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that split groups inherit settings and subsequent updates remain independent.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void splitGroupsInheritSettingsAndSubsequentUpdatesRemainIndependent() throws Exception {
         FxThread.onFx(() -> {
@@ -220,6 +260,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that collapsing a split leaf gives its content space to its sibling and restores the divider.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void collapsingASplitLeafGivesItsContentSpaceToItsSiblingAndRestoresTheDivider() throws Exception {
         FxThread.onFx(() -> {
@@ -247,6 +292,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that an explicit width is compared with the live divider extent and protected as geometry.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anExplicitWidthIsComparedWithTheLiveDividerExtentAndProtectedAsGeometry() throws Exception {
         FxThread.onFx(() -> {
@@ -283,6 +333,11 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that an ordinary window resize keeps a collapsed rail fixed and gives space to its sibling.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anOrdinaryWindowResizeKeepsACollapsedRailFixedAndGivesSpaceToItsSibling() throws Exception {
         var fixtureRef = new java.util.concurrent.atomic.AtomicReference<Fixture>();
@@ -326,6 +381,11 @@ class CollapseDockGroupsTest {
         }
     }
 
+    /**
+     * Checks that only the selected owned content is visible and nested application tabs remain untouched.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void onlyTheSelectedOwnedContentIsVisibleAndNestedApplicationTabsRemainUntouched() throws Exception {
         FxThread.onFx(() -> {
@@ -363,6 +423,12 @@ class CollapseDockGroupsTest {
         });
     }
 
+    /**
+     * Moves the group's right resize boundary through a simulated drag.
+     *
+     * @param fixture test state shared by the steps of this scenario
+     * @param pixels signed distance to drag the divider, in screen pixels
+     */
     private static void dragRightBoundary(Fixture fixture, double pixels) {
         javafx.scene.Node divider = fixture.pane().lookup(".dock-area-divider");
         for (var type : java.util.List.of(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
@@ -376,16 +442,35 @@ class CollapseDockGroupsTest {
         }
     }
 
+    /**
+     * Provides the group step used by {@code CollapseDockGroupsTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the group step used by {@code CollapseDockGroupsTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().equals(new DockAreaId("tools"))).findFirst().orElseThrow().groups().getFirst();
     }
 
+    /**
+     * Provides the header step used by {@code CollapseDockGroupsTest}.
+     *
+     * @param tabs tabs participating in this layout operation
+     * @param id identifier used to look up this entry
+     * @return the header step used by {@code CollapseDockGroupsTest}
+     */
     private static javafx.scene.Node header(TabPane tabs, DockableId id) {
         var tab = tabs.getTabs().stream().filter(candidate -> id.equals(candidate.getUserData())).findFirst().orElseThrow();
         return tabs.lookup("#" + tab.getId());
     }
 
+    /**
+     * Checks whether each ancestor permits the node to be visible.
+     *
+     * @param node scene-graph node participating in the operation
+     * @return whether each ancestor permits the node to be visible
+     */
     private static boolean visibleThroughParents(javafx.scene.Node node) {
         for (javafx.scene.Node current = node; current != null; current = current.getParent()) {
             if (!current.isVisible()) return false;
@@ -393,6 +478,11 @@ class CollapseDockGroupsTest {
         return true;
     }
 
+    /**
+     * Provides the click step used by {@code CollapseDockGroupsTest}.
+     *
+     * @param header column or tab header targeted by the interaction
+     */
     private static void click(javafx.scene.Node header) {
         for (var type : java.util.List.of(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
                 javafx.scene.input.MouseEvent.MOUSE_RELEASED, javafx.scene.input.MouseEvent.MOUSE_CLICKED)) {
@@ -403,6 +493,11 @@ class CollapseDockGroupsTest {
         }
     }
 
+    /**
+     * Provides the fixture step used by {@code CollapseDockGroupsTest}.
+     *
+     * @return the fixture step used by {@code CollapseDockGroupsTest}
+     */
     private static Fixture fixture() {
         DockLayout initial = new DockLayout();
         initial.setCenter(new DockGroupDefinition("editors"));
@@ -430,5 +525,14 @@ class CollapseDockGroupsTest {
         return new Fixture(manager, pane, tabs, project, changes);
     }
 
+    /**
+     * Test data carrying manager, pane, tabs, project, changes for {@code CollapseDockGroupsTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param pane JavaFX container responsible for the controls
+     * @param tabs tabs participating in this layout operation
+     * @param project example project dockable or its source state
+     * @param changes explicit settings to replace in the existing group
+     */
     private record Fixture(DockingManager manager, DockPane pane, TabPane tabs, Dockable project, Dockable changes) { }
 }

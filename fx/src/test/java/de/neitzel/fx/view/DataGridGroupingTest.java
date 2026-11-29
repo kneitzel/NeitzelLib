@@ -19,21 +19,50 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises data grid grouping through its observable behavior and failure cases. */
 class DataGridGroupingTest {
+    /**
+     * Test data carrying id, type, status for {@code DataGridGroupingTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @param status observable outcome displayed for this operation
+     */
     record Item(long id, String type, String status) {}
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridTest.start();
         Platform.setImplicitExit(false);
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param <V> type of the associated value
+     * @param action operation to execute when the caller is ready
+     * @return the resulting v
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static <V> V fx(Callable<V> action) throws Exception {
         var task = new FutureTask<>(action);
         Platform.runLater(task);
         return task.get(10, TimeUnit.SECONDS);
     }
 
+    /**
+     * Provides the grid step used by {@code DataGridGroupingTest}.
+     *
+     * @param reads counter observing accesses to model values during grouping
+     * @param disposed whether resource cleanup has completed
+     * @param fields named fields expected in the stored representation
+     * @return the grid step used by {@code DataGridGroupingTest}
+     */
     static DataGrid<Long, Item> grid(
             AtomicInteger reads, AtomicInteger disposed, Map<Long, TextField> fields) {
         var items =
@@ -95,10 +124,21 @@ class DataGridGroupingTest {
         return grid;
     }
 
+    /**
+     * Provides the path step used by {@code DataGridGroupingTest}.
+     *
+     * @param type kind of value expected by the caller
+     * @return the path step used by {@code DataGridGroupingTest}
+     */
     static GroupPath path(String type) {
         return new GroupPath(List.of(new GroupPath.Segment("type", new FilterValue.Text(type))));
     }
 
+    /**
+     * Checks that header menus change visibility without replacing rows or losing layout.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void headerMenusChangeVisibilityWithoutReplacingRowsOrLosingLayout() throws Exception {
         var reads = new AtomicInteger();
@@ -186,6 +226,13 @@ class DataGridGroupingTest {
         }
     }
 
+    /**
+     * Opens the column's context menu through its header.
+     *
+     * @param cell node presenting a single row value
+     * @param fromKeyboard whether the context menu is opened with a keyboard gesture
+     * @return the resulting context menu
+     */
     private static ContextMenu showColumnContextMenu(Node cell, boolean fromKeyboard) {
         var point = cell.localToScreen(0, 0);
         cell.fireEvent(new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
@@ -195,6 +242,11 @@ class DataGridGroupingTest {
                 .filter(ContextMenu::isShowing).findFirst().orElseThrow();
     }
 
+    /**
+     * Checks that selector stays fixed and headers align at the right scroll edge.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void selectorStaysFixedAndHeadersAlignAtTheRightScrollEdge() throws Exception {
         var fields = new HashMap<Long, TextField>();
@@ -230,6 +282,11 @@ class DataGridGroupingTest {
         }
     }
 
+    /**
+     * Checks that presentation changes preserve components drafts and hidden selection without queries.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void presentationChangesPreserveComponentsDraftsAndHiddenSelectionWithoutQueries()
             throws Exception {
@@ -271,6 +328,11 @@ class DataGridGroupingTest {
         assertEquals(3, disposed.get());
     }
 
+    /**
+     * Checks that old setup uses configured grouping defaults and restore publishes only once.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void oldSetupUsesConfiguredGroupingDefaultsAndRestorePublishesOnlyOnce() throws Exception {
         var reads = new AtomicInteger();
@@ -300,6 +362,11 @@ class DataGridGroupingTest {
         }
     }
 
+    /**
+     * Checks that full defaults can be configured before any source query.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fullDefaultsCanBeConfiguredBeforeAnySourceQuery() throws Exception {
         var reads = new AtomicInteger();
@@ -336,6 +403,11 @@ class DataGridGroupingTest {
         }
     }
 
+    /**
+     * Checks that explicit data update recaptures values without replacing rows or querying.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void explicitDataUpdateRecapturesValuesWithoutReplacingRowsOrQuerying() throws Exception {
         var groupValue = new AtomicReference<>("A");

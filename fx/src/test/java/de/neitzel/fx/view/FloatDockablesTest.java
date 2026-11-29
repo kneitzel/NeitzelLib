@@ -31,12 +31,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Window moves retain application content and can be inspected without creating a window. */
 class FloatDockablesTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that failed window customization leaves live content untouched and discards only factory content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failedWindowCustomizationLeavesLiveContentUntouchedAndDiscardsOnlyFactoryContent() throws Exception {
         FxThread.onFx(() -> {
@@ -72,6 +82,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that floating groups can split and rejoin without replacing or closing their contents.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void floatingGroupsCanSplitAndRejoinWithoutReplacingOrClosingTheirContents() throws Exception {
         FxThread.onFx(() -> {
@@ -111,6 +126,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that invalid floating geometry is rejected without allocating a window.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void invalidFloatingGeometryIsRejectedWithoutAllocatingAWindow() throws Exception {
         FxThread.onFx(() -> {
@@ -135,6 +155,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that checked detachment and return keep the live editor and selection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void checkedDetachmentAndReturnKeepTheLiveEditorAndSelection() throws Exception {
         FxThread.onFx(() -> {
@@ -188,6 +213,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that main window only content cannot create or enter a floating window.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void mainWindowOnlyContentCannotCreateOrEnterAFloatingWindow() throws Exception {
         FxThread.onFx(() -> {
@@ -228,6 +258,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that floating customization and live content are ready before the window appears.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void floatingCustomizationAndLiveContentAreReadyBeforeTheWindowAppears() throws Exception {
         FxThread.onFx(() -> {
@@ -284,6 +319,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that returning uses the previous relative tab position.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void returningUsesThePreviousRelativeTabPosition() throws Exception {
         FxThread.onFx(() -> {
@@ -311,6 +351,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that returning finds the original area after its concrete split group disappears.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void returningFindsTheOriginalAreaAfterItsConcreteSplitGroupDisappears() throws Exception {
         FxThread.onFx(() -> {
@@ -346,6 +391,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that return uses the captured fallback and keeps floating when neither target accepts it.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void returnUsesTheCapturedFallbackAndKeepsFloatingWhenNeitherTargetAcceptsIt() throws Exception {
         FxThread.onFx(() -> {
@@ -398,6 +448,11 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that return uses its remembered side area when the relative anchor has also floated.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void returnUsesItsRememberedSideAreaWhenTheRelativeAnchorHasAlsoFloated() throws Exception {
         FxThread.onFx(() -> {
@@ -429,6 +484,12 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that return without a designated fallback does not choose an unrelated main area.
+     *
+     * @param previousTarget previously remembered placement for the detached content
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"never-docked", "removed", "denied"})
     void returnWithoutADesignatedFallbackDoesNotChooseAnUnrelatedMainArea(String previousTarget) throws Exception {
@@ -483,6 +544,12 @@ class FloatDockablesTest {
         });
     }
 
+    /**
+     * Checks that a move check fits requested floating bounds to an available screen.
+     *
+     * @param tinyFrame proposed undersized floating-window rectangle
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void aMoveCheckFitsRequestedFloatingBoundsToAnAvailableScreen(boolean tinyFrame) throws Exception {

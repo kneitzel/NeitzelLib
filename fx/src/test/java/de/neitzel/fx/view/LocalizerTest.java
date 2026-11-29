@@ -12,9 +12,16 @@ import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises localizer through its observable behavior and failure cases. */
 class LocalizerTest {
+    /** Folder used by {@code localePrecedesCatalogAndMissingKeysSurviveAnFxmlLoad()}. */
     @TempDir Path folder;
 
+    /**
+     * Checks that locale precedes catalog and missing keys survive an fxml load.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void localePrecedesCatalogAndMissingKeysSurviveAnFxmlLoad() throws Exception {
         var app = new Localizer.Catalog(getClass(), "LocalizerTestApp");

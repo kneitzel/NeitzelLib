@@ -26,6 +26,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Loads the runnable example's actual FXML through the standalone public API. */
 class OverlayDockingExampleTest {
+    /**
+     * Checks that fxml overlays arbitrate and pin without moving their live contents.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fxmlOverlaysArbitrateAndPinWithoutMovingTheirLiveContents() throws Exception {
         onFx(() -> {
@@ -63,6 +68,11 @@ class OverlayDockingExampleTest {
         });
     }
 
+    /**
+     * Checks that the toolbar pin command reveals its group after the outside press dismisses the overlay.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void theToolbarPinCommandRevealsItsGroupAfterTheOutsidePressDismissesTheOverlay() throws Exception {
         onFx(() -> {
@@ -101,27 +111,59 @@ class OverlayDockingExampleTest {
         });
     }
 
+    /**
+     * Provides the button step used by {@code OverlayDockingExampleTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param text characters read or displayed by the operation
+     * @return the button step used by {@code OverlayDockingExampleTest}
+     */
     private static javafx.scene.control.Button button(javafx.scene.Parent root, String text) {
         return root.lookupAll(".button").stream().filter(javafx.scene.control.Button.class::isInstance)
                 .map(javafx.scene.control.Button.class::cast).filter(button -> button.getText().equals(text))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the press step used by {@code OverlayDockingExampleTest}.
+     *
+     * @param target requested destination for the operation
+     */
     private static void press(javafx.scene.Node target) {
         target.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
                 0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false,
                 true, false, false, false, false, true, new javafx.scene.input.PickResult(target, 0, 0)));
     }
 
+    /**
+     * Provides the area step used by {@code OverlayDockingExampleTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param name name used to resolve the requested entry
+     * @return the area step used by {@code OverlayDockingExampleTest}
+     */
     private static DockLayoutView.Area area(DockingManager manager, String name) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().value().equals(name)).findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the group step used by {@code OverlayDockingExampleTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param name name used to resolve the requested entry
+     * @return the group step used by {@code OverlayDockingExampleTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager, String name) {
         return area(manager, name).groups().getFirst();
     }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void onFx(FxAction action) throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); }
@@ -138,6 +180,13 @@ class OverlayDockingExampleTest {
         if (failure.get() != null) fail("Overlay docking example failed", failure.get());
     }
 
+    /** Supplies the fx action fixture for {@code OverlayDockingExampleTest}. */
     @FunctionalInterface
-    private interface FxAction { void run() throws Exception; }
+    private interface FxAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

@@ -22,28 +22,56 @@ import java.util.concurrent.*;
  * input.
  */
 public final class FilterPopupNativeProbe {
+    /** JavaFX stage hosting the interaction. */
     private static Stage stage;
+    /** Opener shared by {@code open()} and {@code main()}. */
     private static Button opener;
+    /** Policy when the user interacts outside the popup. */
     private static TextField outside;
+    /** Editor receiving the draft, action or focus. */
     private static BuiltInFilterEditor editor;
+    /** Date shared by {@code open()} and {@code main()}. */
     private static DatePicker date;
+    /** Popup owned by the active UI interaction. */
     private static FilterPopup popup;
+    /** Condition currently applied to the displayed results. */
     private static FilterCondition committed =
             new NumericFilter("x", NumericFilter.Operator.EQUALS, BigDecimal.TEN, null);
+    /** Options controlling how the operation runs. */
     private static FilterPopup.Options options = FilterPopup.Options.defaults();
+    /** Input driver used to reproduce the interaction. */
     private static Robot robot;
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param <T> element type handled by this operation
+     * @param work operation to execute when the caller is ready
+     * @return the resulting t
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static <T> T fx(Callable<T> work) throws Exception {
         var task = new FutureTask<>(work);
         Platform.runLater(task);
         return task.get(10, TimeUnit.SECONDS);
     }
 
+    /**
+     * Allows outstanding JavaFX events and layout work to complete.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void settle() throws Exception {
         Thread.sleep(350);
         fx(() -> null);
     }
 
+    /**
+     * Provides the click step used by {@code FilterPopupNativeProbe}.
+     *
+     * @param node scene-graph node participating in the operation
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void click(Node node) throws Exception {
         double[] point =
                 fx(
@@ -57,21 +85,39 @@ public final class FilterPopupNativeProbe {
         settle();
     }
 
+    /**
+     * Provides the key step used by {@code FilterPopupNativeProbe}.
+     *
+     * @param code stable classification of the requested outcome
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void key(int code) throws Exception {
         robot.keyPress(code);
         robot.keyRelease(code);
         settle();
     }
 
+    /**
+     * Locates the numeric operand field for native input.
+     *
+     * @return the numeric operand field for native input
+     */
     private static TextField operand() {
         return (TextField) editor.view().lookup("#operand");
     }
 
+    /**
+     * Provides the check step used by {@code FilterPopupNativeProbe}.
+     *
+     * @param value value to read or apply
+     * @param message diagnostic text to present to the caller
+     */
     private static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
         System.out.println("PASS " + message);
     }
 
+    /** Provides the open step used by {@code FilterPopupNativeProbe}. */
     private static void open() {
         if (popup != null && popup.isOpen()) {
             popup.outside();
@@ -111,12 +157,23 @@ public final class FilterPopupNativeProbe {
         popup.show();
     }
 
+    /**
+     * Supplies an external focus or click target for the popup probe.
+     *
+     * @return an external focus or click target for the popup probe
+     */
     private static Region spacer() {
         Region spacer = new Region();
         spacer.setPrefHeight(300);
         return spacer;
     }
 
+    /**
+     * Starts the JavaFX example through its application launcher.
+     *
+     * @param args arguments passed by the launcher
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     public static void main(String[] args) throws Exception {
         try {
             DataGridTest.start();

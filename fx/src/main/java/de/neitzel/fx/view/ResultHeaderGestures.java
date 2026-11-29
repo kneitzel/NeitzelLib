@@ -13,23 +13,51 @@ import java.util.*;
 
 /** Native gesture routing for result-mode headers only. No source/query or storage ownership. */
 final class ResultHeaderGestures implements AutoCloseable {
+    /** Constant for format used by {@code ResultHeaderGestures}. */
     private static final DataFormat FORMAT = new DataFormat("application/x-neitzel-grid-header");
+    /** Object responsible for the target's lifecycle. */
     private final String owner = UUID.randomUUID().toString();
+    /** Component projecting result rows into JavaFX nodes. */
     private final TableResults<?, ?> renderer;
+    /** Column or tab header targeted by the interaction. */
     private final HBox header;
+    /** Scrollable or rendered portion below the header. */
     private final VBox body;
+    /** Cancel resize shared by {@code header()} and {@code close()}. */
     private Runnable cancelResize;
-    private double pointerX, pointerY;
+    /** Pointer x shared by {@code header()} and {@code start()}. */
+    private double pointerX;
+    /** Pointer y shared by {@code header()} and {@code start()}. */
+    private double pointerY;
+    /** Scrolling shared by {@code startScroll()} and {@code stopScroll()}. */
     private AnimationTimer scrolling;
+    /** Finish drag shared by {@code start()} and {@code close()}. */
     private Runnable finishDrag;
+    /** Drag generation used by {@code start()}. */
     private long dragGeneration;
 
+    /**
+     * Creates the result header gestures with component projecting result rows into JavaFX nodes, column or tab header targeted by the interaction.
+     *
+     * @param renderer component projecting result rows into JavaFX nodes
+     * @param header column or tab header targeted by the interaction
+     * @param body scrollable or rendered portion below the header
+     */
     ResultHeaderGestures(TableResults<?, ?> renderer, HBox header, VBox body) {
         this.renderer = renderer;
         this.header = header;
         this.body = body;
     }
 
+    /**
+     * Locates the target header for a pointer gesture.
+     *
+     * @param cell node presenting a single row value
+     * @param label display text corresponding to the stored value
+     * @param handle native resource identifier used by the operating system
+     * @param id identifier used to look up this entry
+     * @param sort ordered keys determining result ordering
+     */
     void header(HBox cell, Label label, Region handle, String id, Runnable sort) {
         boolean[] dragged = {false};
         cell.setOnMousePressed(e -> {
@@ -153,6 +181,11 @@ final class ResultHeaderGestures implements AutoCloseable {
         });
     }
 
+    /**
+     * Finds the grouping drop target under the pointer.
+     *
+     * @param bar scroll or tool bar participating in the fixture
+     */
     void groupTarget(HBox bar) {
         bar.setOnDragOver(e -> {
             var payload = payload(e.getDragboard());
@@ -199,6 +232,12 @@ final class ResultHeaderGestures implements AutoCloseable {
         });
     }
 
+    /**
+     * Finds the grouping chip associated with the input event.
+     *
+     * @param chip group heading control targeted by the gesture
+     * @param id identifier used to look up this entry
+     */
     void chip(Region chip, String id) {
         chip.setUserData(id);
         chip.setOnDragDetected(e -> {
@@ -209,6 +248,13 @@ final class ResultHeaderGestures implements AutoCloseable {
         });
     }
 
+    /**
+     * Begins tracking the header drag gesture.
+     *
+     * @param node scene-graph node participating in the operation
+     * @param kind discriminator selecting the applicable representation
+     * @param id identifier used to look up this entry
+     */
     private void start(Node node, String kind, String id) {
         // Capture before entering native drag setup; snapshot uses the rendering pipeline.
         var ghost = node.snapshot(null, null);
@@ -258,6 +304,12 @@ final class ResultHeaderGestures implements AutoCloseable {
         startScroll();
     }
 
+    /**
+     * Reads the column identity carried by a drag gesture.
+     *
+     * @param board JavaFX dragboard carrying the moved column identifier
+     * @return the column identity carried by a drag gesture
+     */
     private String[] payload(Dragboard board) {
         if (!board.hasContent(FORMAT)) return null;
         Object content = board.getContent(FORMAT);
@@ -268,6 +320,14 @@ final class ResultHeaderGestures implements AutoCloseable {
                 : null;
     }
 
+    /**
+     * Requests the selected item or group at the proposed position.
+     *
+     * @param current state observed before applying the pending change
+     * @param id identifier used to look up this entry
+     * @param index zero-based position within the ordered items
+     * @return the move result for the supplied state
+     */
     private static List<String> move(List<String> current, String id, int index) {
         var result = new ArrayList<>(current);
         result.remove(id);
@@ -275,6 +335,15 @@ final class ResultHeaderGestures implements AutoCloseable {
         return result;
     }
 
+    /**
+     * Computes the insertion point for a dragged column.
+     *
+     * @param current state observed before applying the pending change
+     * @param id identifier used to look up this entry
+     * @param target requested destination for the operation
+     * @param after whether to insert after the reference column
+     * @return the insertion point for a dragged column
+     */
     private static int insertion(List<String> current, String id, String target, boolean after) {
         if (id.equals(target)) return current.indexOf(id);
         var others = new ArrayList<>(current);
@@ -282,6 +351,12 @@ final class ResultHeaderGestures implements AutoCloseable {
         return others.indexOf(target) + (after ? 1 : 0);
     }
 
+    /**
+     * Checks that the dragged column is eligible for this destination.
+     *
+     * @param order column identifiers in desired display order
+     * @return the outcome of the valid check
+     */
     private boolean valid(List<String> order) {
         if (!new HashSet<>(order).equals(new HashSet<>(renderer.columnOrder()))
                 || order.size() != renderer.columnOrder().size()) return false;
@@ -291,6 +366,14 @@ final class ResultHeaderGestures implements AutoCloseable {
         return true;
     }
 
+    /**
+     * Computes the insertion position within the ordered grouping columns.
+     *
+     * @param bar scroll or tool bar participating in the fixture
+     * @param dragged identifier of the column being moved
+     * @param sceneX horizontal pointer position in scene coordinates
+     * @return the insertion position within the ordered grouping columns
+     */
     private int groupIndex(HBox bar, String dragged, double sceneX) {
         int index = 0;
         for (Node node : bar.getChildren())
@@ -302,6 +385,13 @@ final class ResultHeaderGestures implements AutoCloseable {
         return index;
     }
 
+    /**
+     * Shows the insertion location for a grouping drag gesture.
+     *
+     * @param bar scroll or tool bar participating in the fixture
+     * @param dragged identifier of the column being moved
+     * @param x horizontal coordinate for the requested point
+     */
     private void markGroupInsertion(HBox bar, String dragged, double x) {
         var chips =
                 bar.getChildren().stream()
@@ -314,12 +404,14 @@ final class ResultHeaderGestures implements AutoCloseable {
                     .add(index < chips.size() ? "drop-before" : "drop-after");
     }
 
+    /** Clears drag-target markers from the result header. */
     private void clearTargets() {
         Parent root = header.getScene() == null ? header : header.getScene().getRoot();
         for (String style : List.of("drop-before", "drop-after", "drop-invalid"))
             root.lookupAll("." + style).forEach(n -> n.getStyleClass().remove(style));
     }
 
+    /** Updates edge scrolling during header drag-and-drop. */
     private void startScroll() {
         stopScroll();
         pointerX = pointerY = Double.NaN;
@@ -357,6 +449,7 @@ final class ResultHeaderGestures implements AutoCloseable {
         scrolling.start();
     }
 
+    /** Updates edge scrolling during header drag-and-drop. */
     private void stopScroll() {
         if (scrolling != null) {
             scrolling.stop();
@@ -364,6 +457,7 @@ final class ResultHeaderGestures implements AutoCloseable {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         if (cancelResize != null) cancelResize.run();

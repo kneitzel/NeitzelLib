@@ -7,8 +7,16 @@ import java.util.function.Consumer;
 
 /** Checks the complete data graph before any application resolver or live layout is touched. */
 final class DockSnapshotValidation {
+    /** Initializes the dock snapshot validation. */
     private DockSnapshotValidation() { }
 
+    /**
+     * Checks snapshot structure and cross-references before restoring any content.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @param validateSettings validates the settings of a saved group before installation
+     * @return the resulting dock failure
+     */
     static DockFailure validate(LayoutSnapshot snapshot, Consumer<LayoutSnapshot.Group> validateSettings) {
         if (snapshot.version() != LayoutSnapshot.CURRENT_VERSION) {
             return new DockFailure(DockFailure.Code.UNSUPPORTED_SNAPSHOT_VERSION, null,
@@ -60,6 +68,16 @@ final class DockSnapshotValidation {
         }
     }
 
+    /**
+     * Checks snapshot structure and cross-references before restoring any content.
+     *
+     * @param branch subtree of the docking layout
+     * @param aliases additional identifiers resolving to this layout branch
+     * @param groups groups involved in layout or projection
+     * @param contents dockables to prepare or close together
+     * @param selected current choice or set of choices
+     * @param validateSettings validates the settings of a saved group before installation
+     */
     private static void validate(LayoutSnapshot.Branch branch, Set<DockAreaId> aliases, Set<DockGroupId> groups,
                                  Set<DockableId> contents, Set<DockableId> selected,
                                  Consumer<LayoutSnapshot.Group> validateSettings) {
@@ -83,8 +101,26 @@ final class DockSnapshotValidation {
         }
     }
 
+    /**
+     * Checks that a geometry value is positive.
+     *
+     * @param value value to read or apply
+     * @return {@code true} when {@code Double.isFinite(value) && value > 0} evaluates to true
+     */
     private static boolean positive(double value) { return Double.isFinite(value) && value > 0; }
+    /**
+     * Checks a stored layout dimension before it is used on screen.
+     *
+     * @param value value to read or apply
+     * @return {@code true} when {@code value == -1 || positive(value)} evaluates to true
+     */
     private static boolean extent(double value) { return value == -1 || positive(value); }
+    /**
+     * Rejects the snapshot when the supplied structural condition is false.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param message diagnostic text to present to the caller
+     */
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalArgumentException(message);
     }

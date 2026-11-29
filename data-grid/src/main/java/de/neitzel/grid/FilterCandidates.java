@@ -6,21 +6,48 @@ import java.util.function.*;
 
 /** Explicit, typed candidate lookup. A session owns its snapshot and pending lookups. */
 public final class FilterCandidates {
+    /** Initializes the filter candidates. */
     private FilterCandidates() {}
 
+    /** Defines the row set from which a candidate provider can derive choices. */
     public enum Scope {
+        /** Limits candidate choices to the rows of the displayed result page. */
         CURRENT_PAGE,
+        /** Requests candidates from all rows supported by the source. */
         SOURCE_WIDE
     }
 
-    /** A null value explicitly represents missing; labels never determine equality. */
+    /** A null value explicitly represents missing; labels never determine equality.
+     * @param value value to read or apply
+     * @param label display text corresponding to the stored value
+     */
     public record Candidate(FilterValue value, String label) {
+        /**
+         * Initializes {@code Candidate} for {@code FilterCandidates}.
+         *
+         * @param value value to read or apply
+         * @param label display text corresponding to the stored value
+         */
         public Candidate {
             Objects.requireNonNull(label);
         }
     }
 
+    /**
+     * Describes the column and surrounding filters for candidate enumeration.
+     *
+     * @param columnId identifier of the column in the query schema
+     * @param scope extent of the data covered by this request
+     * @param otherFilters conditions on other columns that constrain the candidate set
+     */
     public record Context(String columnId, Scope scope, List<FilterCondition> otherFilters) {
+        /**
+         * Initializes {@code Context} for {@code FilterCandidates}.
+         *
+         * @param columnId identifier of the column in the query schema
+         * @param scope extent of the data covered by this request
+         * @param otherFilters conditions on other columns that constrain the candidate set
+         */
         public Context {
             Checks.id(columnId);
             Objects.requireNonNull(scope);
@@ -30,7 +57,23 @@ public final class FilterCandidates {
         }
     }
 
+    /**
+     * Requests one bounded slice of matching filter candidates.
+     *
+     * @param context context in which the operation resolves its inputs
+     * @param search search text applied to candidate values
+     * @param offset zero-based position of the first requested entry
+     * @param limit maximum number of entries to return
+     */
     public record Request(Context context, String search, int offset, int limit) {
+        /**
+         * Initializes {@code Request} for {@code FilterCandidates}.
+         *
+         * @param context context in which the operation resolves its inputs
+         * @param search search text applied to candidate values
+         * @param offset zero-based position of the first requested entry
+         * @param limit maximum number of entries to return
+         */
         public Request {
             Objects.requireNonNull(context);
             Objects.requireNonNull(search);
@@ -39,26 +82,61 @@ public final class FilterCandidates {
         }
     }
 
+    /**
+     * Contains a slice of candidates and the indication that another slice is available.
+     *
+     * @param candidates candidate values available for selection
+     * @param hasMore whether further candidates or rows are available
+     */
     public record Batch(List<Candidate> candidates, boolean hasMore) {
+        /**
+         * Initializes {@code Batch} for {@code FilterCandidates}.
+         *
+         * @param candidates candidate values available for selection
+         * @param hasMore whether further candidates or rows are available
+         */
         public Batch {
             candidates = List.copyOf(candidates);
         }
     }
 
+    /** Describes supported candidate scopes and opens a lookup session. */
     public interface Provider {
+        /**
+         * Declares the candidate sets this provider can enumerate.
+         *
+         * @return the scopes result for the supplied state
+         */
         Set<Scope> scopes();
 
+        /**
+         * Opens a candidate-lookup session for a column and filter context.
+         *
+         * @param context context in which the operation resolves its inputs
+         * @return the resulting session
+         */
         Session open(Context context);
     }
 
+    /** Owns candidate lookups associated with an open filter editor. */
     public interface Session extends AutoCloseable {
+        /**
+         * Loads one bounded slice of candidate values for the requested search.
+         *
+         * @param request request describing the desired operation
+         * @return one bounded slice of candidate values for the requested search
+         */
         CompletionStage<Batch> load(Request request);
 
+        /** {@inheritDoc} */
         @Override
         void close();
     }
 
-    /** Captures current-page values at open, never claims source-wide completeness. */
+    /** Captures current-page values at open, never claims source-wide completeness.
+     * @param values values retained for the current comparison or presentation
+     * @return current-page values at open, never claims source-wide completeness
+     */
     public static Provider currentPage(Supplier<List<Candidate>> values) {
         return snapshot(
                 Set.of(Scope.CURRENT_PAGE),
@@ -69,7 +147,12 @@ public final class FilterCandidates {
                 Runnable::run);
     }
 
-    /** Capture on open's thread; evaluate the captured snapshot on the supplied executor. */
+    /** Capture on open's thread; evaluate the captured snapshot on the supplied executor.
+     * @param scopes candidate lookup domains supported by this provider
+     * @param capture captures the values eligible for the supplied lookup context
+     * @param executor executor on which work is scheduled
+     * @return the resulting provider
+     */
     public static Provider snapshot(
             Set<Scope> scopes,
             Function<Context, Supplier<List<Candidate>>> capture,

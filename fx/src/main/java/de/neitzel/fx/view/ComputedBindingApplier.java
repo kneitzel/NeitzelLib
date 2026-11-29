@@ -35,6 +35,7 @@ final class ComputedBindingApplier {
      * @param controller the Controller for this View
      * @param root       the scene-graph root of this View
      * @param binding    the declaration
+     * @param lifetime scope owning listeners and resources for the view
      */
     static void apply(
             Map<String, Object> namespace,
@@ -86,6 +87,7 @@ final class ComputedBindingApplier {
      * @param node    the node
      * @param target  the property the method writes, which is not watched
      * @param refresh the refresh to run when a watched property changes
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static void watchNode(Node node, Property<?> target, Runnable refresh, ViewLifetime lifetime) {
         if (node instanceof Control control) {
@@ -104,6 +106,7 @@ final class ComputedBindingApplier {
      * @param bean    the control
      * @param target  the property the method writes
      * @param refresh the refresh to run when a watched property changes
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void watchProperties(Object bean, Property<?> target, Runnable refresh, ViewLifetime lifetime) {

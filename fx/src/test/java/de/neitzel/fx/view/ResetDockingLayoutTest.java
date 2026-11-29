@@ -41,12 +41,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Reset returns live contents to the captured initial arrangement through the public API. */
 class ResetDockingLayoutTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that reset keeps live edits and restores the captured definitions in one publication.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resetKeepsLiveEditsAndRestoresTheCapturedDefinitionsInOnePublication() throws Exception {
         FxThread.onFx(() -> {
@@ -120,11 +130,23 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Provides the area step used by {@code ResetDockingLayoutTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @return the area step used by {@code ResetDockingLayoutTest}
+     */
     private static DockLayoutView.Area area(DockingManager manager, String id) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().value().equals(id)).findFirst().orElseThrow();
     }
 
+    /**
+     * Checks that a rejected reset keeps all windows contents selection and the committed snapshot.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aRejectedResetKeepsAllWindowsContentsSelectionAndTheCommittedSnapshot() throws Exception {
         FxThread.onFx(() -> {
@@ -172,6 +194,11 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Checks that reset uses an eligible fallback for a rejected home and initially floating content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resetUsesAnEligibleFallbackForARejectedHomeAndInitiallyFloatingContent() throws Exception {
         FxThread.onFx(() -> {
@@ -201,6 +228,11 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Checks that reset selects the retained active editor in its final group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resetSelectsTheRetainedActiveEditorInItsFinalGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -219,12 +251,25 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Provides the open step used by {@code ResetDockingLayoutTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @param area docking region associated with the operation
+     * @return the open step used by {@code ResetDockingLayoutTest}
+     */
     private static Dockable open(DockingManager manager, String id, String area) {
         Dockable dockable = new Dockable(new DockableId(id), new TextArea(id));
         assertInstanceOf(ActionResult.Applied.class, manager.open(dockable, DockTarget.area(area)));
         return dockable;
     }
 
+    /**
+     * Checks that a relative fallback can refer to an editor opened after the floating content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aRelativeFallbackCanReferToAnEditorOpenedAfterTheFloatingContent() throws Exception {
         FxThread.onFx(() -> {
@@ -245,6 +290,11 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Checks that restoring an initial area does not revive its retired concrete group id.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void restoringAnInitialAreaDoesNotReviveItsRetiredConcreteGroupId() throws Exception {
         FxThread.onFx(() -> {
@@ -271,6 +321,11 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Checks that reset cannot replace the layout while an asynchronous close is pending.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resetCannotReplaceTheLayoutWhileAnAsynchronousCloseIsPending() throws Exception {
         FxThread.onFx(() -> {
@@ -290,6 +345,11 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Checks that a placement callback cannot move content during reset preparation.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aPlacementCallbackCannotMoveContentDuringResetPreparation() throws Exception {
         FxThread.onFx(() -> {
@@ -319,6 +379,12 @@ class ResetDockingLayoutTest {
         });
     }
 
+    /**
+     * Provides the fixture step used by {@code ResetDockingLayoutTest}.
+     *
+     * @param options options controlling how the operation runs
+     * @return the fixture step used by {@code ResetDockingLayoutTest}
+     */
     private static Fixture fixture(DockingOptions options) {
         DockLayout initial = new DockLayout();
         initial.setCenter(new DockGroupDefinition("editors"));
@@ -329,6 +395,13 @@ class ResetDockingLayoutTest {
         return fixture(initial, options);
     }
 
+    /**
+     * Provides the fixture step used by {@code ResetDockingLayoutTest}.
+     *
+     * @param initial starting value before interaction or restore
+     * @param options options controlling how the operation runs
+     * @return the fixture step used by {@code ResetDockingLayoutTest}
+     */
     private static Fixture fixture(DockLayout initial, DockingOptions options) {
         DockPane pane = new DockPane();
         pane.setInitialLayout(initial);
@@ -337,5 +410,11 @@ class ResetDockingLayoutTest {
         return new Fixture(stage, DockingManager.attach(stage, pane, options));
     }
 
+    /**
+     * Test data carrying stage, manager for {@code ResetDockingLayoutTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param manager manager that owns the target workspace
+     */
     private record Fixture(Stage stage, DockingManager manager) { }
 }

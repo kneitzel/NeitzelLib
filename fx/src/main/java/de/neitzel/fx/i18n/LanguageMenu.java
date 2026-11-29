@@ -11,10 +11,21 @@ import java.util.function.Supplier;
 
 /** Language selection shared by desktop windows. Only a changed user selection shows a notice. */
 public final class LanguageMenu {
+    /** Constant for catalog used by {@code LanguageMenu}. */
     public static final Localizer.Catalog CATALOG = new Localizer.Catalog(LanguageMenu.class, "NeitzelLib-fx", "de.neitzel.fx");
 
+    /** Creates a language menu instance. */
     private LanguageMenu() {}
 
+    /**
+     * Builds language choices bound to the supplied localization context.
+     *
+     * @param languages localization context whose current locale is selected in the menu
+     * @param owner object responsible for the target's lifecycle
+     * @param remember callback persisting the user's chosen locale
+     * @param choices explicit expansion or selection decisions to retain
+     * @return language choices bound to the supplied localization context
+     */
     public static Menu create(Localizer languages, Supplier<Window> owner, Consumer<Locale> remember,
                               Locale... choices) {
         var texts = languages.forClass(LanguageMenu.class);

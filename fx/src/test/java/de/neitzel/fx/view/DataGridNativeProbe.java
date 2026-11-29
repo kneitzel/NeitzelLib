@@ -16,8 +16,22 @@ import java.util.concurrent.atomic.*;
 
 /** Manual native qualification surface. No synthetic OS input or real application data. */
 public final class DataGridNativeProbe {
+    /**
+     * Test data carrying id, name, type, status for {@code DataGridNativeProbe}.
+     *
+     * @param id identifier used to look up this entry
+     * @param name name used to resolve the requested entry
+     * @param type kind of value expected by the caller
+     * @param status observable outcome displayed for this operation
+     */
     record Item(long id, String name, String type, String status) {}
 
+    /**
+     * Starts the JavaFX example through its application launcher.
+     *
+     * @param args arguments passed by the launcher
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     public static void main(String[] args) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         Platform.startup(() -> {

@@ -7,44 +7,188 @@ import java.util.List;
 
 /** AppKit application identity and optional Accessibility window observations, without prompting. */
 final class MacForegroundDetector implements ForegroundDetector {
+    /** Objective-C runtime used to send messages to Cocoa objects. */
     private final NativeLibrary objc = NativeLibrary.getInstance("objc");
+    /** Native AppKit library used for application discovery. */
     @SuppressWarnings("unused") private final NativeLibrary appkit = NativeLibrary.getInstance("/System/Library/Frameworks/AppKit.framework/AppKit");
+    /** Objective-C message dispatch function. */
     private final Function message = objc.getFunction("objc_msgSend");
+    /** Core Foundation bindings used to inspect returned native values. */
     private final CoreFoundation cf = Native.load("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", CoreFoundation.class);
+    /** Accessibility bindings used for focused-window observations. */
     private final Accessibility ax = Native.load("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices", Accessibility.class);
+    /** Constant for utf8 used by {@code MacForegroundDetector}. */
     private static final int UTF8 = 0x08000100;
+    /** Constant for permission used by {@code MacForegroundDetector}. */
     private static final String PERMISSION = "Window details unavailable. To enable them, open System Settings > Privacy & Security > Accessibility and allow this application. Application rules remain available.";
 
+    /** JNA mapping for the Core Foundation object and string operations used during desktop observation. */
     interface CoreFoundation extends Library {
+        /**
+         * Converts a native byte string to a Core Foundation string owned by the caller.
+         *
+         * @param allocator Core Foundation allocator for the created string
+         * @param value value to read or apply
+         * @param encoding character encoding used for the supplied bytes
+         * @return the resulting pointer
+         */
         Pointer CFStringCreateWithCString(Pointer allocator, String value, int encoding);
+        /**
+         * Copies a Core Foundation string into the supplied native buffer.
+         *
+         * @param value value to read or apply
+         * @param buffer destination receiving the native character data
+         * @param size number of entries or dimensions requested by the caller
+         * @param encoding character encoding used for the supplied bytes
+         * @return the resulting byte
+         */
         byte CFStringGetCString(Pointer value, byte[] buffer, long size, int encoding);
+        /**
+         * Reads the runtime type identifier of a Core Foundation object.
+         *
+         * @param value value to read or apply
+         * @return the runtime type identifier of a Core Foundation object
+         */
         long CFGetTypeID(Pointer value);
+        /**
+         * Reads the Core Foundation hash for a native object.
+         *
+         * @param value value to read or apply
+         * @return the Core Foundation hash for a native object
+         */
         long CFHash(Pointer value);
+        /**
+         * Identifies Core Foundation string values during native type checks.
+         *
+         * @return Core Foundation string values during native type checks
+         */
         long CFStringGetTypeID();
+        /**
+         * Reads the number of entries in a Core Foundation array.
+         *
+         * @param value value to read or apply
+         * @return the number of entries in a Core Foundation array
+         */
         long CFArrayGetCount(Pointer value);
+        /**
+         * Borrows an element from the native array by its zero-based position.
+         *
+         * @param value value to read or apply
+         * @param index zero-based position within the ordered items
+         * @return the resulting pointer
+         */
         Pointer CFArrayGetValueAtIndex(Pointer value, long index);
+        /**
+         * Balances ownership of a Core Foundation object acquired by the caller.
+         *
+         * @param value value to read or apply
+         */
         void CFRelease(Pointer value);
     }
+    /** JNA mapping for reading application and window attributes through macOS Accessibility. */
     interface Accessibility extends Library {
+        /**
+         * Checks whether the current process has macOS Accessibility permission.
+         *
+         * @return the resulting byte
+         */
         byte AXIsProcessTrusted();
+        /**
+         * Creates an Accessibility application handle for a process identifier.
+         *
+         * @param pid operating-system process identifier at observation time
+         * @return an Accessibility application handle for a process identifier
+         */
         Pointer AXUIElementCreateApplication(int pid);
+        /**
+         * Bounds how long an Accessibility request to the target may block.
+         *
+         * @param value value to read or apply
+         * @param timeout maximum wait before abandoning the operation
+         * @return the resulting int
+         */
         int AXUIElementSetMessagingTimeout(Pointer value, float timeout);
+        /**
+         * Reads a native Accessibility attribute and transfers ownership of the returned object.
+         *
+         * @param value value to read or apply
+         * @param attribute property key to read from the model or native element
+         * @param result outcome produced by the operation
+         * @return a native Accessibility attribute and transfers ownership of the returned object
+         */
         int AXUIElementCopyAttributeValue(Pointer value, Pointer attribute, PointerByReference result);
     }
 
+    /**
+     * Looks up an Objective-C class by its runtime name.
+     *
+     * @param name name used to resolve the requested entry
+     * @return the resulting pointer
+     */
     private Pointer cls(String name) { return objc.getFunction("objc_getClass").invokePointer(new Object[]{name}); }
+    /**
+     * Resolves an Objective-C message selector.
+     *
+     * @param name name used to resolve the requested entry
+     * @return an Objective-C message selector
+     */
     private Pointer selector(String name) { return objc.getFunction("sel_registerName").invokePointer(new Object[]{name}); }
+    /**
+     * Dispatches an Objective-C message to a native receiver.
+     *
+     * @param target requested destination for the operation
+     * @param method method selected for the reflected invocation
+     * @param args arguments passed by the launcher
+     * @return the resulting pointer
+     */
     private Pointer send(Pointer target, String method, Object... args) { return message.invokePointer(arguments(target, method, args)); }
+    /**
+     * Converts an Objective-C numeric result to its Java representation.
+     *
+     * @param target requested destination for the operation
+     * @param method method selected for the reflected invocation
+     * @return the resulting long
+     */
     private long number(Pointer target, String method) { return message.invokeLong(arguments(target, method)); }
+    /**
+     * Prepares native message arguments for the Objective-C runtime.
+     *
+     * @param target requested destination for the operation
+     * @param method method selected for the reflected invocation
+     * @param args arguments passed by the launcher
+     * @return the resulting object[]
+     */
     private Object[] arguments(Pointer target, String method, Object... args) {
         Object[] all = new Object[args.length + 2]; all[0] = target; all[1] = selector(method); System.arraycopy(args, 0, all, 2, args.length); return all;
     }
+    /**
+     * Converts the native string result for use in an observation.
+     *
+     * @param value value to read or apply
+     * @return the resulting string
+     */
     private String string(Pointer value) {
         if (value == null) return null;
         Pointer bytes = send(value, "UTF8String"); return bytes == null ? null : bytes.getString(0, "UTF-8");
     }
+    /**
+     * Creates an autorelease pool for the native observation.
+     *
+     * @return an autorelease pool for the native observation
+     */
     private Pointer pool() { return send(send(cls("NSAutoreleasePool"), "alloc"), "init"); }
+    /**
+     * Drains the observation's Objective-C autorelease pool.
+     *
+     * @param pool autorelease pool to drain after the native observation
+     */
     private void releasePool(Pointer pool) { message.invokeVoid(arguments(pool, "drain")); }
+    /**
+     * Converts a running application into a stable identity and transient process details.
+     *
+     * @param app application name used by this operation
+     * @return the resulting application
+     */
     private Application application(Pointer app) {
         if (app == null) return null;
         String identity = string(send(app, "bundleIdentifier"));
@@ -52,6 +196,13 @@ final class MacForegroundDetector implements ForegroundDetector {
         String name = string(send(app, "localizedName"));
         return new Application("macos.bundleId", identity, name == null ? identity : name, number(app, "processIdentifier"));
     }
+    /**
+     * Reads a named Accessibility attribute from a native element.
+     *
+     * @param element native or view element whose attribute is read
+     * @param name name used to resolve the requested entry
+     * @return a named Accessibility attribute from a native element
+     */
     private Pointer attribute(Pointer element, String name) {
         Pointer key = cf.CFStringCreateWithCString(null, name, UTF8);
         try {
@@ -59,6 +210,12 @@ final class MacForegroundDetector implements ForegroundDetector {
             return ax.AXUIElementCopyAttributeValue(element, key, result) == 0 ? result.getValue() : null;
         } finally { cf.CFRelease(key); }
     }
+    /**
+     * Reads the accessible title of a native window.
+     *
+     * @param element native or view element whose attribute is read
+     * @return the accessible title of a native window
+     */
     private String title(Pointer element) {
         Pointer value = attribute(element, "AXTitle");
         if (value == null) return null;
@@ -68,6 +225,12 @@ final class MacForegroundDetector implements ForegroundDetector {
             return cf.CFStringGetCString(value, bytes, bytes.length, UTF8) != 0 ? Native.toString(bytes, "UTF-8") : null;
         } finally { cf.CFRelease(value); }
     }
+    /**
+     * Looks up the focused window through the application's Accessibility element.
+     *
+     * @param app application name used by this operation
+     * @return the resulting window
+     */
     private Window focusedWindow(Application app) {
         if (app == null || ax.AXIsProcessTrusted() == 0) return null;
         Pointer element = ax.AXUIElementCreateApplication((int)app.processId());
@@ -80,6 +243,11 @@ final class MacForegroundDetector implements ForegroundDetector {
         } finally { cf.CFRelease(element); }
     }
 
+    /**
+     * Captures the current state for use independently of later changes.
+     *
+     * @return the current state for use independently of later changes
+     */
     public Snapshot snapshot() {
         Pointer pool = pool();
         try {
@@ -92,6 +260,11 @@ final class MacForegroundDetector implements ForegroundDetector {
         } finally { releasePool(pool); }
     }
 
+    /**
+     * Enumerates applications and windows together so callers can present a manual selection.
+     *
+     * @return the resulting inventory
+     */
     public Inventory inventory() {
         Pointer pool = pool();
         try {

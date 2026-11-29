@@ -13,9 +13,21 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore fallback through its observable behavior and failure cases. */
 class RestoreFallbackTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that changed rules use the designated relative fallback after every identity is resolved.
+     *
+     * @param movingFirst whether the moved dockable precedes the fallback's reference tab
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void changedRulesUseTheDesignatedRelativeFallbackAfterEveryIdentityIsResolved(boolean movingFirst) throws Exception {
         FxThread.onFx(() -> {
@@ -49,6 +61,12 @@ class RestoreFallbackTest {
         });
     }
 
+    /**
+     * Checks that an unusable fallback aborts the whole restore and keeps cleanup failures separate.
+     *
+     * @param fallback value used when the preferred choice is unavailable
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(strings = {"absent", "missing", "denied", "throws"})
     void anUnusableFallbackAbortsTheWholeRestoreAndKeepsCleanupFailuresSeparate(String fallback) throws Exception {
         FxThread.onFx(() -> {
@@ -86,6 +104,12 @@ class RestoreFallbackTest {
         });
     }
 
+    /**
+     * Provides the manager step used by {@code RestoreFallbackTest}.
+     *
+     * @param options options controlling how the operation runs
+     * @return the manager step used by {@code RestoreFallbackTest}
+     */
     private static DockingManager manager(DockingOptions options) {
         DockLayout initial = new DockLayout(); initial.setCenter(new DockGroupDefinition("start"));
         DockPane pane = new DockPane(); pane.setInitialLayout(initial);

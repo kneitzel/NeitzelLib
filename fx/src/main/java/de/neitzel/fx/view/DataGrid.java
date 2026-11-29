@@ -28,9 +28,13 @@ import java.util.function.*;
 public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /** Labels, accessible names and status messages local to this grid. */
     private final Messages messages = DataGridMessages.forLocale(Locale.ENGLISH);
+    /** Validated SQL table name underlying this data source. */
     private final Table table = new Table();
+    /** Component projecting result rows into JavaFX nodes. */
     private TableResults<K, T> renderer;
+    /** Coordinator shared by {@code initialize()} and {@code initialize()}. */
     private GridCoordinator<K, T> coordinator;
+    /** Current immutable operation status. */
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
             new ReadOnlyObjectWrapper<>();
     /** Announces the current query state, page and visible result count. */
@@ -47,41 +51,76 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final Button retry = actionButton("retry", "M2 8 A6 6 0 1 1 5 13 M2 3 V8 H7");
     /** Reloads the current page with its applied query. */
     private final Button refresh = actionButton("refresh", "M14 7 A6 6 0 1 0 13 11 M14 2 V7 H9");
+    /** Maximum number of rows in one bounded page. */
     private final ComboBox<String> pageSize = new ComboBox<>();
+    /** Starting value before interaction or restore. */
     private GridQuery initial;
+    /** Column definitions shared by {@code initialize()} and {@code configureSetups()}. */
     private List<ResultColumn> columnDefinitions;
+    /** Setup definition shared by {@code configureSetups()} and {@code snapshotSetup()}. */
     private GridDefinition setupDefinition;
+    /** Setup migrations shared by {@code configureSetups()} and {@code restoreSetup()}. */
     private Map<Integer, java.util.function.UnaryOperator<GridSetup>> setupMigrations = Map.of();
+    /** Adjustments needed to restore the saved setup against the current schema. */
     private final ReadOnlyObjectWrapper<List<String>> restorationAdjustments =
             new ReadOnlyObjectWrapper<>(List.of());
+    /** Filter columns shared by {@code headerMenu()} and {@code configureFilter()}. */
     private final Map<String, FilterColumn> filterColumns = new LinkedHashMap<>();
     /** Built-in or application-provided registry used when opening a column filter. */
     private FilterEditors filterEditors = FilterEditors.builtIns(Set.of(), messages);
+    /** Default checklist shared by {@code configureFilter()} and {@code openFilter()}. */
     private FilterColumn.Checklist defaultChecklist = FilterColumn.Checklist.DISABLED;
+    /** Filter popup options used by {@code openFilter()}. */
     private FilterPopup.Options filterPopupOptions = FilterPopup.Options.defaults();
+    /** Filter popup shared by {@code openFilter()} and {@code closeFilter()}. */
     private FilterPopup filterPopup;
+    /** Observable filter disposal failure exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<RuntimeException> filterDisposalFailure =
             new ReadOnlyObjectWrapper<>();
-    private boolean updating, closed;
+    /** Updating shared by {@code initialize()} and {@code updateControls()}. */
+    private boolean updating;
+    /** Set after the owner releases its resources. */
+    private boolean closed;
+    /** Visible source version used by {@code changed()}. */
     private long visibleSourceVersion;
+    /** Pending alert shared by {@code changed()} and {@code confirmAll()}. */
     private Alert pendingAlert;
+    /** Alert generation shared by {@code changed()} and {@code confirmAll()}. */
     private long alertGeneration;
 
+    /** Grouping bar shared by {@code initialize()} and {@code drawGroupingBar()}. */
     private final HBox groupingBar = new HBox(8);
+    /** Filter summary shared by {@code initialize()} and {@code updateControls()}. */
     private final HBox filterSummary = new HBox(8);
+    /** Active filters shared by {@code initialize()} and {@code updateControls()}. */
     private final Label activeFilters = new Label();
+    /** Interaction status shared by {@code initialize()} and {@code regroup()}. */
     private final Label interactionStatus = new Label();
     /** Opens layout and filter actions, including any attached persistence commands. */
     private final MenuButton setupMenu = new MenuButton();
+    /** Column menu shared by {@code initialize()} and {@code updateColumnMenu()}. */
     private final MenuButton columnMenu = new MenuButton();
+    /** Observable column visibility revision exposed to JavaFX bindings. */
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
+    /** Revision identifying the last committed grid state. */
     private final ReadOnlyLongWrapper committedRevision = new ReadOnlyLongWrapper();
+    /** Default grouping shared by {@code restoreSetup()} and {@code configureGrouping()}. */
     private List<String> defaultGrouping = List.of();
+    /** Developer defaults shared by {@code developerDefaults()} and {@code configureGrouping()}. */
     private GridSetup developerDefaults;
-    private boolean hasPublished, restoredPublication;
+    /** Has published shared by {@code changed()} and {@code configureDefaults()}. */
+    private boolean hasPublished;
+    /** Restored publication shared by {@code restoreSetup()} and {@code changed()}. */
+    private boolean restoredPublication;
+    /** Last published query used by {@code changed()}. */
     private GridQuery lastPublishedQuery;
-    private long restoreSerial, lastRestoredSerial;
+    /** Restore serial shared by {@code restoreSetup()} and {@code restoreSetupAsync()}. */
+    private long restoreSerial;
+    /** Last restored serial shared by {@code restoreSetup()} and {@code awaitOperation()}. */
+    private long lastRestoredSerial;
+    /** Persistence attachment exercised by this fixture. */
     private GridPersistenceAttachment<K, T> attachment;
+    /** Column settings shared by {@code initialize()} and {@code close()}. */
     private GridColumnSettings<K, T> columnSettings;
 
     /**
@@ -120,15 +159,22 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return button;
     }
 
+    /** Declaration shared by {@code itemsProperty()} and {@code sourceProperty()}. */
     private final DataGridDeclaration<K, T> declaration = new DataGridDeclaration<>(this);
+    /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
+    /** Stable identity of the selected row. */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
+    /** Model represented by the selected row. */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
+    /** Stable identities included in the current selection. */
     private final ReadOnlyListWrapper<K> selectedKeys = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
+    /** Models represented by the selected rows. */
     private final ReadOnlyListWrapper<T> selectedElements = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
+    /** Policy for choosing one or several rows. */
     private final ObjectProperty<RowSelectionMode> selectionMode =
             new SimpleObjectProperty<>(this, "selectionMode", RowSelectionMode.SINGLE) {
                 @Override public void set(RowSelectionMode value) {
@@ -187,18 +233,38 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         button.getTooltip().textProperty().bind(description);
     }
 
+    /**
+     * Exposes the column definitions in display order.
+     *
+     * @return column definitions in their declared order
+     */
     public ObservableList<DataGridColumn> getColumns() {
         return declaration.columns();
     }
 
+    /**
+     * Exposes models backing the displayed rows for JavaFX observation and binding.
+     *
+     * @return observable models backing the displayed rows
+     */
     public ObjectProperty<ObservableList<T>> itemsProperty() {
         return declaration.itemsProperty();
     }
 
+    /**
+     * Reads models backing the displayed rows.
+     *
+     * @return models backing the displayed rows
+     */
     public ObservableList<T> getItems() {
         return itemsProperty().get();
     }
 
+    /**
+     * Updates models backing the displayed rows.
+     *
+     * @param items models backing the displayed rows
+     */
     public void setItems(ObservableList<T> items) {
         requireFx();
         if (closed) throw new IllegalStateException("Grid is closed");
@@ -206,100 +272,210 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         itemsProperty().set(items);
     }
 
+    /**
+     * Reads source of the values used by the operation.
+     *
+     * @return source of the values used by the operation
+     */
     public GridSource<K, T> getSource() {
         return declaration.sourceProperty().get();
     }
 
+    /**
+     * Exposes source of the values used by the operation for JavaFX observation and binding.
+     *
+     * @return observable source of the values used by the operation
+     */
     public ObjectProperty<GridSource<K, T>> sourceProperty() {
         return declaration.sourceProperty();
     }
 
+    /**
+     * Reads factory constructing the presentation of a row.
+     *
+     * @return factory constructing the presentation of a row
+     */
     public Function<T, ResultRow> getRowFactory() {
         return declaration.rowFactory;
     }
 
+    /**
+     * Updates factory constructing the presentation of a row.
+     *
+     * @param factory creates a fresh instance when the owner needs it
+     */
     public void setRowFactory(Function<T, ResultRow> factory) {
         declaration.beforeOpen();
         declaration.rowFactory = factory;
     }
 
+    /**
+     * Reads function assigning a stable identity to each row.
+     *
+     * @return function assigning a stable identity to each row
+     */
     public Function<T, K> getKeyFactory() {
         return declaration.keyFactory;
     }
 
+    /**
+     * Updates function assigning a stable identity to each row.
+     *
+     * @param factory creates a fresh instance when the owner needs it
+     */
     public void setKeyFactory(Function<T, K> factory) {
         declaration.beforeOpen();
         declaration.keyFactory = factory;
     }
 
+    /**
+     * Reads ordering used to compare stable row keys.
+     *
+     * @return ordering used to compare stable row keys
+     */
     public Comparator<K> getKeyComparator() {
         return declaration.keyComparator;
     }
 
+    /**
+     * Updates ordering used to compare stable row keys.
+     *
+     * @param comparator ordering of stable row keys used as a deterministic tie-breaker
+     */
     public void setKeyComparator(Comparator<K> comparator) {
         declaration.beforeOpen();
         declaration.keyComparator = comparator;
     }
 
+    /**
+     * Reads model attribute supplying a stable row key.
+     *
+     * @return model attribute supplying a stable row key
+     */
     public String getKeyAttribute() {
         return declaration.keyAttribute;
     }
 
+    /**
+     * Updates model attribute supplying a stable row key.
+     *
+     * @param attribute property key to read from the model or native element
+     */
     public void setKeyAttribute(String attribute) {
         declaration.beforeOpen();
         declaration.keyAttribute = attribute;
     }
 
+    /**
+     * Reads stable identifier for persisting and restoring this grid.
+     *
+     * @return stable identifier for persisting and restoring this grid
+     */
     public String getSetupId() {
         return declaration.setupId;
     }
 
+    /**
+     * Updates stable identifier for persisting and restoring this grid.
+     *
+     * @param id identifier used to look up this entry
+     */
     public void setSetupId(String id) {
         declaration.beforeOpen();
         declaration.setupId = id;
     }
 
+    /**
+     * Reads version used to migrate saved column settings.
+     *
+     * @return version used to migrate saved column settings
+     */
     public int getSetupVersion() {
         return declaration.setupVersion;
     }
 
+    /**
+     * Updates version used to migrate saved column settings.
+     *
+     * @param version format or schema version used to interpret the data
+     */
     public void setSetupVersion(int version) {
         declaration.beforeOpen();
         declaration.setupVersion = version;
     }
 
+    /**
+     * Reads largest permitted bounded page size.
+     *
+     * @return largest permitted bounded page size
+     */
     public int getMaximumPageSize() {
         return declaration.maximumPageSize;
     }
 
+    /**
+     * Updates largest permitted bounded page size.
+     *
+     * @param size number of entries or dimensions requested by the caller
+     */
     public void setMaximumPageSize(int size) {
         declaration.beforeOpen();
         if (size < 1) throw new IllegalArgumentException("Positive maximum page size required");
         declaration.maximumPageSize = size;
     }
 
+    /**
+     * Reads columns used to build grouped result rows.
+     *
+     * @return columns used to build grouped result rows
+     */
     public String getGroupBy() {
         return declaration.groupBy;
     }
 
+    /**
+     * Updates columns used to build grouped result rows.
+     *
+     * @param columns column definitions in their declared order
+     */
     public void setGroupBy(String columns) {
         declaration.beforeOpen();
         declaration.groupBy = columns;
     }
 
+    /**
+     * Reports whether new groups initially appear collapsed.
+     *
+     * @return whether new groups initially appear collapsed
+     */
     public boolean isGroupsCollapsed() {
         return declaration.groupsCollapsed;
     }
 
+    /**
+     * Updates whether new groups initially appear collapsed.
+     *
+     * @param collapsed whether the group is collapsed to its tab rail
+     */
     public void setGroupsCollapsed(boolean collapsed) {
         declaration.beforeOpen();
         declaration.groupsCollapsed = collapsed;
     }
 
+    /**
+     * Reads maximum number of inactive expansion choices retained.
+     *
+     * @return maximum number of inactive expansion choices retained
+     */
     public int getInactiveGroupHistoryLimit() {
         return declaration.inactiveGroupHistoryLimit;
     }
 
+    /**
+     * Updates maximum number of inactive expansion choices retained.
+     *
+     * @param limit maximum number of entries to return
+     */
     public void setInactiveGroupHistoryLimit(int limit) {
         declaration.beforeOpen();
         if (limit < 0) throw new IllegalArgumentException("Negative group history limit");
@@ -324,6 +500,13 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Creates the data grid with column definitions in their declared order, factory constructing the presentation of a row.
+     *
+     * @param columns column definitions in their declared order
+     * @param rowFactory factory constructing the presentation of a row
+     * @param source source of the values used by the operation
+     */
     public DataGrid(
             List<ResultColumn> columns,
             Function<T, ResultRow> rowFactory,
@@ -455,26 +638,66 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         updateControls(coordinator.state());
     }
 
+    /**
+     * Exposes current immutable operation status for JavaFX observation and binding.
+     *
+     * @return observable current immutable operation status
+     */
     public ReadOnlyObjectProperty<GridCoordinator.State<K, T>> stateProperty() {
         return state.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes stable identity of the selected row for JavaFX observation and binding.
+     *
+     * @return observable stable identity of the selected row
+     */
     public ReadOnlyObjectProperty<K> selectedKeyProperty() {
         return selectedKey.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes model represented by the selected row for JavaFX observation and binding.
+     *
+     * @return observable model represented by the selected row
+     */
     public ReadOnlyObjectProperty<T> selectedElementProperty() {
         return selectedElement.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes policy for choosing one or several rows for JavaFX observation and binding.
+     *
+     * @return observable policy for choosing one or several rows
+     */
     public ObjectProperty<RowSelectionMode> selectionModeProperty() { return selectionMode; }
 
+    /**
+     * Reads policy for choosing one or several rows.
+     *
+     * @return policy for choosing one or several rows
+     */
     public RowSelectionMode getSelectionMode() { return selectionMode.get(); }
 
+    /**
+     * Updates policy for choosing one or several rows.
+     *
+     * @param mode policy controlling behavior for this request
+     */
     public void setSelectionMode(RowSelectionMode mode) { selectionMode.set(mode); }
 
+    /**
+     * Exposes stable identities included in the current selection for JavaFX observation and binding.
+     *
+     * @return observable stable identities included in the current selection
+     */
     public ReadOnlyListProperty<K> selectedKeysProperty() { return selectedKeys.getReadOnlyProperty(); }
 
+    /**
+     * Exposes models represented by the selected rows for JavaFX observation and binding.
+     *
+     * @return observable models represented by the selected rows
+     */
     public ReadOnlyListProperty<T> selectedElementsProperty() { return selectedElements.getReadOnlyProperty(); }
 
     /**
@@ -489,37 +712,72 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return new DataGridSelection<>(this, selection.getReadOnlyProperty());
     }
 
+    /**
+     * Selects rows by stable source key.
+     *
+     * @param keys stable row identities to select or examine
+     */
     public void selectKeys(Collection<? extends K> keys) {
         check();
         renderer.selectKeys(keys);
     }
 
+    /**
+     * Selects a displayed result using its stable row identity.
+     *
+     * @param key stable key identifying the entry
+     */
     public void select(K key) {
         check();
         renderer.select(key);
     }
 
+    /**
+     * Removes confirmed deleted keys from retained selection.
+     *
+     * @param key stable key identifying the entry
+     */
     public void confirmedDeleted(K key) {
         check();
         renderer.deselect(key);
         refresh();
     }
 
+    /**
+     * Installs the decision required before an operation can discard a pending edit.
+     *
+     * @param guard decision callback consulted before changing the active query
+     */
     public void setEditGuard(Function<GridQuery, CompletionStage<Boolean>> guard) {
         check();
         coordinator.setGuard(guard);
     }
 
+    /**
+     * Installs the consent prompt for an unbounded result exceeding the threshold.
+     *
+     * @param handler callback invoked when the event occurs
+     */
     public void setAllConfirmation(BiFunction<GridQuery, Long, CompletionStage<Boolean>> handler) {
         check();
         coordinator.setConfirmation(handler);
     }
 
+    /**
+     * Sets the row count above which the source must request consent for an unbounded result.
+     *
+     * @param count number of matching or collected entries
+     */
     public void setAllWarningThreshold(long count) {
         check();
         coordinator.setAllWarningThreshold(count);
     }
 
+    /**
+     * Updates the display order using stable column identifiers.
+     *
+     * @param ids stable identifiers in their requested order
+     */
     public void setColumnOrder(List<String> ids) {
         check();
         closeFilter();
@@ -527,13 +785,19 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         renderer.setColumnOrder(ids);
     }
 
-    /** Returns whether this grid currently displays the column. */
+    /** Returns whether this grid currently displays the column.
+     * @param id identifier used to look up this entry
+     * @return whether this grid currently displays the column
+     */
     public boolean isColumnVisible(String id) {
         check();
         return renderer.isColumnVisible(id);
     }
 
-    /** Shows or hides a column without fetching rows or changing the saved grid setup. */
+    /** Shows or hides a column without fetching rows or changing the saved grid setup.
+     * @param id identifier used to look up this entry
+     * @param visible whether the target should participate in the displayed layout
+     */
     public void setColumnVisible(String id, boolean visible) {
         if (visible == isColumnVisible(id)) return;
         closeFilter();
@@ -541,11 +805,14 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         columnVisibilityRevision.set(columnVisibilityRevision.get() + 1);
     }
 
-    /** Observes effective visibility changes, which are independent of saved grid setups. */
+    /** Observes effective visibility changes, which are independent of saved grid setups.
+     * @return observable column visibility revision
+     */
     public ReadOnlyLongProperty columnVisibilityRevisionProperty() {
         return columnVisibilityRevision.getReadOnlyProperty();
     }
 
+    /** Rebuilds available column actions for the current definitions. */
     private void updateColumnMenu() {
         columnMenu.getItems().setAll(renderer.columnOrder().stream().map(id -> {
             CheckMenuItem item = new CheckMenuItem(renderer.columnHeader(id));
@@ -587,12 +854,26 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return menu;
     }
 
+    /**
+     * Creates the column menu action for the supplied setting.
+     *
+     * @param text characters read or displayed by the operation
+     * @param action operation to execute when the caller is ready
+     * @return the column menu action for the supplied setting
+     */
     private static MenuItem menuItem(String text, Runnable action) {
         var item = new MenuItem(text);
         item.setOnAction(e -> action.run());
         return item;
     }
 
+    /**
+     * Applies a width to the identified result column.
+     *
+     * @param id identifier used to look up this entry
+     * @param width extent in logical pixels
+     * @return the resulting double
+     */
     public double setColumnWidth(String id, ColumnWidth width) {
         check();
         closeFilter();
@@ -600,24 +881,37 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return renderer.setColumnWidth(id, width);
     }
 
+    /**
+     * Exposes disposal failure for JavaFX observation and binding.
+     *
+     * @return observable disposal failure
+     */
     public ReadOnlyObjectProperty<RuntimeException> disposalFailureProperty() {
         return renderer.disposalFailureProperty();
     }
 
+    /** Submits the initial query to the configured grid source. */
     public void load() {
         check();
         coordinator.request(query());
     }
 
+    /** Requests fresh rows for the current query. */
     public void refresh() {
         load();
     }
 
+    /** Repeats the last requested operation after a failure. */
     public void retry() {
         check();
         coordinator.retry();
     }
 
+    /**
+     * Updates source of the values used by the operation.
+     *
+     * @param source source of the values used by the operation
+     */
     public void setSource(GridSource<K, T> source) {
         requireFx();
         if (closed) throw new IllegalStateException("Grid is closed");
@@ -627,6 +921,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         else sourceProperty().set(source);
     }
 
+    /**
+     * Switches the grid to the new data source and reconciles query state.
+     *
+     * @param source source of the values used by the operation
+     */
     void replaceSource(GridSource<K, T> source) {
         check();
         closeFilter();
@@ -634,6 +933,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         coordinator.request(source, new GridQuery(q.filters(), q.sort(), firstPage(q.page())));
     }
 
+    /**
+     * Submits the new set of column conditions as a grid query.
+     *
+     * @param filters column conditions combined in the query
+     */
     public void setFilters(List<FilterCondition> filters) {
         check();
         coordinator.validateFilters(filters);
@@ -643,6 +947,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
 
     /**
      * Definition type IDs are stable schema identifiers, not display labels or Java class names.
+     * @param id identifier used to look up this entry
+     * @param version format or schema version used to interpret the data
+     * @param types stored type identifiers indexed by column identity
+     * @param migrations schema transformations indexed by the starting version
      */
     public void configureSetups(
             String id,
@@ -673,7 +981,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         setupMigrations = next;
     }
 
-    /** Snapshots committed settings only; never accepts or cancels an open draft. */
+    /** Snapshots committed settings only; never accepts or cancels an open draft.
+     * @return the resulting grid setup
+     */
     public GridSetup snapshotSetup() {
         check();
         if (setupDefinition == null)
@@ -697,11 +1007,18 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                 renderer.groupingSetup());
     }
 
+    /**
+     * Exposes adjustments needed to restore the saved setup against the current schema for JavaFX observation and binding.
+     *
+     * @return observable adjustments needed to restore the saved setup against the current schema
+     */
     public ReadOnlyObjectProperty<List<String>> restorationAdjustmentsProperty() {
         return restorationAdjustments.getReadOnlyProperty();
     }
 
-    /** Decode through a supplier so parse errors receive the same visible, query-free rollback. */
+    /** Decode through a supplier so parse errors receive the same visible, query-free rollback.
+     * @param decode supplies the decoded setup at the appropriate restore stage
+     */
     public void restoreSetup(java.util.function.Supplier<GridSetup> decode) {
         check();
         try {
@@ -711,6 +1028,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Applies a saved setup against the current column definitions.
+     *
+     * @param saved previously captured configuration used for restore
+     */
     public void restoreSetup(GridSetup saved) {
         check();
         try {
@@ -750,6 +1072,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Registers the filter editors available to the column popup.
+     *
+     * @param editors registry of factories for editing supported conditions
+     */
     public void setFilterEditors(FilterEditors editors) {
         check();
         Objects.requireNonNull(editors);
@@ -758,6 +1085,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         filterEditors = editors;
     }
 
+    /**
+     * Installs the default provider used for checklist candidates.
+     *
+     * @param mode policy controlling behavior for this request
+     */
     public void setDefaultChecklist(FilterColumn.Checklist mode) {
         check();
         Objects.requireNonNull(mode);
@@ -773,12 +1105,23 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         defaultChecklist = mode;
     }
 
+    /**
+     * Configures how the filter popup handles dismissal and action buttons.
+     *
+     * @param options options controlling how the operation runs
+     */
     public void setFilterPopupOptions(FilterPopup.Options options) {
         check();
         closeFilter();
         filterPopupOptions = Objects.requireNonNull(options);
     }
 
+    /**
+     * Associates a column with its filter-editor configuration.
+     *
+     * @param column column definition or identifier for the target value
+     * @param configuration settings applied to the target operation
+     */
     public void configureFilter(String column, FilterColumn configuration) {
         check();
         Objects.requireNonNull(configuration);
@@ -862,10 +1205,16 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Exposes filter disposal failure for JavaFX observation and binding.
+     *
+     * @return observable filter disposal failure
+     */
     public ReadOnlyObjectProperty<RuntimeException> filterDisposalFailureProperty() {
         return filterDisposalFailure.getReadOnlyProperty();
     }
 
+    /** Dismisses the active filter editor and releases its resources. */
     private void closeFilter() {
         if (filterPopup != null) {
             filterPopup.close();
@@ -873,6 +1222,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Submits the ordered sort keys to the grid source.
+     *
+     * @param sort ordered keys determining result ordering
+     */
     public void setSort(SortKey sort) {
         check();
         var q = query();
@@ -883,12 +1237,22 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                         firstPage(q.page())));
     }
 
+    /**
+     * Reads maximum number of rows in one bounded page.
+     *
+     * @return maximum number of rows in one bounded page
+     */
     public int getPageSize() {
         return coordinator == null
                 ? declaration.pageSize
                 : query().page() instanceof PageRequest.Paged page ? page.pageSize() : 0;
     }
 
+    /**
+     * Updates maximum number of rows in one bounded page.
+     *
+     * @param size number of entries or dimensions requested by the caller
+     */
     public void setPageSize(int size) {
         requireFx();
         if (closed) throw new IllegalStateException("Grid is closed");
@@ -900,34 +1264,48 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         setPageRequest(new PageRequest.Paged(0, size));
     }
 
+    /**
+     * Configures the page size used by the first query.
+     *
+     * @param size number of entries or dimensions requested by the caller
+     */
     void setInitialPageSize(int size) {
         coordinator.capabilities().validate(new PageRequest.Paged(0, size));
         initial = new GridQuery(initial.filters(), initial.sort(), new PageRequest.Paged(0, size));
         updateControls(coordinator.state());
     }
 
+    /** Requests an unbounded result subject to the grid's confirmation policy. */
     public void showAll() {
         setPageRequest(new PageRequest.All());
     }
 
+    /**
+     * Submits a new page selection with the active filter and sort settings.
+     *
+     * @param page bounded page or all-row selection
+     */
     public void setPageRequest(PageRequest page) {
         check();
         var q = query();
         coordinator.request(new GridQuery(q.filters(), q.sort(), page));
     }
 
+    /** Navigates to the first page under the active query. */
     public void first() {
         check();
         if (query().page() instanceof PageRequest.Paged p)
             setPageRequest(new PageRequest.Paged(0, p.pageSize()));
     }
 
+    /** Navigates to the preceding page under the active query. */
     public void previous() {
         check();
         if (query().page() instanceof PageRequest.Paged p && p.pageIndex() > 0)
             setPageRequest(new PageRequest.Paged(p.pageIndex() - 1, p.pageSize()));
     }
 
+    /** Navigates to the following page under the active query. */
     public void next() {
         check();
         if (query().page() instanceof PageRequest.Paged p) {
@@ -937,6 +1315,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /** Navigates to the last page under the active query. */
     public void last() {
         check();
         var s = coordinator.state();
@@ -949,6 +1328,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Builds a query from the grid's current filters, sorting and page settings.
+     *
+     * @return a query from the grid's current filters, sorting and page settings
+     */
     private GridQuery query() {
         if (coordinator.isRestoring())
             return coordinator.state().displayed() == null
@@ -957,10 +1341,21 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return coordinator.state().requested() == null ? initial : coordinator.state().requested();
     }
 
+    /**
+     * Builds the request for the first page with the active page size.
+     *
+     * @param page bounded page or all-row selection
+     * @return the request for the first page with the active page size
+     */
     private static PageRequest firstPage(PageRequest page) {
         return page instanceof PageRequest.Paged p ? new PageRequest.Paged(0, p.pageSize()) : page;
     }
 
+    /**
+     * Handles a change to the grid's requested or displayed state.
+     *
+     * @param value value to read or apply
+     */
     private void changed(GridCoordinator.State<K, T> value) {
         if (pendingAlert != null && value.generation() != alertGeneration) {
             pendingAlert.close();
@@ -1117,15 +1512,33 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return answer;
     }
 
+    /**
+     * Begins loading saved state and exposes completion to the caller.
+     *
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public CompletionStage<Void> loadAsync() {
         return awaitOperation(this::load, -1);
     }
 
+    /**
+     * Begins restoring saved grid configuration and exposes its completion.
+     *
+     * @param setup grid configuration to apply or persist
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public CompletionStage<Void> restoreSetupAsync(GridSetup setup) {
         long serial = ++restoreSerial;
         return awaitOperation(() -> restoreSetup(setup), serial);
     }
 
+    /**
+     * Observes the coordinator until the requested operation reaches a terminal state.
+     *
+     * @param action operation to execute when the caller is ready
+     * @param serial operation identity captured before asynchronous completion
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     private CompletionStage<Void> awaitOperation(Runnable action, long serial) {
         check();
         action.run();
@@ -1152,26 +1565,60 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return future;
     }
 
+    /**
+     * Captures the initial grid configuration used by reset.
+     *
+     * @return the initial grid configuration used by reset
+     */
     GridSetup developerDefaults() {
         return developerDefaults == null ? snapshotSetup() : developerDefaults;
     }
 
+    /**
+     * Cancels an outstanding restore owned by this grid.
+     *
+     * @param generation serial distinguishing the current operation from superseded work
+     */
     void cancelOwnedRestore(long generation) {
         if (!closed && state.get().generation() == generation) coordinator.cancelRestore();
     }
 
+    /**
+     * Exposes revision identifying the last committed grid state for JavaFX observation and binding.
+     *
+     * @return observable revision identifying the last committed grid state
+     */
     public ReadOnlyLongProperty committedRevisionProperty() {
         return committedRevision.getReadOnlyProperty();
     }
 
+    /**
+     * Reports the columns selected for grouping in nesting order.
+     *
+     * @return the columns selected for grouping in nesting order
+     */
     public List<String> groupingColumns() {
         return renderer.groupingColumns();
     }
 
+    /**
+     * Reports whether the results currently use grouped presentation.
+     *
+     * @return whether the results currently use grouped presentation
+     */
     public boolean groupingEnabled() {
         return renderer.groupingEnabled();
     }
 
+    /**
+     * Applies the grouping behavior to the result presentation.
+     *
+     * @param columns column definitions in their declared order
+     * @param enabled whether to activate this behavior
+     * @param defaults settings to use when no explicit override is present
+     * @param collapsed whether the group is collapsed to its tab rail
+     * @param inactiveHistoryLimit maximum number of inactive group choices kept for later reuse
+     */
     public void configureGrouping(
             List<GroupColumn<T>> columns,
             boolean enabled,
@@ -1202,10 +1649,20 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Reports grouping enabled.
+     *
+     * @return {@code true} when {@code coordinator == null ? declaration.groupingEnabled : groupingEnabled()} evaluates to true
+     */
     public boolean isGroupingEnabled() {
         return coordinator == null ? declaration.groupingEnabled : groupingEnabled();
     }
 
+    /**
+     * Enables or disables grouping in the results view.
+     *
+     * @param enabled whether to activate this behavior
+     */
     public void setGroupingEnabled(boolean enabled) {
         requireFx();
         if (coordinator == null) {
@@ -1219,12 +1676,19 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         updateControls(coordinator.state());
     }
 
+    /** Restores the default expansion choice for group headings. */
     public void resetExpansion() {
         check();
         coordinator.cancelRestore();
         renderer.resetExpansion();
     }
 
+    /**
+     * Updates the expansion choice for the specified group path.
+     *
+     * @param path location or hierarchy used to identify the target
+     * @param expanded whether to show the group's children
+     */
     public void setExpanded(GroupPath path, boolean expanded) {
         check();
         coordinator.cancelRestore();
@@ -1247,11 +1711,17 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Projects committed result rows into the visible presentation.
+     *
+     * @param result outcome produced by the operation
+     */
     private void publishRows(PageResult<K, T> result) {
         renderer.show(result.rows());
         drawGroupingBar();
     }
 
+    /** Handles a committed change to the results layout. */
     private void layoutCommitted() {
         if (closed) return;
         coordinator.cancelRestore();
@@ -1260,6 +1730,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         fireCommitted();
     }
 
+    /** Notifies listeners of a newly committed grid revision. */
     private void fireCommitted() {
         committedRevision.set(committedRevision.get() + 1);
     }
@@ -1304,9 +1775,16 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         focus.restore(groupingBar);
     }
 
+    /** Preserves the results surface's focus state across a refresh. */
     private static final class NodeFocus {
+        /** Inside used by {@code restore()}. */
         private final boolean inside;
 
+        /**
+         * Initializes {@code NodeFocus} for {@code DataGrid}.
+         *
+         * @param parent enclosing node or owner used for lookup
+         */
         NodeFocus(javafx.scene.Parent parent) {
             javafx.scene.Node focus =
                     parent.getScene() == null ? null : parent.getScene().getFocusOwner();
@@ -1316,6 +1794,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             inside = found;
         }
 
+        /**
+         * Applies prepared settings to the open grid.
+         *
+         * @param parent enclosing node or owner used for lookup
+         */
         void restore(javafx.scene.Parent parent) {
             if (inside) parent.requestFocus();
         }
@@ -1324,6 +1807,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /**
      * Configure defaults without fetching. Call after column/group definitions, before
      * attachment/load.
+     * @param defaults settings to use when no explicit override is present
      */
     public void configureDefaults(GridSetup defaults) {
         check();
@@ -1358,17 +1842,37 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         updateControls(coordinator.state());
     }
 
+    /**
+     * Builds the setup derived from the column declarations.
+     *
+     * @return the setup derived from the column declarations
+     */
     public GridSetup defaultSetup() {
         check();
         if (developerDefaults == null) developerDefaults = snapshotSetup();
         return developerDefaults;
     }
 
+    /**
+     * Connects this grid's configuration changes to a persistence store.
+     *
+     * @param config settings applied to the target operation
+     * @param gridId stable identifier for persisting and restoring this grid
+     * @return the resulting grid persistence attachment
+     */
     public GridPersistenceAttachment<K, T> attachPersistence(
             GridApplicationConfiguration config, String gridId) {
         return attachPersistence(config, gridId, null);
     }
 
+    /**
+     * Connects this grid's configuration changes to a persistence store.
+     *
+     * @param config settings applied to the target operation
+     * @param gridId stable identifier for persisting and restoring this grid
+     * @param context context in which the operation resolves its inputs
+     * @return the resulting grid persistence attachment
+     */
     public GridPersistenceAttachment<K, T> attachPersistence(
             GridApplicationConfiguration config, String gridId, String context) {
         check();
@@ -1380,31 +1884,51 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         return attachment;
     }
 
+    /**
+     * Updates the grid actions associated with the persistence attachment.
+     *
+     * @param feedback node presenting persistence status and recovery actions
+     * @param items models backing the displayed rows
+     */
     void addPersistenceControls(javafx.scene.Node feedback, List<MenuItem> items) {
         getChildren().add(feedback);
         setupMenu.getItems().addAll(items);
     }
 
+    /**
+     * Updates the grid actions associated with the persistence attachment.
+     *
+     * @param feedback node presenting persistence status and recovery actions
+     * @param items models backing the displayed rows
+     */
     void removePersistenceControls(javafx.scene.Node feedback, List<MenuItem> items) {
         getChildren().remove(feedback);
         setupMenu.getItems().removeAll(items);
     }
 
+    /**
+     * Releases the grid's connection to its persistence attachment.
+     *
+     * @param handle native resource identifier used by the operating system
+     */
     void detached(GridPersistenceAttachment<K, T> handle) {
         if (attachment == handle) attachment = null;
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread())
             throw new IllegalStateException("Use the JavaFX application thread");
     }
 
+    /** Checks that the grid is open and the caller can manipulate its JavaFX state. */
     private void check() {
         requireFx();
         if (closed) throw new IllegalStateException("Grid is closed");
         initialize();
     }
 
+    /** Refreshes the grid after its local items change. */
     void refreshItems() {
         if (coordinator == null
                 || closed
@@ -1416,14 +1940,25 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         refresh();
     }
 
+    /**
+     * Reports initialized.
+     *
+     * @return {@code true} when {@code coordinator != null} evaluates to true
+     */
     boolean isInitialized() {
         return coordinator != null;
     }
 
+    /**
+     * Reports set after the owner releases its resources.
+     *
+     * @return {@code true} when {@code closed} evaluates to true
+     */
     boolean isClosed() {
         return closed;
     }
 
+    /** Releases the resources owned by {@code DataGrid}. */
     public void close() {
         requireFx();
         if (closed) return;

@@ -22,11 +22,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Keyboard events enter through focused public controls and invoke the visible menu. */
 class KeyboardDockActionsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that shift f10 on the selected tab opens its menu and float restores the editor focus.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void shiftF10OnTheSelectedTabOpensItsMenuAndFloatRestoresTheEditorFocus() throws Exception {
         FxThread.onFx(() -> {
             var existing = List.copyOf(Window.getWindows());
@@ -60,6 +70,11 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Checks that keyboard menu on existing tab uses new language.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void keyboardMenuOnExistingTabUsesNewLanguage() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -91,6 +106,12 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Checks that commands that keep content open restore its focus.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"Pin group", "Close"})
     void commandsThatKeepContentOpenRestoreItsFocus(String action) throws Exception {
@@ -134,6 +155,11 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Checks that a late close veto does not take focus back from another activated editor.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void aLateCloseVetoDoesNotTakeFocusBackFromAnotherActivatedEditor() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -174,6 +200,12 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Checks that submenu navigation moves or splits the selected editor.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"Move", "Split"})
     void submenuNavigationMovesOrSplitsTheSelectedEditor(String action) throws Exception {
@@ -231,6 +263,11 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Checks that content controls keep their own keyboard context menus.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void contentControlsKeepTheirOwnKeyboardContextMenus() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -269,6 +306,13 @@ class KeyboardDockActionsTest {
         });
     }
 
+    /**
+     * Provides the key step used by {@code KeyboardDockActionsTest}.
+     *
+     * @param target requested destination for the operation
+     * @param code stable classification of the requested outcome
+     * @param shift whether Shift modifies the selection gesture
+     */
     private static void key(Node target, KeyCode code, boolean shift) {
         target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false));
     }

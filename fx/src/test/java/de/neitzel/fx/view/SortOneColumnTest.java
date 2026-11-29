@@ -32,6 +32,7 @@ class SortOneColumnTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -40,6 +41,7 @@ class SortOneColumnTest {
 
     /**
      * A header click switches direction and drops the other Column's Sort.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aHeaderClickSortsOneColumn() throws Exception {
@@ -70,6 +72,7 @@ class SortOneColumnTest {
 
     /**
      * The popup sorts and clears, and a click outside leaves the Sort.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void thePopupSortsAndClears() throws Exception {
@@ -98,6 +101,7 @@ class SortOneColumnTest {
 
     /**
      * Numbers, booleans, enums, and dates sort in their own order. Missing values stay last.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void eachTypeHasItsOwnOrder() throws Exception {

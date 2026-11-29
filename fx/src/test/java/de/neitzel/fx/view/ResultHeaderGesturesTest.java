@@ -17,11 +17,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Handler-level rollback/commit checks; native drag routing is qualified separately. */
 class ResultHeaderGesturesTest {
+    /**
+     * Initializes JavaFX for the test class.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridGroupingTest.toolkit();
     }
 
+    /**
+     * Checks that resize preview escape bounds and release never sort or replace rows.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resizePreviewEscapeBoundsAndReleaseNeverSortOrReplaceRows() throws Exception {
         var reads = new AtomicInteger();
@@ -80,6 +90,13 @@ class ResultHeaderGesturesTest {
         }
     }
 
+    /**
+     * Provides the mouse step used by {@code ResultHeaderGesturesTest}.
+     *
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @return the mouse step used by {@code ResultHeaderGesturesTest}
+     */
     private static MouseEvent mouse(javafx.event.EventType<MouseEvent> type, double screenX) {
         return new MouseEvent(
                 type,

@@ -17,24 +17,45 @@ import java.util.concurrent.atomic.*;
 
 import javax.sql.DataSource;
 
+/** Exercises jdbc product through its observable behavior and failure cases. */
 class JdbcProductTest {
+    /** Product data sources owned by the running example. */
     static ProductCatalog catalog;
 
+    /**
+     * Manages the runtime resources required by the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         catalog = new ProductCatalog(10000);
     }
 
+    /** Manages the runtime resources required by the fixture. */
     @AfterAll
     static void stop() {
         catalog.close();
     }
 
+    /**
+     * Prepares fresh state for each scenario.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeEach
     void reset() throws Exception {
         catalog.reset();
     }
 
+    /**
+     * Obtains the asynchronous query result for assertions.
+     *
+     * @param source source of the values used by the operation
+     * @param q requested filtering, ordering and page
+     * @return the asynchronous query result for assertions
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static PageResult<Long, Product> result(GridSource<Long, Product> source, GridQuery q)
             throws Exception {
         return source.query(q, new QueryOptions(1000, true))
@@ -43,16 +64,37 @@ class JdbcProductTest {
                 .get(20, TimeUnit.SECONDS);
     }
 
+    /**
+     * Provides the query step used by {@code JdbcProductTest}.
+     *
+     * @param filters column conditions combined in the query
+     * @param sort ordered keys determining result ordering
+     * @param page bounded page or all-row selection
+     * @return the query step used by {@code JdbcProductTest}
+     */
     static GridQuery query(List<FilterCondition> filters, List<SortKey> sort, PageRequest page) {
         return new GridQuery(filters, sort, page);
     }
 
+    /**
+     * Checks that JDBC and in-memory sources agree on the queried rows.
+     *
+     * @param filters column conditions combined in the query
+     * @param sort ordered keys determining result ordering
+     * @param page bounded page or all-row selection
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     void parity(List<FilterCondition> filters, List<SortKey> sort, PageRequest page)
             throws Exception {
         var q = query(filters, sort, page);
         assertEquals(result(catalog.memory, q), result(catalog.jdbc, q), q.toString());
     }
 
+    /**
+     * Checks that every operator and unicode exact checklist and ordering agree.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void everyOperatorAndUnicodeExactChecklistAndOrderingAgree() throws Exception {
         for (var op : TextFilter.Operator.values())
@@ -144,6 +186,11 @@ class JdbcProductTest {
             parity(List.of(), List.of(), new PageRequest.Paged(page, 50));
     }
 
+    /**
+     * Checks that unsupported and invalid semantics fail before borrowing.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unsupportedAndInvalidSemanticsFailBeforeBorrowing() throws Exception {
         var tracking = new Tracking(catalog.database);
@@ -202,6 +249,11 @@ class JdbcProductTest {
                         .size());
     }
 
+    /**
+     * Checks that snapshot contains count and rows despite concurrent writer.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void snapshotContainsCountAndRowsDespiteConcurrentWriter() throws Exception {
         var tracking = new Tracking(catalog.database);
@@ -234,6 +286,11 @@ class JdbcProductTest {
         assertEquals(1, tracking.opened.get());
     }
 
+    /**
+     * Checks that all warning closes resources and recounts on approval.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void allWarningClosesResourcesAndRecountsOnApproval() throws Exception {
         var tracking = new Tracking(catalog.database);
@@ -304,6 +361,11 @@ class JdbcProductTest {
         tracking.assertReleased();
     }
 
+    /**
+     * Verifies that the implementation failures cancellation and executor rejection release resources.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failuresCancellationAndExecutorRejectionReleaseResources() throws Exception {
         var tracking = new Tracking(catalog.database);
@@ -363,6 +425,11 @@ class JdbcProductTest {
         assertEquals(before, tracking.opened.get());
     }
 
+    /**
+     * Checks that queued cancellation and unqualified collation are rejected.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void queuedCancellationAndUnqualifiedCollationAreRejected() throws Exception {
         var tracking = new Tracking(catalog.database);
@@ -416,6 +483,11 @@ class JdbcProductTest {
         }
     }
 
+    /**
+     * Checks that mutation keys and timings.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void mutationKeysAndTimings() throws Exception {
         catalog.insert();
@@ -459,6 +531,13 @@ class JdbcProductTest {
         Files.write(path.resolve("timings.txt"), lines);
     }
 
+    /**
+     * Provides the source step used by {@code JdbcProductTest}.
+     *
+     * @param tracking resource tracker observing JDBC lifecycle events
+     * @param mapper mapping function for the source representation
+     * @return the source step used by {@code JdbcProductTest}
+     */
     JdbcGridSource<Long, Product> source(
             Tracking tracking, JdbcGridSource.RowMapper<Long, Product> mapper) {
         return new JdbcGridSource<>(
@@ -473,26 +552,52 @@ class JdbcProductTest {
                 3);
     }
 
+    /** Supplies the sql action fixture for {@code JdbcProductTest}. */
     @FunctionalInterface
     interface SqlAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws SQLException if the database rejects the query or JDBC resource access fails
+         */
         void run() throws SQLException;
     }
 
+    /** Supplies the tracking fixture for {@code JdbcProductTest}. */
     static final class Tracking {
+        /** Requested destination for the operation. */
         final DataSource target;
-        final AtomicInteger opened = new AtomicInteger(),
-                closed = new AtomicInteger(),
-                statements = new AtomicInteger(),
-                results = new AtomicInteger(),
-                rowQueries = new AtomicInteger(),
-                cancels = new AtomicInteger();
+        /** Opened shared by {@code proxy()} and {@code assertReleased()}. */
+        final AtomicInteger opened = new AtomicInteger();
+        /** Set after the owner releases its resources. */
+        final AtomicInteger closed = new AtomicInteger();
+        /** Statements shared by {@code statement()} and {@code assertReleased()}. */
+        final AtomicInteger statements = new AtomicInteger();
+        /** Results shared by {@code statement()} and {@code assertReleased()}. */
+        final AtomicInteger results = new AtomicInteger();
+        /** Row queries used by {@code statement()}. */
+        final AtomicInteger rowQueries = new AtomicInteger();
+        /** Cancels used by {@code statement()}. */
+        final AtomicInteger cancels = new AtomicInteger();
+        /** Problems shared by {@code connection()} and {@code assertReleased()}. */
         final List<Throwable> problems = new CopyOnWriteArrayList<>();
+        /** After count used by {@code statement()}. */
         SqlAction afterCount = () -> {};
 
+        /**
+         * Initializes the tracking fixture for {@code JdbcProductTest}.
+         *
+         * @param target requested destination for the operation
+         */
         Tracking(DataSource target) {
             this.target = target;
         }
 
+        /**
+         * Wraps a JDBC resource to count acquisition and release.
+         *
+         * @return the resulting data source
+         */
         DataSource proxy() {
             return wrap(
                     DataSource.class,
@@ -507,6 +612,13 @@ class JdbcProductTest {
                     });
         }
 
+        /**
+         * Tracks JDBC resource acquisition and release for the test.
+         *
+         * @param c open JDBC connection used by this operation
+         * @return the resulting connection
+         * @throws SQLException if the database rejects the query or JDBC resource access fails
+         */
         Connection connection(Connection c) throws SQLException {
             int original = c.getTransactionIsolation();
             boolean auto = c.getAutoCommit();
@@ -530,6 +642,13 @@ class JdbcProductTest {
                     });
         }
 
+        /**
+         * Tracks JDBC resource acquisition and release for the test.
+         *
+         * @param s prepared statement wrapped to observe closure
+         * @param sql prepared SQL text using positional bind parameters
+         * @return the resulting prepared statement
+         */
         PreparedStatement statement(PreparedStatement s, String sql) {
             statements.incrementAndGet();
             boolean count = sql.startsWith("SELECT COUNT");
@@ -562,6 +681,7 @@ class JdbcProductTest {
                     });
         }
 
+        /** Checks that JDBC connections, statements and results were released. */
         void assertReleased() {
             assertEquals(opened.get(), closed.get());
             assertEquals(0, statements.get());
@@ -569,6 +689,15 @@ class JdbcProductTest {
             assertTrue(problems.isEmpty(), problems.toString());
         }
 
+        /**
+         * Intercepts JDBC calls so the fixture can observe resource ownership.
+         *
+         * @param object object being converted or inspected
+         * @param method method selected for the reflected invocation
+         * @param args arguments passed by the launcher
+         * @return the resulting object
+         * @throws Throwable if execution reports a failure
+         */
         static Object invoke(Object object, Method method, Object[] args) throws Throwable {
             try {
                 return method.invoke(object, args);
@@ -577,6 +706,15 @@ class JdbcProductTest {
             }
         }
 
+        /**
+         * Wraps a JDBC resource to count acquisition and release.
+         *
+         * @param <T> element type handled by this operation
+         * @param type kind of value expected by the caller
+         * @param target requested destination for the operation
+         * @param handler callback invoked when the event occurs
+         * @return the resulting t
+         */
         static <T> T wrap(Class<T> type, T target, InvocationHandler handler) {
             return type.cast(
                     Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));

@@ -10,9 +10,21 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises prepared dockable ownership through its observable behavior and failure cases. */
 class PreparedDockableOwnershipTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that rejecting an already opened foreign dockable never discards its live resources.
+     *
+     * @param restore whether the scenario exercises restoration
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void rejectingAnAlreadyOpenedForeignDockableNeverDiscardsItsLiveResources(boolean restore) throws Exception {
         FxThread.onFx(() -> {

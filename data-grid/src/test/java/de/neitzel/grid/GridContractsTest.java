@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.*;
 
+/** Exercises grid contracts through its observable behavior and failure cases. */
 class GridContractsTest {
+    /** Checks that text is literal and missing is not empty. */
     @Test
     void textIsLiteralAndMissingIsNotEmpty() {
         assertTrue(
@@ -20,6 +22,7 @@ class GridContractsTest {
         assertFalse(new TextFilter("name", TextFilter.Operator.EQUALS, "ss", false).matches("ß"));
     }
 
+    /** Verifies that the implementation decimals are exact and checklists keep exact text. */
     @Test
     void decimalsAreExactAndChecklistsKeepExactText() {
         assertTrue(
@@ -47,6 +50,7 @@ class GridContractsTest {
         assertTrue(new MissingFilter("name", false).matches(""));
     }
 
+    /** Checks that query and setup are defensively copied and reject ambiguity. */
     @Test
     void queryAndSetupAreDefensivelyCopiedAndRejectAmbiguity() {
         var filters = new ArrayList<FilterCondition>();
@@ -78,6 +82,7 @@ class GridContractsTest {
         assertThrows(IllegalArgumentException.class, () -> new ColumnWidth.Explicit(Double.NaN));
     }
 
+    /** Verifies that the implementation results validate counts but allow disappeared pages. */
     @Test
     void resultsValidateCountsButAllowDisappearedPages() {
         var row = new GridRow<>(1, "one");

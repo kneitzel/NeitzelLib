@@ -8,9 +8,25 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.*;
 
+/** Exercises memory grid source through its observable behavior and failure cases. */
 class MemoryGridSourceTest {
+    /**
+     * Test data carrying id, name, quantity, price for {@code MemoryGridSourceTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param name name used to resolve the requested entry
+     * @param quantity number of product units represented by the row
+     * @param price exact decimal unit price of the product
+     */
     record Product(long id, String name, Long quantity, BigDecimal price) {}
 
+    /**
+     * Provides the source step used by {@code MemoryGridSourceTest}.
+     *
+     * @param rows rows participating in this result
+     * @param executor executor on which work is scheduled
+     * @return the source step used by {@code MemoryGridSourceTest}
+     */
     static MemoryGridSource<Long, Product> source(List<Product> rows, Executor executor) {
         return new MemoryGridSource<>(
                 () -> rows,
@@ -39,10 +55,18 @@ class MemoryGridSourceTest {
                 250);
     }
 
+    /**
+     * Provides the query step used by {@code MemoryGridSourceTest}.
+     *
+     * @param f ordered values supplied to the operation
+     * @param p requested page window
+     * @return the query step used by {@code MemoryGridSourceTest}
+     */
     static GridQuery query(List<FilterCondition> f, PageRequest p) {
         return new GridQuery(f, List.of(new SortKey("name", SortKey.Direction.DESCENDING)), p);
     }
 
+    /** Checks that filtering sorting and paging use whole snapshot and stable keys. */
     @Test
     void filteringSortingAndPagingUseWholeSnapshotAndStableKeys() {
         var rows =
@@ -80,6 +104,7 @@ class MemoryGridSourceTest {
         assertEquals(List.of(3L, 1L, 2L, 4L), rows.stream().map(Product::id).toList());
     }
 
+    /** Checks that snapshot is captured before executor and cancellation does not interrupt. */
     @Test
     void snapshotIsCapturedBeforeExecutorAndCancellationDoesNotInterrupt() {
         var jobs = new ArrayDeque<Runnable>();
@@ -96,6 +121,7 @@ class MemoryGridSourceTest {
                 CancellationException.class, () -> cancelled.result().toCompletableFuture().join());
     }
 
+    /** Checks that all checks filtered count before returning rows and rechecks on approval. */
     @Test
     void allChecksFilteredCountBeforeReturningRowsAndRechecksOnApproval() {
         var rows =
@@ -131,6 +157,7 @@ class MemoryGridSourceTest {
                         .size());
     }
 
+    /** Verifies that the implementation types unsupported conditions and duplicate keys fail visibly. */
     @Test
     void typesUnsupportedConditionsAndDuplicateKeysFailVisibly() {
         var source = source(List.of(new Product(1, "a", 1L, null)), Runnable::run);
@@ -185,12 +212,27 @@ class MemoryGridSourceTest {
                                 .join());
     }
 
+    /**
+     * Test data carrying column id for {@code MemoryGridSourceTest}.
+     *
+     * @param columnId identifier of the column in the query schema
+     */
     private record LongName(String columnId) implements FilterCondition {
+        /**
+         * Supplies the stable identifier used to match this condition to its evaluator or codec.
+         *
+         * @return the stable identifier used to match this condition to its evaluator or codec
+         */
         public String typeId() {
             return "demo.long-name";
         }
     }
 
+    /**
+     * Checks that registered custom evaluation runs on application executor.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void registeredCustomEvaluationRunsOnApplicationExecutor() throws Exception {
         Thread caller = Thread.currentThread();

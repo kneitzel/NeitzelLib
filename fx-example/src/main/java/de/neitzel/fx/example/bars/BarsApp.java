@@ -18,6 +18,7 @@ import java.io.IOException;
 
 /** An ordinary JavaFX editor demonstrating standalone toolbar and status content. */
 public final class BarsApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws IOException {
         boolean fxml = getParameters().getRaw().contains("fxml");
@@ -67,6 +68,16 @@ public final class BarsApp extends Application {
         return root;
     }
 
+    /**
+     * Wires the example bar actions to their displayed outcome.
+     *
+     * @param editor editor receiving the draft, action or focus
+     * @param clear clear action or flag selected by the caller
+     * @param append control that appends the next demonstration item
+     * @param status observable outcome displayed for this operation
+     * @param cursor label displaying the current cursor position
+     * @param progress control displaying the demonstration's progress
+     */
     private static void connect(TextArea editor, Button clear, Button append,
                                 Label status, Label cursor, ProgressBar progress) {
         clear.setOnAction(event -> editor.clear());

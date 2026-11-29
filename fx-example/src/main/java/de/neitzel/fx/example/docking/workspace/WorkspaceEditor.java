@@ -15,17 +15,34 @@ import lombok.Getter;
 
 /** Application-owned editor resources. Moving content never rebuilds this adapter. */
 final class WorkspaceEditor implements AutoCloseable {
+    /** Content registered with the docking workspace. */
     @Getter private final Dockable dockable;
+    /** Control holding the editor's current text. */
     @Getter private final TextArea input;
+    /** Human-readable label displayed for the content. */
     private final String title;
+    /** View-model integration used by the reference workspace. */
     private final MvvmEditor mvvm;
+    /** Binding kept for the lifetime of the open editor. */
     private final StringBinding titleBinding;
+    /** Binding kept for the lifetime of the open editor. */
     private final StringBinding countBinding;
+    /** Number of matching or collected entries. */
     private final Label count;
+    /** Clear action or flag selected by the caller. */
     private final Button clear;
+    /** Last state retained by the example for comparison or restore. */
     private String saved;
+    /** Prevents releasing the same view resources twice. */
     private boolean released;
 
+    /**
+     * Creates the workspace editor with identifier used to look up this entry, document state supplied for presentation or persistence.
+     *
+     * @param id identifier used to look up this entry
+     * @param document document state supplied for presentation or persistence
+     * @param useMvvm whether to construct the editor using the view-model example
+     */
     WorkspaceEditor(String id, StoredWorkspace.Document document, boolean useMvvm) {
         title = document.title(); saved = document.text();
         if (useMvvm) {
@@ -49,11 +66,18 @@ final class WorkspaceEditor implements AutoCloseable {
         }
         input.setId(id + "Text"); dockable.setFocusTarget(() -> input);
     }
+    /**
+     * Captures the editable document for persistence.
+     *
+     * @return the editable document for persistence
+     */
     StoredWorkspace.Document document() { return new StoredWorkspace.Document(title, input.getText()); }
+    /** Captures the editor state used to detect unsaved changes. */
     void checkpoint() {
         saved = input.getText();
         if (mvvm != null) mvvm.checkpoint(); else titleBinding.invalidate();
     }
+    /** {@inheritDoc} */
     @Override public void close() {
         if (released) return; released = true;
         if (mvvm != null) mvvm.close();

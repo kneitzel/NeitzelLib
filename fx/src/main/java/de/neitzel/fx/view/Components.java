@@ -36,7 +36,12 @@ final class Components {
     private Components() {
     }
 
-    /** Returns a Component builder or leaves the requested type to JavaFX. */
+    /** Returns a Component builder or leaves the requested type to JavaFX.
+     * @param type kind of value expected by the caller
+     * @param context context in which the operation resolves its inputs
+     * @param owner object responsible for the target's lifecycle
+     * @return the resulting builder
+     */
     static Builder<?> builder(Class<?> type, ViewInstances context, ViewLifetime owner) {
         return context.isComponent(type) ? new ComponentBuilder(type, context, owner.child()) : null;
     }
@@ -51,6 +56,7 @@ final class Components {
         private final Class<?> type;
         /** The context used to load its document. */
         private final ViewInstances context;
+        /** Scope owning listeners and resources for the view. */
         private final ViewLifetime lifetime;
         /** Values already resolved by the containing FXMLLoader. */
         private final Map<String, Object> values = new LinkedHashMap<>();
@@ -110,7 +116,12 @@ final class Components {
         }
     }
 
-    /** Creates a fresh Component and loads its document before setting its Model. */
+    /** Creates a fresh Component and loads its document before setting its Model.
+     * @param type kind of value expected by the caller
+     * @param context context in which the operation resolves its inputs
+     * @param lifetime scope owning listeners and resources for the view
+     * @return a fresh Component and loads its document before setting its Model
+     */
     static Object fresh(Class<?> type, ViewInstances context, ViewLifetime lifetime) {
         return load(context.component(type, lifetime), context, lifetime);
     }
@@ -122,6 +133,7 @@ final class Components {
      *
      * @param component the Component
      * @param model     the Model instance
+     * @param lifetime scope owning listeners and resources for the view
      */
     static void setModel(Object component, Object model, ViewLifetime lifetime) {
         LoadSession session = LoadSession.nest();
@@ -139,6 +151,7 @@ final class Components {
      * @param component the Component
      * @param context   the container that creates nested Components
      * @return the loaded Component
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static Object load(Object component, ViewInstances context, ViewLifetime lifetime) {
         Class<?> type = component.getClass();
@@ -177,6 +190,7 @@ final class Components {
      * @param lists     the binding lists captured from its document
      * @param namespace objects addressed by {@code fx:id}
      * @param context   the container that creates a named Converter
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static void watchModel(Object component, List<BindingList> lists, Map<String, Object> namespace,
                                    ViewInstances context, ViewLifetime lifetime) {
@@ -207,6 +221,12 @@ final class Components {
         });
     }
 
+    /**
+     * Tests whether the component owns bindings for the supplied view.
+     *
+     * @param node scene-graph node participating in the operation
+     * @return whether the component owns bindings for the supplied view
+     */
     static boolean ownsBindings(Node node) {
         return node.hasProperties() && node.getProperties().containsKey(Components.class);
     }

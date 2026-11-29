@@ -18,11 +18,16 @@ import javafx.stage.Window;
 
 /** JavaFX test operations scoped to one JUnit test. Obtain the fixture through {@link FxTest}. */
 public final class FxFixture {
+    /** Constant for timeout seconds used by {@code FxFixture}. */
     private static final long TIMEOUT_SECONDS = 10;
 
+    /** Context providing the view models used by these views. */
     private final ViewModelContext models = new ViewModelContext();
+    /** Uncaught JavaFX callback failures collected until fixture teardown. */
     private final List<Throwable> callbackFailures = new ArrayList<>();
+    /** Windows present before the test opened its own stages. */
     private List<Window> previousWindows;
+    /** Uncaught-exception handler restored when the fixture finishes. */
     private Thread.UncaughtExceptionHandler previousHandler;
 
     /** An FX-thread action that may propagate a checked exception. */
@@ -35,8 +40,14 @@ public final class FxFixture {
         void run() throws Exception;
     }
 
+    /** Creates a fx fixture instance. */
     FxFixture() {}
 
+    /**
+     * Prepares an isolated view context for the current test.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     void start() throws Exception {
         try {
             Platform.startup(() -> {});
@@ -116,6 +127,11 @@ public final class FxFixture {
         return call(() -> ViewLoader.loadWithDependencies(fxml, model, dependencies, models));
     }
 
+    /**
+     * Releases the fixture's views and newly opened windows at teardown.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     void finish() throws Exception {
         run(() -> {
             try {

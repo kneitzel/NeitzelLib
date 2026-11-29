@@ -8,11 +8,13 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Independent sample for the nested note editor. */
 public final class NotePreviewProvider implements PreviewProvider<Note, ViewDependencies> {
+    /** {@inheritDoc} */
     @Override
     public Class<Note> modelType() {
         return Note.class;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PreviewSession<Note, ViewDependencies> open(String id) {
         if (!"note".equals(id)) throw new IllegalArgumentException("Unknown note example: " + id);

@@ -22,6 +22,7 @@ import org.jsoup.safety.Safelist;
 
 /** Presentation preserves saved CSS; text indexing deliberately uses the simpler reader markup. */
 final class HtmlPresentation {
+    /** Constant for safe used by {@code HtmlPresentation}. */
     private static final Safelist SAFE = Safelist.relaxed()
             .addTags("div", "main", "header", "footer", "nav", "aside", "section", "article", "figure",
                     "figcaption", "small", "mark", "s", "style", "picture", "details", "summary", "time",
@@ -33,9 +34,16 @@ final class HtmlPresentation {
             .addAttributes("style", "media", "type")
             .removeAttributes("a", "href")
             .addProtocols("img", "src", "data");
+    /** Constant for image used by {@code HtmlPresentation}. */
     private static final Pattern IMAGE = Pattern.compile(
             "data:image/(?:png|jpeg|gif|webp|svg\\+xml)(?:;[^,]*)?,.+", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
+    /**
+     * Builds the sanitized presentation before loading it in the JavaFX viewer.
+     *
+     * @param source source of the values used by the operation
+     * @return the sanitized presentation before loading it in the JavaFX viewer
+     */
     static HtmlDocument prepare(Document source) {
         checkCancelled();
         var images = new EmbeddedImages();
@@ -91,6 +99,12 @@ final class HtmlPresentation {
         return new HtmlDocument(offline.html(), online.html(), online.external());
     }
 
+    /**
+     * Copies the attributes allowed in the resulting presentation.
+     *
+     * @param source source of the values used by the operation
+     * @param target requested destination for the operation
+     */
     private static void copyAttributes(org.jsoup.nodes.Element source, org.jsoup.nodes.Element target) {
         for (String name : new String[]{"class", "id", "style", "hidden", "dir", "lang"}) {
             if (source.hasAttr(name)) target.attr(name, source.attr(name));
@@ -100,12 +114,32 @@ final class HtmlPresentation {
         }
     }
 
+    /**
+     * Tests whether an attribute may survive presentation sanitization.
+     *
+     * @param name name used to resolve the requested entry
+     * @return whether an attribute may survive presentation sanitization
+     */
     private static boolean presentationAttribute(String name) {
         return name.startsWith("data-") || name.startsWith("aria-") || name.equals("role");
     }
 
+    /**
+     * Carries prepared markup together with its external-image availability.
+     *
+     * @param html source markup supplied for presentation
+     * @param external whether external image loading is permitted for this rendering
+     */
     private record Rendered(String html, boolean external) {}
 
+    /**
+     * Builds a rendering from the parsed and sanitized document.
+     *
+     * @param document document state supplied for presentation or persistence
+     * @param base starting configuration or location for resolving the requested value
+     * @param externalImages whether external image loading is permitted for this rendering
+     * @return a rendering from the parsed and sanitized document
+     */
     private static Rendered render(Document document, URI base, boolean externalImages) {
         boolean[] external = {false};
         for (var image : document.select("img[src]")) {
@@ -132,6 +166,15 @@ final class HtmlPresentation {
         return new Rendered("<!doctype html>" + document.outerHtml(), external[0]);
     }
 
+    /**
+     * Processes stylesheet content before it enters the sanitized presentation.
+     *
+     * @param source source of the values used by the operation
+     * @param base starting configuration or location for resolving the requested value
+     * @param allowExternal whether external image loading is permitted for this rendering
+     * @param external whether external image loading is permitted for this rendering
+     * @return the resulting string
+     */
     private static String css(String source, URI base, boolean allowExternal, boolean[] external) {
         checkCancelled();
         var errors = new CollectingCSSParseErrorHandler();
@@ -156,15 +199,23 @@ final class HtmlPresentation {
         return new CSSWriter().getCSSAsString(sheet).replaceAll("(?i)</style", "<\\\\/style");
     }
 
+    /**
+     * Supplies the resource loading policy included in the presentation.
+     *
+     * @param externalImages whether external image loading is permitted for this rendering
+     * @return the resource loading policy included in the presentation
+     */
     static String policy(boolean externalImages) {
         return "default-src 'none'; img-src data:" + (externalImages ? " https: http:" : "")
                 + "; style-src 'unsafe-inline'; font-src data:; script-src 'none'; frame-src 'none';"
                 + " object-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'";
     }
 
+    /** Stops the current operation when cancellation has been requested. */
     private static void checkCancelled() {
         if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
     }
 
+    /** Creates a html presentation instance. */
     private HtmlPresentation() {}
 }

@@ -33,6 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Loads the snapshot application's real FXML before restoring fresh content into an empty manager. */
 class SnapshotDockingExampleTest {
+    /**
+     * Checks that fxml round trip restores nested structure and keeps the overlay collapsed before show.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fxmlRoundTripRestoresNestedStructureAndKeepsTheOverlayCollapsedBeforeShow() throws Exception {
         onFx(() -> {
@@ -64,6 +69,12 @@ class SnapshotDockingExampleTest {
         });
     }
 
+    /**
+     * Provides the fixture step used by {@code SnapshotDockingExampleTest}.
+     *
+     * @return the fixture step used by {@code SnapshotDockingExampleTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static Fixture fixture() throws Exception {
         var resource = DockingApp.class.getResource("SnapshotDocking.fxml");
         assertNotNull(resource, "The snapshot example supplies its real FXML layout");
@@ -73,6 +84,11 @@ class SnapshotDockingExampleTest {
         return new Fixture(stage, DockingManager.attach(stage, pane, new DockingOptions()));
     }
 
+    /**
+     * Checks that application buttons show fresh restore fallback and separate cleanup diagnostics.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void applicationButtonsShowFreshRestoreFallbackAndSeparateCleanupDiagnostics() throws Exception {
         onFx(() -> {
@@ -112,10 +128,21 @@ class SnapshotDockingExampleTest {
         });
     }
 
+    /**
+     * Counts the tabs represented by the restored workspace.
+     *
+     * @param root top-level object from which traversal begins
+     * @return the resulting int
+     */
     private static int tabCount(Parent root) {
         return root.lookupAll(".tab-pane").stream().map(TabPane.class::cast).mapToInt(tabs -> tabs.getTabs().size()).sum();
     }
 
+    /**
+     * Checks that partial restore shows missing ids named fallback and atomic placement rejection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void partialRestoreShowsMissingIdsNamedFallbackAndAtomicPlacementRejection() throws Exception {
         onFx(() -> {
@@ -165,11 +192,23 @@ class SnapshotDockingExampleTest {
         });
     }
 
+    /**
+     * Finds the most recently opened result window in the fixture.
+     *
+     * @param source source of the values used by the operation
+     * @param existing object already present before the requested change
+     * @return the most recently opened result window in the fixture
+     */
     private static Stage latestResultWindow(Stage source, List<Window> existing) {
         return Window.getWindows().stream().filter(window -> window != source && !existing.contains(window))
                 .filter(Stage.class::isInstance).map(Stage.class::cast).reduce((first, second) -> second).orElseThrow();
     }
 
+    /**
+     * Checks that floating startup fits displays returns project and omits or aborts prepared hosts.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void floatingStartupFitsDisplaysReturnsProjectAndOmitsOrAbortsPreparedHosts() throws Exception {
         onFx(() -> {
@@ -242,21 +281,47 @@ class SnapshotDockingExampleTest {
         });
     }
 
+    /**
+     * Identifies the stages created by the restore operation.
+     *
+     * @param existing object already present before the requested change
+     * @return the stages created by the restore operation
+     */
     private static List<Stage> newStages(List<Window> existing) {
         return Window.getWindows().stream().filter(window -> !existing.contains(window))
                 .filter(Stage.class::isInstance).map(Stage.class::cast).toList();
     }
 
+    /**
+     * Creates the stored example document used during the restore scenario.
+     *
+     * @param root top-level object from which traversal begins
+     * @param title human-readable label displayed for the content
+     * @return the stored example document used during the restore scenario
+     */
     private static TextArea document(Parent root, String title) {
         return root.lookupAll(".tab-pane").stream().map(TabPane.class::cast).flatMap(tabs -> tabs.getTabs().stream())
                 .filter(tab -> tab.getText().equals(title)).map(tab -> (TextArea) tab.getContent()).findFirst().orElse(null);
     }
 
+    /**
+     * Provides the button step used by {@code SnapshotDockingExampleTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param label display text corresponding to the stored value
+     * @return the button step used by {@code SnapshotDockingExampleTest}
+     */
     private static Button button(Parent root, String label) {
         return root.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> button.getText().equals(label)).findFirst().orElseThrow();
     }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void onFx(FxAction action) throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); }
@@ -273,6 +338,19 @@ class SnapshotDockingExampleTest {
         if (failure.get() != null) fail("Snapshot docking example failed", failure.get());
     }
 
+    /**
+     * Test data carrying stage, manager for {@code SnapshotDockingExampleTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param manager manager that owns the target workspace
+     */
     private record Fixture(Stage stage, DockingManager manager) { }
-    @FunctionalInterface private interface FxAction { void run() throws Exception; }
+    /** Supplies the fx action fixture for {@code SnapshotDockingExampleTest}. */
+    @FunctionalInterface private interface FxAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

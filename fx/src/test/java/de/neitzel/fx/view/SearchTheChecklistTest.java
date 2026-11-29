@@ -30,6 +30,7 @@ class SearchTheChecklistTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -38,6 +39,7 @@ class SearchTheChecklistTest {
 
     /**
      * Typing narrows the list and leaves the checks and the Rows alone.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void typingNarrowsTheChecklistWithoutChangingTheRows() throws Exception {
@@ -59,6 +61,7 @@ class SearchTheChecklistTest {
 
     /**
      * Each opening starts with an empty search, so every entry is visible.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void eachOpeningStartsWithAnEmptySearch() throws Exception {
@@ -77,6 +80,7 @@ class SearchTheChecklistTest {
 
     /**
      * Select All reaches values the search box is hiding, and shows a mixed mark from the whole Column.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void selectAllReachesValuesTheSearchIsHiding() throws Exception {

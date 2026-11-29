@@ -18,17 +18,32 @@ import java.util.Objects;
 public record GridSelection<K, T>(
         List<K> selectedKeys, List<T> selectedElements, K leadKey, T leadElement) {
 
-    /** Copies both lists so a published selection remains stable as the grid changes. */
+    /** Copies both lists so a published selection remains stable as the grid changes.
+     * @param selectedKeys stable identities included in the current selection
+     * @param selectedElements models represented by the selected rows
+     * @param leadKey stable key of the lead selection
+     * @param leadElement model element associated with the lead selection
+     */
     public GridSelection {
         selectedKeys = List.copyOf(selectedKeys);
         selectedElements = List.copyOf(selectedElements);
     }
 
+    /**
+     * Creates a selection with no row keys or model elements.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @return a selection with no row keys or model elements
+     */
     static <K, T> GridSelection<K, T> empty() {
         return new GridSelection<>(List.of(), List.of(), null, null);
     }
 
-    /** A refreshed row can replace an equal model with a different instance. */
+    /** A refreshed row can replace an equal model with a different instance.
+     * @param previous state observed before applying the change
+     * @return the outcome of the same selection check
+     */
     boolean sameSelection(GridSelection<K, T> previous) {
         if (!selectedKeys.equals(previous.selectedKeys) || !Objects.equals(leadKey, previous.leadKey)
                 || leadElement != previous.leadElement

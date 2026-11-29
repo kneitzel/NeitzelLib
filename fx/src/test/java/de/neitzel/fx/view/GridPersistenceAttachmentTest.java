@@ -13,21 +13,49 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises grid persistence attachment through its observable behavior and failure cases. */
 class GridPersistenceAttachmentTest {
+    /** Supplies the store fixture for {@code GridPersistenceAttachmentTest}. */
     static class Store implements GridSetupStore {
+        /** Value to read or apply. */
         GridSetup value;
-        int revision, writes;
+        /** Token compared with the store on the next write. */
+        int revision;
+        /** Writes used by {@code save()}. */
+        int writes;
+        /** Unreadable shared by {@code load()} and {@code save()}. */
         boolean unreadable;
 
+        /**
+         * Provides the load step used by {@code GridPersistenceAttachmentTest}.
+         *
+         * @param key stable key identifying the entry
+         * @return the load step used by {@code GridPersistenceAttachmentTest}
+         */
         public synchronized Stored load(Key key) {
             if (unreadable) throw new IllegalArgumentException("Malformed document");
             return new Stored(value, "" + revision);
         }
 
+        /**
+         * Reads the revision token assigned by the test store.
+         *
+         * @param key stable key identifying the entry
+         * @return the revision token assigned by the test store
+         */
         public synchronized String revision(Key key) {
             return "" + revision;
         }
 
+        /**
+         * Stores the fixture setup and records its revision for conflict checks.
+         *
+         * @param key stable key identifying the entry
+         * @param expected outcome expected from the exercised behavior
+         * @param setup grid configuration to apply or persist
+         * @return the resulting string
+         * @throws java.io.IOException if the input or output operation cannot be completed
+         */
         public synchronized String save(Key key, String expected, GridSetup setup)
                 throws java.io.IOException {
             if (!expected.equals("" + revision)) throw new Conflict();
@@ -38,17 +66,36 @@ class GridPersistenceAttachmentTest {
         }
     }
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void toolkit() throws Exception {
         DataGridTest.start();
         Platform.setImplicitExit(false);
     }
 
+    /**
+     * Test data carrying grid, attachment, queries for {@code GridPersistenceAttachmentTest}.
+     *
+     * @param grid grid whose query or presentation is being exercised
+     * @param attachment persistence attachment exercised by this fixture
+     * @param queries counter recording submitted queries
+     */
     record View(
             DataGrid<Long, DataGridGroupingTest.Item> grid,
             GridPersistenceAttachment<Long, DataGridGroupingTest.Item> attachment,
             AtomicInteger queries) {}
 
+    /**
+     * Provides the view step used by {@code GridPersistenceAttachmentTest}.
+     *
+     * @param config settings applied to the target operation
+     * @return the view step used by {@code GridPersistenceAttachmentTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static View view(GridApplicationConfiguration config) throws Exception {
         return DataGridGroupingTest.fx(() -> {
             AtomicInteger queries = new AtomicInteger();
@@ -58,6 +105,11 @@ class GridPersistenceAttachmentTest {
         });
     }
 
+    /**
+     * Checks that load precedes query and detached view leaves its accepted save with the service.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void loadPrecedesQueryAndDetachedViewLeavesItsAcceptedSaveWithTheService() throws Exception {
         var store = new Store();
@@ -102,6 +154,11 @@ class GridPersistenceAttachmentTest {
         assertEquals(1, store.writes);
     }
 
+    /**
+     * Checks that unreadable startup does not query or overwrite until explicit reset succeeds.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unreadableStartupDoesNotQueryOrOverwriteUntilExplicitResetSucceeds() throws Exception {
         var store = new Store();
@@ -135,6 +192,11 @@ class GridPersistenceAttachmentTest {
         config.closeAsync().toCompletableFuture().get(5, TimeUnit.SECONDS);
     }
 
+    /**
+     * Checks that application close during restore completes the operation with a visible failure.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void applicationCloseDuringRestoreCompletesTheOperationWithAVisibleFailure() throws Exception {
         var config = new GridApplicationConfiguration("Example", new Store());

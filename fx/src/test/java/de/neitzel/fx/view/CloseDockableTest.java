@@ -43,11 +43,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Consent and resource lifecycle are tested through the public manager API. */
 class CloseDockableTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Checks that duplicate requests await one consent and release only after actual close.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void duplicateRequestsAwaitOneConsentAndReleaseOnlyAfterActualClose() throws Exception {
         CompletableFuture<CloseConsent> consent = new CompletableFuture<>();
@@ -91,6 +101,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that another tab waits for the current consent even when it vetoes.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anotherTabWaitsForTheCurrentConsentEvenWhenItVetoes() throws Exception {
         CompletableFuture<CloseConsent> notesConsent = new CompletableFuture<>();
@@ -132,6 +147,11 @@ class CloseDockableTest {
         assertEquals(projectResult.get().toCompletableFuture().get(), projectDuplicate.get().toCompletableFuture().get());
     }
 
+    /**
+     * Checks that closing active content falls back to the most recently active visible dockable.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void closingActiveContentFallsBackToTheMostRecentlyActiveVisibleDockable() throws Exception {
         FxThread.onFx(() -> {
@@ -148,6 +168,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that tab close control and context menu both wait for consent.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void tabCloseControlAndContextMenuBothWaitForConsent() throws Exception {
         FxThread.onFx(() -> {
@@ -181,6 +206,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that failed checks veto without releasing and a later request can close.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failedChecksVetoWithoutReleasingAndALaterRequestCanClose() throws Exception {
         FxThread.onFx(() -> {
@@ -212,6 +242,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that cleanup failure reports an actual close and keeps scope through release.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void cleanupFailureReportsAnActualCloseAndKeepsScopeThroughRelease() throws Exception {
         FxThread.onFx(() -> {
@@ -237,6 +272,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that pending consent protects its group while unrelated groups remain usable.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pendingConsentProtectsItsGroupWhileUnrelatedGroupsRemainUsable() throws Exception {
         FxThread.onFx(() -> {
@@ -260,6 +300,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that closing active tab prefers its groups new selection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void closingActiveTabPrefersItsGroupsNewSelection() throws Exception {
         FxThread.onFx(() -> {
@@ -275,6 +320,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Checks that a failing replacement focus target cannot strand an actual close.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aFailingReplacementFocusTargetCannotStrandAnActualClose() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -301,6 +351,11 @@ class CloseDockableTest {
         });
     }
 
+    /**
+     * Provides the window step used by {@code CloseDockableTest}.
+     *
+     * @return the window step used by {@code CloseDockableTest}
+     */
     private static Fixture window() {
         DockLayout initial = new DockLayout();
         initial.setCenter(new DockGroupDefinition("editors"));
@@ -317,5 +372,13 @@ class CloseDockableTest {
         return new Fixture(stage, pane, manager, editor);
     }
 
+    /**
+     * Test data carrying stage, pane, manager, editor for {@code CloseDockableTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param pane JavaFX container responsible for the controls
+     * @param manager manager that owns the target workspace
+     * @param editor editor receiving the draft, action or focus
+     */
     private record Fixture(Stage stage, DockPane pane, DockingManager manager, Dockable editor) { }
 }

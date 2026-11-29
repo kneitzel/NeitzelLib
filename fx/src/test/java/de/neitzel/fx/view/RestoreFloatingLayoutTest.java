@@ -19,10 +19,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Multiwindow startup and return through ordinary snapshot/restore APIs. */
 class RestoreFloatingLayoutTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that floating splits stay hidden until main show and return to their empty main area.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void floatingSplitsStayHiddenUntilMainShowAndReturnToTheirEmptyMainArea() throws Exception {
         FxThread.onFx(() -> {
             List<Window> existing = List.copyOf(Window.getWindows());
@@ -94,6 +104,13 @@ class RestoreFloatingLayoutTest {
         });
     }
 
+    /**
+     * Provides the attach step used by {@code RestoreFloatingLayoutTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param options options controlling how the operation runs
+     * @return the attach step used by {@code RestoreFloatingLayoutTest}
+     */
     private static DockingManager attach(Stage stage, DockingOptions options) {
         DockPane pane = new DockPane();
         pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
@@ -101,6 +118,13 @@ class RestoreFloatingLayoutTest {
         return DockingManager.attach(stage, pane, options);
     }
 
+    /**
+     * Finds the group hosting a particular restored dockable.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @return the group hosting a particular restored dockable
+     */
     private static DockLayoutView.Group groupContaining(DockingManager manager, DockableId id) {
         return manager.layout().windows().stream().flatMap(window -> window.areas().stream())
                 .flatMap(area -> area.groups().stream()).filter(group -> group.dockableIds().contains(id))

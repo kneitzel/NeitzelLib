@@ -37,6 +37,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -53,6 +54,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Complex attribute holds the view model for the nested address.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void complexAttributeHoldsTheViewModelForTheNestedAddress() throws Exception {
@@ -71,6 +73,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Both ways text field reads and writes the nested street.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void bothWaysTextFieldReadsAndWritesTheNestedStreet() throws Exception {
@@ -91,6 +94,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Toward view label follows the nested street and does not write.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void towardViewLabelFollowsTheNestedStreetAndDoesNotWrite() throws Exception {
@@ -115,6 +119,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Both ways binding on a complex path yields the model instance.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void bothWaysBindingOnAComplexPathYieldsTheModelInstance() throws Exception {
@@ -136,6 +141,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Filling a missing address stores the view model and writes the model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void fillingAMissingAddressStoresTheViewModelAndWritesTheModel() throws Exception {
@@ -159,6 +165,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Missing address leaves the control and the model unchanged.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void missingAddressLeavesTheControlAndTheModelUnchanged() throws Exception {
@@ -176,6 +183,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Null complex attribute holds null.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void nullComplexAttributeHoldsNull() throws Exception {
@@ -191,6 +199,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Attributes that reach the same address share its view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void attributesThatReachTheSameAddressShareItsViewModel() throws Exception {
@@ -214,6 +223,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Equal addresses keep separate view models.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void equalAddressesKeepSeparateViewModels() throws Exception {
@@ -240,6 +250,7 @@ class ReachNestedAttributeTest {
 
     /**
      * A person who is their own friend reuses the same view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aPersonWhoIsTheirOwnFriendReusesTheSameViewModel() throws Exception {
@@ -256,6 +267,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Two people who point at each other reuse the view models already built.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void twoPeopleWhoPointAtEachOtherReuseTheViewModelsAlreadyBuilt() throws Exception {
@@ -276,6 +288,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Enums booleans and date values stay simple values.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void enumsBooleansAndDateValuesStaySimpleValues() throws Exception {
@@ -303,6 +316,7 @@ class ReachNestedAttributeTest {
 
     /**
      * A collection stays the collection rather than a view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aCollectionStaysTheCollectionRatherThanAViewModel() throws Exception {
@@ -327,6 +341,7 @@ class ReachNestedAttributeTest {
 
     /**
      * Two loads of the same person share the view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void twoLoadsOfTheSamePersonShareTheViewModel() throws Exception {
@@ -350,6 +365,7 @@ class ReachNestedAttributeTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

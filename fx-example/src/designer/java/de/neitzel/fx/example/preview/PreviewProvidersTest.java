@@ -14,7 +14,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.*;
 
+/** Exercises the Person Desk preview providers against the example's FXML and dependency lifecycle. */
 class PreviewProvidersTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if the underlying operation fails
+     */
     @BeforeAll
     static void startToolkit() throws Exception {
         var ready = new CountDownLatch(1);
@@ -26,6 +32,12 @@ class PreviewProvidersTest {
         assertTrue(ready.await(10, TimeUnit.SECONDS));
     }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if the underlying operation fails
+     */
     private static void onFx(Runnable action) throws Exception {
         var result = new CompletableFuture<Void>();
         Platform.runLater(
@@ -40,6 +52,11 @@ class PreviewProvidersTest {
         result.get(20, TimeUnit.SECONDS);
     }
 
+    /**
+     * Checks that desk samples are fresh and load the real desk.
+     *
+     * @throws Exception if the underlying operation fails
+     */
     @Test
     void deskSamplesAreFreshAndLoadTheRealDesk() throws Exception {
         onFx(
@@ -62,6 +79,11 @@ class PreviewProvidersTest {
                 });
     }
 
+    /**
+     * Checks that component samples and independent row action have required state.
+     *
+     * @throws Exception if the underlying operation fails
+     */
     @Test
     void componentSamplesAndIndependentRowActionHaveRequiredState() throws Exception {
         onFx(

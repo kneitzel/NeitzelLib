@@ -5,14 +5,27 @@ import java.util.Map;
 
 /** Native per-user application directories. Resolution creates no files. */
 public final class ApplicationDirectories {
+    /** Initializes the application directories. */
     private ApplicationDirectories() {}
 
+    /**
+     * Resolves the application-specific configuration directory for the operating system.
+     *
+     * @param application application associated with the operation
+     * @return the application-specific configuration directory for the operating system
+     */
     public static Path configurationDirectory(String application) {
         return configurationDirectory(application, System.getProperty("os.name"),
                 Path.of(System.getProperty("user.home")), System.getenv());
     }
 
-    /** Explicit platform inputs support launchers and isolated environments. */
+    /** Explicit platform inputs support launchers and isolated environments.
+     * @param application application associated with the operation
+     * @param operatingSystem operating-system name used to select the directory convention
+     * @param home user's home directory
+     * @param environment environment variables supplied by the host process
+     * @return the resulting path
+     */
     public static Path configurationDirectory(String application, String operatingSystem,
                                               Path home, Map<String, String> environment) {
         if (application == null || application.isBlank() || application.equals(".") || application.equals("..")
@@ -31,6 +44,13 @@ public final class ApplicationDirectories {
         return base.resolve(application);
     }
 
+    /**
+     * Accepts an explicit configuration root only when the path is absolute.
+     *
+     * @param override explicit value taking precedence over the default
+     * @param fallback value used when the preferred choice is unavailable
+     * @return the resulting path
+     */
     private static Path absoluteOverride(String override, Path fallback) {
         if (override == null || override.isBlank()) return fallback;
         Path path = Path.of(override);

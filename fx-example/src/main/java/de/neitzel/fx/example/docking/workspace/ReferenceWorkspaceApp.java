@@ -10,8 +10,11 @@ import java.util.Optional;
 
 /** Reads application data off the FX thread, then restores before showing any workspace windows. */
 public final class ReferenceWorkspaceApp extends Application {
+    /** Example workspace whose UI and lifecycle are owned by the application. */
     private ReferenceWorkspace workspace;
+    /** Guards the example application's shutdown lifecycle. */
     private volatile boolean stopped;
+    /** {@inheritDoc} */
     @Override public void start(Stage stage) {
         String location = getParameters().getNamed().get("store");
         if (location == null || location.isBlank()) {
@@ -32,9 +35,16 @@ public final class ReferenceWorkspaceApp extends Application {
             } catch (Exception failure) { Platform.runLater(() -> { if (!stopped) showFailure(stage, failure); }); }
         });
     }
+    /**
+     * Displays the failure that prevented opening the requested workspace.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param failure exception explaining the unsuccessful operation
+     */
     private void showFailure(Stage stage, Exception failure) {
         stage.setScene(new Scene(new Label("Workspace was not loaded: " + failure.getMessage()
                 + "\nThe existing file has not been changed."), 850, 120)); stage.show();
     }
+    /** {@inheritDoc} */
     @Override public void stop() { stopped = true; if (workspace != null) workspace.close(); }
 }

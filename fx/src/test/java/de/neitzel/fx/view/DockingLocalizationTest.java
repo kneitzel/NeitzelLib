@@ -19,12 +19,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Application and built-in menus share localization while diagnostics retain original data. */
 class DockingLocalizationTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that built in menus and applications resolve the same placement message.
+     *
+     * @param knownKey resource key with a known translation in the fixture
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void builtInMenusAndApplicationsResolveTheSamePlacementMessage(boolean knownKey) throws Exception {

@@ -15,9 +15,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore content validation through its observable behavior and failure cases. */
 class RestoreContentValidationTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that prepared content and placements are checked before any layout mutation.
+     *
+     * @param fault failure mode selected for the scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(strings = {"wrong-id", "attached", "shared-node", "policy-reject", "policy-throw"})
     void preparedContentAndPlacementsAreCheckedBeforeAnyLayoutMutation(String fault) throws Exception {
         FxThread.onFx(() -> {

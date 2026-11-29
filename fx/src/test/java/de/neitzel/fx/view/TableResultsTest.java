@@ -14,7 +14,13 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** Exercises table results through its observable behavior and failure cases. */
 class TableResultsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
@@ -26,18 +32,36 @@ class TableResultsTest {
         assertTrue(started.await(10, TimeUnit.SECONDS));
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param r operation submitted to the fixture executor
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void fx(Runnable r) throws Exception {
         FutureTask<Void> task = new FutureTask<>(r, null);
         Platform.runLater(task);
         task.get(10, TimeUnit.SECONDS);
     }
 
+    /**
+     * Creates the test table's stable column definitions.
+     *
+     * @return the test table's stable column definitions
+     */
     static List<ResultColumn> columns() {
         return List.of(
                 new ResultColumn("name", "Name", 120, 60, 300, -1),
                 new ResultColumn("city", "City", 100, 50, 200, -1));
     }
 
+    /**
+     * Provides the row step used by {@code TableResultsTest}.
+     *
+     * @param model application object represented by the view or result row
+     * @param disposed whether resource cleanup has completed
+     * @return the row step used by {@code TableResultsTest}
+     */
     static ResultRow row(String model, AtomicInteger disposed) {
         Label name = new Label(model), city = new Label("City");
         Button action = new Button("Edit");
@@ -45,6 +69,11 @@ class TableResultsTest {
         return new ResultRow(root, Map.of("name", name, "city", city), disposed::incrementAndGet);
     }
 
+    /**
+     * Checks that result order mapping selection and lifetime.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resultOrderMappingSelectionAndLifetime() throws Exception {
         fx(() -> {
@@ -89,6 +118,11 @@ class TableResultsTest {
         });
     }
 
+    /**
+     * Checks that failed replacement keeps old rows and releases staged rows.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failedReplacementKeepsOldRowsAndReleasesStagedRows() throws Exception {
         fx(() -> {
@@ -118,6 +152,11 @@ class TableResultsTest {
         });
     }
 
+    /**
+     * Checks that fixed columns and mode are validated.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fixedColumnsAndModeAreValidated() throws Exception {
         fx(() -> {
@@ -137,6 +176,11 @@ class TableResultsTest {
         });
     }
 
+    /**
+     * Checks that malformed mapping and disposal failure are observable.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void malformedMappingAndDisposalFailureAreObservable() throws Exception {
         fx(() -> {
@@ -177,6 +221,11 @@ class TableResultsTest {
         });
     }
 
+    /**
+     * Checks that horizontally scrolled headers align with rows beside a vertical scrollbar.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void horizontallyScrolledHeadersAlignWithRowsBesideAVerticalScrollbar() throws Exception {
         fx(() -> {

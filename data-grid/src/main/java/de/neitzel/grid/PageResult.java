@@ -2,9 +2,24 @@ package de.neitzel.grid;
 
 import java.util.*;
 
-/** A materialized result with exact filtered total or an explicit next-page indication. */
+/** A materialized result with exact filtered total or an explicit next-page indication.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
+ * @param request request describing the desired operation
+ * @param rows rows participating in this result
+ * @param total matching row count when available from the source
+ * @param hasNext whether the source indicates a following page
+ */
 public record PageResult<K, T>(
         PageRequest request, List<GridRow<K, T>> rows, OptionalLong total, boolean hasNext) {
+    /**
+     * Creates the page result with request describing the desired operation, rows participating in this result.
+     *
+     * @param request request describing the desired operation
+     * @param rows rows participating in this result
+     * @param total matching row count when available from the source
+     * @param hasNext whether the source indicates a following page
+     */
     public PageResult {
         Objects.requireNonNull(request);
         rows = List.copyOf(rows);

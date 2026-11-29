@@ -16,6 +16,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Checks the example resource through the same ordinary FXML/public manager path as clients. */
 class SplitDockingExampleTest {
+    /**
+     * Checks that the nested fxml example opens each named destination without mvvm.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @Test
     void theNestedFxmlExampleOpensEachNamedDestinationWithoutMvvm() throws InterruptedException {
         CountDownLatch started = new CountDownLatch(1);

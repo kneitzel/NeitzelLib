@@ -10,18 +10,36 @@ import javafx.collections.ObservableList;
 /** Tracks the resources installed by one View or one of its dynamic children. */
 final class ViewLifetime implements AutoCloseable {
 
+    /** Context providing the view models used by these views. */
     private final ViewModelContext models;
+    /** Callback that releases the prepared content. */
     private final SequencedSet<Runnable> cleanup = new LinkedHashSet<>();
+    /** Set after the owner releases its resources. */
     private boolean closed;
 
+    /**
+     * Creates the view lifetime with context providing the view models for this view.
+     *
+     * @param models context providing the view models for this view
+     */
     ViewLifetime(ViewModelContext models) {
         this.models = models;
     }
 
+    /**
+     * Exposes context providing the view models for this view.
+     *
+     * @return context providing the view models for this view
+     */
     ViewModelContext models() {
         return models;
     }
 
+    /**
+     * Registers work or a resource for release with the view.
+     *
+     * @param removal callback releasing resources owned by this view
+     */
     void own(Runnable removal) {
         if (closed) {
             removal.run();
@@ -30,16 +48,35 @@ final class ViewLifetime implements AutoCloseable {
         }
     }
 
+    /**
+     * Installs a listener and couples its removal to the view lifetime.
+     *
+     * @param <T> element type handled by this operation
+     * @param observable value whose changes the listener should observe
+     * @param listener observer notified when the value changes
+     */
     <T> void listen(ObservableValue<T> observable, ChangeListener<? super T> listener) {
         observable.addListener(listener);
         own(() -> observable.removeListener(listener));
     }
 
+    /**
+     * Installs a listener and couples its removal to the view lifetime.
+     *
+     * @param <T> element type handled by this operation
+     * @param observable value whose changes the listener should observe
+     * @param listener observer notified when the value changes
+     */
     <T> void listen(ObservableList<T> observable, ListChangeListener<? super T> listener) {
         observable.addListener(listener);
         own(() -> observable.removeListener(listener));
     }
 
+    /**
+     * Opens a child lifetime released along with its parent.
+     *
+     * @return the resulting view lifetime
+     */
     ViewLifetime child() {
         ViewLifetime child = new ViewLifetime(models);
         Runnable closeChild = child::close;
@@ -48,6 +85,7 @@ final class ViewLifetime implements AutoCloseable {
         return child;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         if (closed) return;
@@ -68,7 +106,9 @@ final class ViewLifetime implements AutoCloseable {
         if (failure instanceof Error error) throw error;
     }
 
-    /** Cleans up an incomplete load while preserving its original failure. */
+    /** Cleans up an incomplete load while preserving its original failure.
+     * @param failure exception explaining the unsuccessful operation
+     */
     void rollback(Throwable failure) {
         try {
             close();

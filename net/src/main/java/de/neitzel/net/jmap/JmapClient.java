@@ -318,6 +318,7 @@ public final class JmapClient implements AutoCloseable {
      * @return successful JMAP response body
      * @throws JmapRequestException if a non-200 response contains a recognized JMAP problem document
      * @throws JmapHttpException if any other non-200 response is received
+     * @throws IOException if the input or output operation cannot be completed
      */
     private static String requestBody(HttpResponse<String> response) throws IOException {
         if (response.statusCode() != 200) {
@@ -332,6 +333,7 @@ public final class JmapClient implements AutoCloseable {
      * @param response server response to inspect
      * @return successful session response body
      * @throws JmapHttpException if the session endpoint responds with a status other than 200
+     * @throws IOException if the input or output operation cannot be completed
      */
     private static String body(HttpResponse<String> response) throws IOException {
         if (response.statusCode() != 200) throw new JmapHttpException(response.statusCode());

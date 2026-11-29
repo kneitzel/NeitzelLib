@@ -17,11 +17,23 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore floating fallback through its observable behavior and failure cases. */
 class RestoreFloatingFallbackTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that changed main only and missing contents never create an empty floating host.
+     *
+     * @param designatedFallback whether the scenario provides a designated fallback destination
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {true, false})
     void changedMainOnlyAndMissingContentsNeverCreateAnEmptyFloatingHost(boolean designatedFallback) throws Exception {
         FxThread.onFx(() -> {
@@ -73,6 +85,13 @@ class RestoreFloatingFallbackTest {
         });
     }
 
+    /**
+     * Provides the attach step used by {@code RestoreFloatingFallbackTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param options options controlling how the operation runs
+     * @return the attach step used by {@code RestoreFloatingFallbackTest}
+     */
     private static DockingManager attach(Stage stage, DockingOptions options) {
         DockPane pane = new DockPane(); pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
         stage.setScene(new Scene(pane, 700, 500)); return DockingManager.attach(stage, pane, options);

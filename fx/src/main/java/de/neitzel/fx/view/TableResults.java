@@ -32,58 +32,124 @@ import java.util.function.Function;
  * never queries, sorts, filters, or rebinds models. The future grid coordinator owns those
  * decisions. Closing releases rows; the Table remains in result mode and cannot be reopened as a
  * legacy Table.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
  */
 public final class TableResults<K, T> implements AutoCloseable {
+    /** Column or tab header targeted by the interaction. */
     private final HBox header;
+    /** Scrollable or rendered portion below the header. */
     private final VBox body;
+    /** Optional region displayed alongside the column headings. */
     private final Region headerAccessory;
+    /** Creates a fresh instance when the owner needs it. */
     private final Function<T, ResultRow> factory;
+    /** Mapped columns from which the results view is built. */
     private final Map<String, ResultColumn> definitions = new LinkedHashMap<>();
+    /** Column widths in left-to-right display order. */
     private final Map<String, ColumnWidth> widths = new LinkedHashMap<>();
+    /** Column identifiers in desired display order. */
     private List<String> order;
+    /** Hidden columns used by {@code visibleOrder()}. */
     private final Set<String> hiddenColumns = new HashSet<>();
+    /** Entries shared by {@code visibleKeys()} and {@code keyPressed()}. */
     private List<Entry<K, T>> entries = List.of();
+    /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
+    /** Stable identity of the selected row. */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
+    /** Model represented by the selected row. */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
+    /** Stable identities included in the current selection. */
     private final ObservableList<K> selectedKeys = FXCollections.observableArrayList();
+    /** Models represented by the selected rows. */
     private final ObservableList<T> selectedElements = FXCollections.observableArrayList();
+    /** Observable keys view exposed to JavaFX bindings. */
     private final ReadOnlyListWrapper<K> keysView = new ReadOnlyListWrapper<>(
             FXCollections.unmodifiableObservableList(selectedKeys));
+    /** Observable elements view exposed to JavaFX bindings. */
     private final ReadOnlyListWrapper<T> elementsView = new ReadOnlyListWrapper<>(
             FXCollections.unmodifiableObservableList(selectedElements));
+    /** Policy for choosing one or several rows. */
     private RowSelectionMode selectionMode = RowSelectionMode.SINGLE;
+    /** Reference point used for lookup or placement. */
     private K anchor;
+    /** Observable disposal failure exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<RuntimeException> disposalFailure =
             new ReadOnlyObjectWrapper<>();
+    /** Set after the owner releases its resources. */
     private boolean closed;
+    /** Rows interactive shared by {@code choose()} and {@code keyPressed()}. */
     private boolean rowsInteractive = true;
+    /** Column separators shared by {@code enableColumnSeparators()} and {@code headerNodes()}. */
     private boolean columnSeparators;
+    /** Filter columns used by {@code headerNodes()}. */
     private Set<String> filterColumns = Set.of();
+    /** Filtered columns used by {@code markFilter()}. */
     private Set<String> filteredColumns = Set.of();
+    /** Sort keys used by {@code headerText()}. */
     private List<SortKey> sortKeys = List.of();
+    /** Filter request used by {@code headerNodes()}. */
     private java.util.function.BiConsumer<String, Node> filterRequest = (id, node) -> {};
+    /** Sort request used by {@code headerNodes()}. */
     private java.util.function.Consumer<String> sortRequest = id -> {};
+    /** Header menu factory used by {@code headerNodes()}. */
     private BiFunction<String, HBox, ContextMenu> headerMenuFactory;
+    /** Header menu shared by {@code replaceHeader()} and {@code headerNodes()}. */
     private ContextMenu headerMenu;
 
+    /** Group columns shared by {@code show()} and {@code canGroup()}. */
     private List<GroupColumn<T>> groupColumns = List.of();
+    /** Ordered group definitions and expansion state. */
     private List<String> grouping = List.of();
-    private boolean groupingEnabled, defaultCollapsed = true;
+    /** Grouping enabled shared by {@code canGroup()} and {@code groupingEnabled()}. */
+    private boolean groupingEnabled;
+    /** Initial expansion policy for group paths without a saved choice. */
+    private boolean defaultCollapsed = true;
+    /** Maximum number of inactive group choices kept for later reuse. */
     private int inactiveHistoryLimit = 1000;
+    /** Expansion shared by {@code show()} and {@code groupingSetup()}. */
     private GroupExpansion expansion = new GroupExpansion(true, 1000);
+    /** Captured shared by {@code show()} and {@code configureGrouping()}. */
     private GroupProjection.Snapshot<K, T> captured = GroupProjection.capture(List.of(), List.of());
+    /** Group tree shared by {@code show()} and {@code regroup()}. */
     private List<GroupProjection.Node<K, T>> groupTree = List.of();
+    /** Disclosure shared by {@code show()} and {@code descendantContainsFocus()}. */
     private final Map<GroupPath, Button> disclosure = new HashMap<>();
+    /** Layout committed used by {@code resetExpansion()}. */
     private Runnable layoutCommitted = () -> {};
+    /** Interaction message used by {@code message()}. */
     private java.util.function.Consumer<String> interactionMessage = ignored -> {};
+    /** Gestures shared by {@code headerNodes()} and {@code gestures()}. */
     private final ResultHeaderGestures gestures;
+    /** Scroll alignment used by {@code close()}. */
     private final ResultScrollAlignment scrollAlignment;
 
+    /**
+     * Associates one result row with its view and input handlers.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param row source row being read or displayed
+     * @param view presentation node or object associated with the model
+     * @param click mouse handler installed on the displayed result row
+     * @param key stable key identifying the entry
+     */
     private record Entry<K, T>(GridRow<K, T> row, ResultRow view,
             EventHandler<MouseEvent> click, EventHandler<KeyEvent> key) {}
 
+    /**
+     * Creates the table results with column or tab header targeted by the interaction, scrollable or rendered portion below the header.
+     *
+     * @param header column or tab header targeted by the interaction
+     * @param body scrollable or rendered portion below the header
+     * @param columns column definitions in their declared order
+     * @param factory creates a fresh instance when the owner needs it
+     * @param headerScroll scroll pane containing the column headings
+     * @param bodyScroll scroll pane containing the data rows
+     * @param headerAccessory optional region displayed alongside the column headings
+     */
     TableResults(
             HBox header,
             VBox body,
@@ -115,6 +181,7 @@ public final class TableResults<K, T> implements AutoCloseable {
         });
     }
 
+    /** Controls the separators between adjacent result columns. */
     void enableColumnSeparators() {
         checkOpen();
         columnSeparators = true;
@@ -122,25 +189,57 @@ public final class TableResults<K, T> implements AutoCloseable {
         applyWidths(widths);
     }
 
+    /**
+     * Exposes stable identity of the selected row for JavaFX observation and binding.
+     *
+     * @return observable stable identity of the selected row
+     */
     public ReadOnlyObjectProperty<K> selectedKeyProperty() {
         return selectedKey.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes model represented by the selected row for JavaFX observation and binding.
+     *
+     * @return observable model represented by the selected row
+     */
     public ReadOnlyObjectProperty<T> selectedElementProperty() {
         return selectedElement.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes stable identities included in the current selection for JavaFX observation and binding.
+     *
+     * @return observable stable identities included in the current selection
+     */
     public ReadOnlyListProperty<K> selectedKeysProperty() { return keysView.getReadOnlyProperty(); }
 
-    /** Only selected models currently visible and interactive are actionable. */
+    /** Only selected models currently visible and interactive are actionable.
+     * @return observable models represented by the selected rows
+     */
     public ReadOnlyListProperty<T> selectedElementsProperty() { return elementsView.getReadOnlyProperty(); }
 
+    /**
+     * Exposes grid selection observed by the fixture controller for JavaFX observation and binding.
+     *
+     * @return observable grid selection observed by the fixture controller
+     */
     ReadOnlyObjectProperty<GridSelection<K, T>> selectionProperty() {
         return selection.getReadOnlyProperty();
     }
 
+    /**
+     * Reads policy for choosing one or several rows.
+     *
+     * @return policy for choosing one or several rows
+     */
     public RowSelectionMode getSelectionMode() { return selectionMode; }
 
+    /**
+     * Updates policy for choosing one or several rows.
+     *
+     * @param mode policy controlling behavior for this request
+     */
     public void setSelectionMode(RowSelectionMode mode) {
         checkOpen();
         selectionMode = Objects.requireNonNull(mode);
@@ -148,25 +247,49 @@ public final class TableResults<K, T> implements AutoCloseable {
         else if (mode == RowSelectionMode.SINGLE && selectedKeys.size() > 1) select(selectedKey.get());
     }
 
-    /** Cleanup failures are exposed separately: they do not roll back an already published page. */
+    /** Cleanup failures are exposed separately: they do not roll back an already published page.
+     * @return observable disposal failure
+     */
     public ReadOnlyObjectProperty<RuntimeException> disposalFailureProperty() {
         return disposalFailure.getReadOnlyProperty();
     }
 
+    /**
+     * Exposes column identifiers in desired display order.
+     *
+     * @return column identifiers in desired display order
+     */
     public List<String> columnOrder() {
         return order;
     }
 
+    /**
+     * Captures the widths of the currently configured columns.
+     *
+     * @return the widths of the currently configured columns
+     */
     public Map<String, ColumnWidth> columnWidths() {
         return Map.copyOf(widths);
     }
 
+    /**
+     * Checks whether the identified column participates in the visible layout.
+     *
+     * @param id identifier used to look up this entry
+     * @return whether the identified column participates in the visible layout
+     */
     boolean isColumnVisible(String id) {
         checkOpen();
         if (!definitions.containsKey(id)) throw new IllegalArgumentException("Unknown column: " + id);
         return !hiddenColumns.contains(id);
     }
 
+    /**
+     * Changes visibility while retaining the column's position in the stored order.
+     *
+     * @param id identifier used to look up this entry
+     * @param visible whether the target should participate in the displayed layout
+     */
     void setColumnVisible(String id, boolean visible) {
         if (visible == isColumnVisible(id)) return;
         Node focus = header.getScene() == null ? null : header.getScene().getFocusOwner();
@@ -178,11 +301,19 @@ public final class TableResults<K, T> implements AutoCloseable {
         if (headerFocused && headerAccessory != null) headerAccessory.requestFocus();
     }
 
+    /**
+     * Lists visible column identifiers in their display order.
+     *
+     * @param ordering column identifiers in desired display order
+     * @return visible column identifiers in their display order
+     */
     private List<String> visibleOrder(List<String> ordering) {
         return ordering.stream().filter(id -> !hiddenColumns.contains(id)).toList();
     }
 
-    /** Marks retained rows unavailable without disabling header/query controls. */
+    /** Marks retained rows unavailable without disabling header/query controls.
+     * @param interactive whether rows can receive user input
+     */
     public void setRowsInteractive(boolean interactive) {
         checkOpen();
         rowsInteractive = interactive;
@@ -190,18 +321,28 @@ public final class TableResults<K, T> implements AutoCloseable {
         markSelection();
     }
 
-    /** Header requests are delegated to the coordinator, never applied locally. */
+    /** Header requests are delegated to the coordinator, never applied locally.
+     * @param handler callback invoked when the event occurs
+     */
     public void setOnSortRequest(java.util.function.Consumer<String> handler) {
         checkOpen();
         sortRequest = Objects.requireNonNull(handler);
     }
 
+    /**
+     * Supplies context menus for column headers.
+     *
+     * @param factory creates a fresh instance when the owner needs it
+     */
     void setHeaderMenuFactory(BiFunction<String, HBox, ContextMenu> factory) {
         checkOpen();
         headerMenuFactory = Objects.requireNonNull(factory);
     }
 
-    /** Opt-in filter actions; clicking the icon never issues a sort request. */
+    /** Opt-in filter actions; clicking the icon never issues a sort request.
+     * @param columns column definitions in their declared order
+     * @param handler callback invoked when the event occurs
+     */
     public void setFilterActions(
             Set<String> columns, java.util.function.BiConsumer<String, Node> handler) {
         checkOpen();
@@ -263,10 +404,22 @@ public final class TableResults<K, T> implements AutoCloseable {
         }
     }
 
+    /**
+     * Resolves the header node associated with a column identifier.
+     *
+     * @param id identifier used to look up this entry
+     * @return the header node associated with a column identifier
+     */
     String columnHeader(String id) {
         return definitions.get(id).header();
     }
 
+    /**
+     * Resolves the label used to identify the tab header.
+     *
+     * @param id identifier used to look up this entry
+     * @return the label used to identify the tab header
+     */
     private String headerText(String id) {
         return columnHeader(id)
                 + sortKeys.stream()
@@ -292,13 +445,17 @@ public final class TableResults<K, T> implements AutoCloseable {
                         messages.text(active ? "filterActiveTip" : "filterColumn", definitions.get(id).header())));
     }
 
-    /** Retains an off-page key while exposing no loaded selected element. */
+    /** Retains an off-page key while exposing no loaded selected element.
+     * @param key stable key identifying the entry
+     */
     public void select(K key) {
         checkOpen();
         selectKeys(key == null ? List.of() : List.of(key));
     }
 
-    /** Replaces selection, retaining off-page identities. The last key is the lead. */
+    /** Replaces selection, retaining off-page identities. The last key is the lead.
+     * @param keys stable row identities to select or examine
+     */
     public void selectKeys(Collection<? extends K> keys) {
         checkOpen();
         var next = new LinkedHashSet<K>();
@@ -312,6 +469,11 @@ public final class TableResults<K, T> implements AutoCloseable {
         markSelection();
     }
 
+    /**
+     * Clears the selection for the indicated row key.
+     *
+     * @param key stable key identifying the entry
+     */
     public void deselect(K key) {
         checkOpen();
         var remaining = new ArrayList<>(selectedKeys);
@@ -319,12 +481,24 @@ public final class TableResults<K, T> implements AutoCloseable {
         selectKeys(remaining);
     }
 
+    /**
+     * Collects keys for rows currently represented by the result view.
+     *
+     * @return keys for rows currently represented by the result view
+     */
     private List<K> visibleKeys() {
         var byRoot = new IdentityHashMap<Node, K>();
         entries.forEach(e -> byRoot.put(e.view().root(), e.row().key()));
         return body.getChildren().stream().filter(byRoot::containsKey).map(byRoot::get).toList();
     }
 
+    /**
+     * Applies a selection gesture to the result row.
+     *
+     * @param key stable key identifying the entry
+     * @param shortcut whether the platform shortcut modifier extends selection
+     * @param shift whether Shift modifies the selection gesture
+     */
     private void choose(K key, boolean shortcut, boolean shift) {
         if (!rowsInteractive || selectionMode == RowSelectionMode.NONE) return;
         if (selectionMode == RowSelectionMode.SINGLE) { select(key); return; }
@@ -342,6 +516,12 @@ public final class TableResults<K, T> implements AutoCloseable {
         anchor = shift && previousAnchor != null ? previousAnchor : key;
     }
 
+    /**
+     * Handles keyboard navigation or activation on the result surface.
+     *
+     * @param key stable key identifying the entry
+     * @param event input or lifecycle event delivered to the handler
+     */
     private void keyPressed(K key, KeyEvent event) {
         // Embedded editors retain their own keyboard behavior.
         if (event.getTarget() != event.getSource() || !rowsInteractive
@@ -373,12 +553,17 @@ public final class TableResults<K, T> implements AutoCloseable {
     /**
      * Stages fresh rows before replacing the visible page; failed construction preserves the old
      * page.
+     * @param result outcome produced by the operation
      */
     public void show(List<GridRow<K, T>> result) {
         show(result, order, widths, groupingSetup());
     }
 
-    /** Stages both fresh rows and complete layout, publishing neither on preparation failure. */
+    /** Stages both fresh rows and complete layout, publishing neither on preparation failure.
+     * @param result outcome produced by the operation
+     * @param nextOrder column identifiers in desired display order
+     * @param nextWidths column widths to use for the new result layout
+     */
     public void show(
             List<GridRow<K, T>> result,
             List<String> nextOrder,
@@ -386,6 +571,14 @@ public final class TableResults<K, T> implements AutoCloseable {
         show(result, nextOrder, nextWidths, groupingSetup());
     }
 
+    /**
+     * Installs the supplied rows into the results surface.
+     *
+     * @param result outcome produced by the operation
+     * @param nextOrder column identifiers in desired display order
+     * @param nextWidths column widths to use for the new result layout
+     * @param nextGrouping grouping setup to use for the replacement result
+     */
     public void show(
             List<GridRow<K, T>> result,
             List<String> nextOrder,
@@ -466,7 +659,9 @@ public final class TableResults<K, T> implements AutoCloseable {
         release(old);
     }
 
-    /** Changes header and mapped row order atomically after validating fixed positions. */
+    /** Changes header and mapped row order atomically after validating fixed positions.
+     * @param ids stable identifiers in their requested order
+     */
     public void setColumnOrder(List<String> ids) {
         checkOpen();
         ids = List.copyOf(ids);
@@ -480,6 +675,9 @@ public final class TableResults<K, T> implements AutoCloseable {
     /**
      * Returns the applied width; explicit widths are clamped to current limits, preserving
      * default-vs-explicit intent.
+     * @param id identifier used to look up this entry
+     * @param width extent in logical pixels
+     * @return the resulting double
      */
     public double setColumnWidth(String id, ColumnWidth width) {
         checkOpen();
@@ -497,6 +695,11 @@ public final class TableResults<K, T> implements AutoCloseable {
         return applied;
     }
 
+    /**
+     * Checks that the requested order refers to the declared columns.
+     *
+     * @param ids stable identifiers in their requested order
+     */
     private void validateOrder(List<String> ids) {
         if (ids.size() != definitions.size() || !new HashSet<>(ids).equals(definitions.keySet()))
             throw new IllegalArgumentException("Order must contain each column exactly once");
@@ -507,6 +710,11 @@ public final class TableResults<K, T> implements AutoCloseable {
         }
     }
 
+    /**
+     * Checks a row against the result table's declared schema.
+     *
+     * @param view presentation node or object associated with the model
+     */
     private void validateRow(ResultRow view) {
         if (!view.root().getPadding().equals(javafx.geometry.Insets.EMPTY))
             throw new IllegalArgumentException(
@@ -520,20 +728,39 @@ public final class TableResults<K, T> implements AutoCloseable {
                         "Mapped fields must be distinct direct children");
     }
 
+    /**
+     * Computes the displayed width for a result column.
+     *
+     * @param id identifier used to look up this entry
+     * @return the displayed width for a result column
+     */
     double width(String id) {
         return width(id, widths);
     }
 
+    /**
+     * Computes the displayed width for a result column.
+     *
+     * @param id identifier used to look up this entry
+     * @param sizes dimensions to retain or restore for this layout
+     * @return the displayed width for a result column
+     */
     private double width(String id, Map<String, ColumnWidth> sizes) {
         return sizes.get(id) instanceof ColumnWidth.Explicit e
                 ? e.value()
                 : definitions.get(id).defaultWidth();
     }
 
+    /** Updates the column headers for the current result layout. */
     private void drawHeader() {
         replaceHeader(headerNodes(visibleOrder(order), widths));
     }
 
+    /**
+     * Updates the column headers for the current result layout.
+     *
+     * @param cells header nodes in the order in which they should appear
+     */
     private void replaceHeader(List<Node> cells) {
         if (headerMenu != null) {
             headerMenu.hide();
@@ -603,12 +830,25 @@ public final class TableResults<K, T> implements AutoCloseable {
         return nodes;
     }
 
+    /**
+     * Adjusts the dimensions of the result presentation.
+     *
+     * @param region JavaFX region whose size is to be constrained
+     * @param width extent in logical pixels
+     */
     private static void size(Region region, double width) {
         region.setMinWidth(width);
         region.setPrefWidth(width);
         region.setMaxWidth(width);
     }
 
+    /**
+     * Lays out cells using the current visible column widths.
+     *
+     * @param view presentation node or object associated with the model
+     * @param ordering column identifiers in desired display order
+     * @param sizes dimensions to retain or restore for this layout
+     */
     private void layoutRow(ResultRow view, List<String> ordering, Map<String, ColumnWidth> sizes) {
         Set<Region> fields = Collections.newSetFromMap(new IdentityHashMap<>());
         fields.addAll(view.fields().values());
@@ -642,6 +882,7 @@ public final class TableResults<K, T> implements AutoCloseable {
         }
     }
 
+    /** Updates selection styling on the displayed rows. */
     private void markSelection() {
         T loaded = null;
         List<T> actionable = new ArrayList<>();
@@ -669,42 +910,97 @@ public final class TableResults<K, T> implements AutoCloseable {
         if (!snapshot.sameSelection(selection.get())) selection.set(snapshot);
     }
 
+    /**
+     * Registers the callback used when a layout edit commits.
+     *
+     * @param handler callback invoked when the event occurs
+     */
     public void setOnLayoutCommitted(Runnable handler) {
         layoutCommitted = Objects.requireNonNull(handler);
     }
 
+    /**
+     * Registers the consumer of interaction feedback messages.
+     *
+     * @param handler callback invoked when the event occurs
+     */
     public void setOnInteractionMessage(java.util.function.Consumer<String> handler) {
         interactionMessage = Objects.requireNonNull(handler);
     }
 
+    /**
+     * Publishes an interaction message to the registered consumer.
+     *
+     * @param text characters read or displayed by the operation
+     */
     void message(String text) {
         interactionMessage.accept(text);
     }
 
+    /**
+     * Supplies the column definitions used for rendering.
+     *
+     * @return the column definitions used for rendering
+     */
     List<ResultColumn> definitions() {
         return List.copyOf(definitions.values());
     }
 
+    /**
+     * Exposes gestures.
+     *
+     * @return gestures
+     */
     ResultHeaderGestures gestures() {
         return gestures;
     }
 
+    /**
+     * Checks the available mappings before grouping by a column.
+     *
+     * @param id identifier used to look up this entry
+     * @return {@code true} when {@code groupingEnabled && groupColumns.stream().anyMatch((c)->c.id().equals(id))} evaluates to true
+     */
     boolean canGroup(String id) {
         return groupingEnabled && groupColumns.stream().anyMatch(c -> c.id().equals(id));
     }
 
+    /**
+     * Reports the columns selected for grouping in nesting order.
+     *
+     * @return ordered group definitions and expansion state
+     */
     public List<String> groupingColumns() {
         return grouping;
     }
 
+    /**
+     * Reports whether the results currently use grouped presentation.
+     *
+     * @return whether the results currently use grouped presentation
+     */
     public boolean groupingEnabled() {
         return groupingEnabled;
     }
 
+    /**
+     * Captures the grouping columns and expansion choices.
+     *
+     * @return the grouping columns and expansion choices
+     */
     public GroupingSetup groupingSetup() {
         return new GroupingSetup(grouping, expansion.snapshot());
     }
 
+    /**
+     * Applies the grouping behavior to the result presentation.
+     *
+     * @param columns column definitions in their declared order
+     * @param enabled whether to activate this behavior
+     * @param defaults settings to use when no explicit override is present
+     * @param collapsed whether the group is collapsed to its tab rail
+     * @param historyLimit maximum number of inactive expansion decisions retained
+     */
     public void configureGrouping(
             List<GroupColumn<T>> columns,
             boolean enabled,
@@ -731,6 +1027,11 @@ public final class TableResults<K, T> implements AutoCloseable {
         drawGroups();
     }
 
+    /**
+     * Checks grouping columns against the supplied mappings.
+     *
+     * @param setup grid configuration to apply or persist
+     */
     public void validateGrouping(GroupingSetup setup) {
         Set<String> ids =
                 groupColumns.stream()
@@ -751,6 +1052,11 @@ public final class TableResults<K, T> implements AutoCloseable {
             }
     }
 
+    /**
+     * Applies the ordered columns that define the group hierarchy.
+     *
+     * @param ids stable identifiers in their requested order
+     */
     public void setGroupingColumns(List<String> ids) {
         checkOpen();
         var setup = new GroupingSetup(ids, expansion.snapshot());
@@ -774,12 +1080,18 @@ public final class TableResults<K, T> implements AutoCloseable {
         drawGroups();
     }
 
+    /**
+     * Enables or disables grouping in the results view.
+     *
+     * @param enabled whether to activate this behavior
+     */
     public void setGroupingEnabled(boolean enabled) {
         checkOpen();
         groupingEnabled = enabled;
         drawGroups();
     }
 
+    /** Restores the default expansion choice for group headings. */
     public void resetExpansion() {
         checkOpen();
         expansion.reset();
@@ -787,6 +1099,12 @@ public final class TableResults<K, T> implements AutoCloseable {
         layoutCommitted.run();
     }
 
+    /**
+     * Updates the expansion choice for the specified group path.
+     *
+     * @param path location or hierarchy used to identify the target
+     * @param expanded whether to show the group's children
+     */
     public void setExpanded(GroupPath path, boolean expanded) {
         checkOpen();
         if (!GroupProjection.paths(groupTree).contains(path))
@@ -799,6 +1117,13 @@ public final class TableResults<K, T> implements AutoCloseable {
         layoutCommitted.run();
     }
 
+    /**
+     * Checks whether focus is inside the supplied subtree.
+     *
+     * @param path location or hierarchy used to identify the target
+     * @param focus node or focus policy used for activation
+     * @return whether focus is inside the supplied subtree
+     */
     private boolean descendantContainsFocus(GroupPath path, Node focus) {
         for (var row : entries) {
             if (!descendant(row.view().root(), focus)) continue;
@@ -821,12 +1146,20 @@ public final class TableResults<K, T> implements AutoCloseable {
                                         .equals(path.segments()));
     }
 
+    /**
+     * Checks the scene-graph ancestry of the supplied node.
+     *
+     * @param ancestor enclosing node whose subtree is searched
+     * @param node scene-graph node participating in the operation
+     * @return the outcome of the descendant check
+     */
     private static boolean descendant(Node ancestor, Node node) {
         for (Node current = node; current != null; current = current.getParent())
             if (current == ancestor) return true;
         return false;
     }
 
+    /** Projects group headings and their visible descendants into the result surface. */
     private void drawGroups() {
         Node focus = body.getScene() == null ? null : body.getScene().getFocusOwner();
         boolean restoreFocus = focus != null && descendant(body, focus);
@@ -868,6 +1201,12 @@ public final class TableResults<K, T> implements AutoCloseable {
         markSelection();
     }
 
+    /**
+     * Moves focus to the heading for a group path.
+     *
+     * @param focus node or focus policy used for activation
+     * @return the resulting group path
+     */
     private GroupPath focusPath(Node focus) {
         for (var entry : entries)
             if (descendant(entry.view().root(), focus) && !grouping.isEmpty()) {
@@ -889,6 +1228,13 @@ public final class TableResults<K, T> implements AutoCloseable {
                 .orElse(null);
     }
 
+    /**
+     * Projects group headings and their visible descendants into the result surface.
+     *
+     * @param nodes subtrees used to build or inspect the grouped result
+     * @param groups groups involved in layout or projection
+     * @param rows rows participating in this result
+     */
     private void appendGroups(
             List<Node> nodes, List<GroupProjection.Node<K, T>> groups, Map<K, Node> rows) {
         for (var group : groups) {
@@ -961,22 +1307,40 @@ public final class TableResults<K, T> implements AutoCloseable {
         }
     }
 
+    /** Adjusts heading widths after a column or viewport resize. */
     private void resizeGroupHeadings() {
         resizeGroupHeadings(visibleOrder(order), widths);
     }
 
+    /**
+     * Adjusts heading widths after a column or viewport resize.
+     *
+     * @param visible whether the target should participate in the displayed layout
+     * @param sizes dimensions to retain or restore for this layout
+     */
     private void resizeGroupHeadings(List<String> visible, Map<String, ColumnWidth> sizes) {
         double total = visible.stream().mapToDouble(id -> width(id, sizes)).sum();
         disclosure.values().forEach(
                 button -> size(button, visible.isEmpty() ? Region.USE_COMPUTED_SIZE : total));
     }
 
+    /**
+     * Updates the displayed preview while a column is resized.
+     *
+     * @param id identifier used to look up this entry
+     * @param value value to read or apply
+     */
     void previewWidth(String id, ColumnWidth value) {
         var next = new LinkedHashMap<>(widths);
         next.put(id, value);
         applyWidths(next);
     }
 
+    /**
+     * Applies the committed width of each visible column.
+     *
+     * @param sizes dimensions to retain or restore for this layout
+     */
     private void applyWidths(Map<String, ColumnWidth> sizes) {
         for (Node node : header.getChildren())
             size((Region) node, width((String) node.getUserData(), sizes));
@@ -985,6 +1349,11 @@ public final class TableResults<K, T> implements AutoCloseable {
         resizeGroupHeadings(visible, sizes);
     }
 
+    /**
+     * Releases handlers and nodes owned by a displayed row.
+     *
+     * @param retired row entries whose input handlers and resources must be released
+     */
     private void release(List<Entry<K, T>> retired) {
         RuntimeException aggregate = null;
         for (var e : retired) {
@@ -1000,16 +1369,19 @@ public final class TableResults<K, T> implements AutoCloseable {
         if (aggregate != null) disposalFailure.set(aggregate);
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread())
             throw new IllegalStateException("Use the JavaFX application thread");
     }
 
+    /** Rejects an operation when the view has already been released. */
     private void checkOpen() {
         requireFx();
         if (closed) throw new IllegalStateException("Result renderer is closed");
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         requireFx();

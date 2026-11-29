@@ -10,17 +10,44 @@ import java.util.function.*;
  * Local source with caller-thread scalar snapshot capture and executor-based query processing. The
  * supplier must return a consistent view; FX-owned lists may be captured on the FX caller thread.
  * Captured scalar values are immutable; row models remain application-owned. No executor is closed.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
  */
 public final class MemoryGridSource<K, T> implements GridSource<K, T> {
+    /** Supplier of the local rows captured by a query. */
     private final Supplier<? extends Collection<T>> data;
+    /** Stable key identifying the entry. */
     private final Function<T, K> key;
+    /** Comparator supplying a deterministic tie-breaker for equal sort values. */
     private final Comparator<K> keyOrder;
+    /** Column definitions in their declared order. */
     private final Map<String, MemoryColumn<T>> columns;
+    /** Executor on which work is scheduled. */
     private final Executor executor;
+    /** Operations and evaluations supported by the source or editor. */
     private final SourceCapabilities capabilities;
 
+    /**
+     * Captures the model, key and scalar values used by an in-memory query.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     * @param key stable key identifying the entry
+     * @param model application object represented by the view or result row
+     * @param values values retained for the current comparison or presentation
+     */
     private record Snapshot<K, T>(K key, T model, Map<String, FilterValue> values) {}
 
+    /**
+     * Creates the memory grid source with source content used to construct the result, stable key identifying the entry.
+     *
+     * @param data source content used to construct the result
+     * @param key stable key identifying the entry
+     * @param keyOrder comparator supplying a deterministic tie-breaker for equal sort values
+     * @param columns column definitions in their declared order
+     * @param executor executor on which work is scheduled
+     * @param maximumPageSize largest permitted bounded page size
+     */
     public MemoryGridSource(
             Supplier<? extends Collection<T>> data,
             Function<T, K> key,
@@ -40,14 +67,32 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
         capabilities = new SourceCapabilities(true, true, maximumPageSize);
     }
 
+    /**
+     * Describes the operations and typed conditions this source can execute.
+     *
+     * @return operations and evaluations supported by the source or editor
+     */
     public SourceCapabilities capabilities() {
         return capabilities;
     }
 
+    /**
+     * Filters, sorts and pages a consistent snapshot of the local items.
+     *
+     * @param query requested filters, sort order and page selection
+     * @return the resulting query execution
+     */
     public QueryExecution<K, T> query(GridQuery query) {
         return query(query, QueryOptions.defaults());
     }
 
+    /**
+     * Filters, sorts and pages a consistent snapshot of the local items.
+     *
+     * @param query requested filters, sort order and page selection
+     * @param options options controlling how the operation runs
+     * @return the resulting query execution
+     */
     public QueryExecution<K, T> query(GridQuery query, QueryOptions options) {
         CompletableFuture<PageResult<K, T>> result = new CompletableFuture<>();
         AtomicBoolean cancelled = new AtomicBoolean();
@@ -151,17 +196,22 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     public String filterExecutionId() {
         return "local";
     }
 
+    /** {@inheritDoc} */
     @Override
     public void validateFilter(FilterCondition condition) {
         compile(column(condition.columnId()), condition);
     }
 
-    /** Explicitly attached source-wide candidates; all other column conditions are respected. */
+    /** Explicitly attached source-wide candidates; all other column conditions are respected.
+     * @param label display text corresponding to the stored value
+     * @return the resulting provider
+     */
     public FilterCandidates.Provider candidateProvider(Function<FilterValue, String> label) {
         Objects.requireNonNull(label);
         return FilterCandidates.snapshot(
@@ -212,12 +262,25 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
                 executor);
     }
 
+    /**
+     * Finds the mapped memory column used by the query.
+     *
+     * @param id identifier used to look up this entry
+     * @return the mapped memory column used by the query
+     */
     private MemoryColumn<T> column(String id) {
         var column = columns.get(id);
         if (column == null) throw new IllegalArgumentException("Unknown column: " + id);
         return column;
     }
 
+    /**
+     * Translates the requested filter into a predicate for the row snapshot.
+     *
+     * @param column column definition or identifier for the target value
+     * @param condition predicate checked against each candidate value
+     * @return the resulting predicate
+     */
     private Predicate<FilterValue> compile(MemoryColumn<T> column, FilterCondition condition) {
         if (condition instanceof MissingFilter filter) return value -> filter.matches(value);
         if (condition instanceof ValueFilter filter) {
@@ -246,12 +309,25 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
         return Objects.requireNonNull(compiler.apply(condition));
     }
 
+    /**
+     * Converts a numeric model value to its comparison representation.
+     *
+     * @param value value to read or apply
+     * @return the resulting big decimal
+     */
     private static BigDecimal number(FilterValue value) {
         return value instanceof FilterValue.IntegerValue i
                 ? BigDecimal.valueOf(i.value())
                 : ((FilterValue.Decimal) value).value();
     }
 
+    /**
+     * Compares captured row values according to sort keys and stable identity.
+     *
+     * @param a left typed comparison operand
+     * @param b right typed comparison operand
+     * @return the resulting int
+     */
     private static int compare(FilterValue a, FilterValue b) {
         if (a instanceof FilterValue.Text text)
             return text.value()
@@ -262,6 +338,11 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
         return number(a).compareTo(number(b));
     }
 
+    /**
+     * Stops the current operation when cancellation has been requested.
+     *
+     * @param cancelled whether cancellation has been requested
+     */
     private static void checkCancelled(AtomicBoolean cancelled) {
         if (cancelled.get()) throw new CancellationException("Superseded query");
     }

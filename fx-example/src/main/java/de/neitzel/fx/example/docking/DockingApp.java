@@ -27,6 +27,7 @@ import javafx.stage.Stage;
 
 /** A small ordinary JavaFX application with editor and tool tabs, without MVVM. */
 public final class DockingApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws Exception {
         boolean splits = getParameters().getRaw().contains("--splits");
@@ -82,6 +83,12 @@ public final class DockingApp extends Application {
         manager.activate(notesId);
     }
 
+    /**
+     * Displays the outcome of the example's latest docking action.
+     *
+     * @param status observable outcome displayed for this operation
+     * @param result outcome produced by the operation
+     */
     private static void report(Label status, ActionResult result) {
         status.setText(switch (result) {
             case ActionResult.Applied ignored -> "Layout updated.";
@@ -90,12 +97,24 @@ public final class DockingApp extends Application {
         });
     }
 
+    /**
+     * Builds the tools tab group used by the example workspace.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the tools tab group used by the example workspace
+     */
     private static java.util.Optional<DockLayoutView.Group> toolsGroup(DockingManager manager) {
         return manager.layout().windows().stream().flatMap(window -> window.areas().stream())
                 .filter(area -> area.id().value().equals("tools"))
                 .flatMap(area -> area.groups().stream()).findFirst();
     }
 
+    /**
+     * Creates the initially configured docking container for this example.
+     *
+     * @param splits whether the initial demo pane contains split destinations
+     * @return the initially configured docking container for this example
+     */
     private static DockPane initialPane(boolean splits) {
         DockLayout layout = new DockLayout();
         if (splits) {

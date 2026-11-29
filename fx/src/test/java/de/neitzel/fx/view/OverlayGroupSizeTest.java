@@ -28,12 +28,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Overlay dimensions belong to the concrete group, including groups inside nested layouts. */
 class OverlayGroupSizeTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that unpinning one horizontally split side group preserves its own width.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unpinningOneHorizontallySplitSideGroupPreservesItsOwnWidth() throws Exception {
         FxThread.onFx(() -> {
@@ -74,6 +84,11 @@ class OverlayGroupSizeTest {
         });
     }
 
+    /**
+     * Checks that an open overlay inside the center accepts an explicit preferred width.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anOpenOverlayInsideTheCenterAcceptsAnExplicitPreferredWidth() throws Exception {
         FxThread.onFx(() -> {
@@ -101,6 +116,11 @@ class OverlayGroupSizeTest {
         });
     }
 
+    /**
+     * Checks that an atomic unpin and width update uses the explicit width on first overlay layout.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anAtomicUnpinAndWidthUpdateUsesTheExplicitWidthOnFirstOverlayLayout() throws Exception {
         FxThread.onFx(() -> {
@@ -120,6 +140,11 @@ class OverlayGroupSizeTest {
         });
     }
 
+    /**
+     * Checks that initial overlay leaves in a vertical side split remember expanded width for opening and pinning.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void initialOverlayLeavesInAVerticalSideSplitRememberExpandedWidthForOpeningAndPinning() throws Exception {
         FxThread.onFx(() -> {
@@ -155,6 +180,13 @@ class OverlayGroupSizeTest {
         });
     }
 
+    /**
+     * Provides the fixture step used by {@code OverlayGroupSizeTest}.
+     *
+     * @param layout workspace arrangement used for this operation
+     * @param area docking region associated with the operation
+     * @return the fixture step used by {@code OverlayGroupSizeTest}
+     */
     private static Fixture fixture(DockLayout layout, String area) {
         DockPane pane = new DockPane();
         pane.setInitialLayout(layout);
@@ -176,13 +208,30 @@ class OverlayGroupSizeTest {
         }
     }
 
+    /**
+     * Provides the tabs step used by {@code OverlayGroupSizeTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param dockable content registered with the docking workspace
+     * @return the tabs step used by {@code OverlayGroupSizeTest}
+     */
     private static TabPane tabs(DockPane pane, Dockable dockable) {
         return pane.lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .filter(tabs -> tabs.getTabs().stream().anyMatch(tab -> tab.getContent() == dockable.getContent()))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Test data carrying stage, pane, manager, first, second for {@code OverlayGroupSizeTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param pane JavaFX container responsible for the controls
+     * @param manager manager that owns the target workspace
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     */
     private record Fixture(Stage stage, DockPane pane, DockingManager manager, Dockable first, Dockable second) implements AutoCloseable {
+        /** {@inheritDoc} */
         @Override public void close() { stage.hide(); }
     }
 }

@@ -14,9 +14,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** A split displays two groups while preserving the same live Dockables. */
 class SplitDockGroupsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that splitting an editor creates an adjacent group with the same content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void splittingAnEditorCreatesAnAdjacentGroupWithTheSameContent() throws Exception {
         FxThread.onFx(() -> {
@@ -45,6 +55,12 @@ class SplitDockGroupsTest {
             assertSame(moved, manager.activeDockable());
         });
     }
+    /**
+     * Checks that emptying either branch dissolves the split and preserves the area.
+     *
+     * @param emptyOriginal whether the gesture empties the original branch
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void emptyingEitherBranchDissolvesTheSplitAndPreservesTheArea(boolean emptyOriginal) throws Exception {
@@ -72,6 +88,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that nested fxml splits survive when their sibling becomes empty.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void nestedFxmlSplitsSurviveWhenTheirSiblingBecomesEmpty() throws Exception {
         FxThread.onFx(() -> {
@@ -95,6 +116,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that area targets prefer the most recently active eligible group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void areaTargetsPreferTheMostRecentlyActiveEligibleGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -121,6 +147,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that split directions and both minimum sizes are checked before creating a group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void splitDirectionsAndBothMinimumSizesAreCheckedBeforeCreatingAGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -148,6 +179,12 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that divider gestures publish only their completed geometry.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(value = Side.class, names = {"RIGHT", "BOTTOM"})
     void dividerGesturesPublishOnlyTheirCompletedGeometry(Side side) throws Exception {
@@ -175,6 +212,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that moving one tab does not dissolve an unrelated initially empty split.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void movingOneTabDoesNotDissolveAnUnrelatedInitiallyEmptySplit() throws Exception {
         FxThread.onFx(() -> {
@@ -195,6 +237,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that a nonpersistent root disappears only after its last content leaves.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aNonpersistentRootDisappearsOnlyAfterItsLastContentLeaves() throws Exception {
         FxThread.onFx(() -> {
@@ -220,6 +267,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that releasing empty space hides the group even with default empty visibility.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void releasingEmptySpaceHidesTheGroupEvenWithDefaultEmptyVisibility() throws Exception {
         FxThread.onFx(() -> {
@@ -254,6 +306,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that the published initial split honors its minimum adjusted geometry.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void thePublishedInitialSplitHonorsItsMinimumAdjustedGeometry() throws Exception {
         FxThread.onFx(() -> {
@@ -280,6 +337,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that emptying a sibling cannot resize a group whose close consent is pending.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void emptyingASiblingCannotResizeAGroupWhoseCloseConsentIsPending() throws Exception {
         FxThread.onFx(() -> {
@@ -322,6 +384,11 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that an unrelated pending close does not capture a nested divider gesture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anUnrelatedPendingCloseDoesNotCaptureANestedDividerGesture() throws Exception {
         FxThread.onFx(() -> {
@@ -361,6 +428,13 @@ class SplitDockGroupsTest {
         });
     }
 
+    /**
+     * Constructs the pointer event used to exercise split-divider handling.
+     *
+     * @param type kind of value expected by the caller
+     * @param divider divider node that receives the simulated pointer event
+     * @return the pointer event used to exercise split-divider handling
+     */
     private static javafx.scene.input.MouseEvent dividerMouse(javafx.event.EventType<javafx.scene.input.MouseEvent> type,
                                                              javafx.scene.Node divider) {
         return new javafx.scene.input.MouseEvent(type, 0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1,
@@ -368,8 +442,19 @@ class SplitDockGroupsTest {
                 false, false, false, false, false, new javafx.scene.input.PickResult(divider, 0, 0));
     }
 
+    /**
+     * Provides the fixture step used by {@code SplitDockGroupsTest}.
+     *
+     * @return the fixture step used by {@code SplitDockGroupsTest}
+     */
     private static Fixture fixture() { return fixture(new DockingOptions()); }
 
+    /**
+     * Provides the fixture step used by {@code SplitDockGroupsTest}.
+     *
+     * @param options options controlling how the operation runs
+     * @return the fixture step used by {@code SplitDockGroupsTest}
+     */
     private static Fixture fixture(DockingOptions options) {
         DockLayout initial = new DockLayout();
         initial.setCenter(new DockGroupDefinition("editors"));
@@ -388,5 +473,13 @@ class SplitDockGroupsTest {
         return new Fixture(manager, pane, notes, readme);
     }
 
+    /**
+     * Test data carrying manager, pane, notes, readme for {@code SplitDockGroupsTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param pane JavaFX container responsible for the controls
+     * @param notes editor receiving the scenario's text or focus
+     * @param readme example editor containing the readme document
+     */
     private record Fixture(DockingManager manager, DockPane pane, DockableId notes, DockableId readme) { }
 }

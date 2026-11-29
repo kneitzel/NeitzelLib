@@ -19,10 +19,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Overlapping close entry points share consent and serialize global shutdown. */
 class CoordinatedShutdownTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that main shutdown waits for floating close and does not repeat a vetoed request.
+     *
+     * @param allow response returned by the fixture's pending close guard
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void mainShutdownWaitsForFloatingCloseAndDoesNotRepeatAVetoedRequest(boolean allow) throws Exception {
         var fixture = new AtomicReference<Fixture>();
@@ -105,6 +116,11 @@ class CoordinatedShutdownTest {
         }
     }
 
+    /**
+     * Verifies that duplicate shutdown requests share their result and a queued quit cannot save an ended workspace.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.api.Test
     void duplicatesShareTheFinalPublicationAndAQueuedQuitCannotSaveAnEndedManagerAgain() throws Exception {
         var fixture = new AtomicReference<Fixture>();
@@ -153,6 +169,12 @@ class CoordinatedShutdownTest {
         }
     }
 
+    /**
+     * Provides the fixture step used by {@code CoordinatedShutdownTest}.
+     *
+     * @param options options controlling how the operation runs
+     * @return the fixture step used by {@code CoordinatedShutdownTest}
+     */
     private static Fixture fixture(DockingOptions options) {
         List<Window> existing = List.copyOf(Window.getWindows());
         DockPane pane = new DockPane(); pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
@@ -169,8 +191,20 @@ class CoordinatedShutdownTest {
         return new Fixture(stage, manager, main, first, second, firstWindow, existing);
     }
 
+    /**
+     * Test data carrying stage, manager, main content, first, second, first window, existing for {@code CoordinatedShutdownTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param manager manager that owns the target workspace
+     * @param mainContent dockable installed in the fixture's primary workspace
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     * @param firstWindow identifier of the first floating window under test
+     * @param existing object already present before the requested change
+     */
     private record Fixture(Stage stage, DockingManager manager, Dockable mainContent, Dockable first,
                            Dockable second, DockWindowId firstWindow, List<Window> existing) {
+        /** Provides the close step used by {@code CoordinatedShutdownTest}. */
         void close() { List.copyOf(Window.getWindows()).stream().filter(window -> !existing.contains(window)).forEach(Window::hide); }
     }
 }

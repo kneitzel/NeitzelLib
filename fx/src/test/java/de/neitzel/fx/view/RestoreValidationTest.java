@@ -12,9 +12,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore validation through its observable behavior and failure cases. */
 class RestoreValidationTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that invalid input is rejected before resolving and leaves the starting layout usable.
+     *
+     * @param fault failure mode selected for the scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @ValueSource(strings = {"version", "duplicate-root", "duplicate-tab", "unknown-selection", "invalid-size", "invalid-split", "null-side", "null-mode", "null-split-policy", "not-empty"})
     void invalidInputIsRejectedBeforeResolvingAndLeavesTheStartingLayoutUsable(String fault) throws Exception {
@@ -44,6 +56,13 @@ class RestoreValidationTest {
         });
     }
 
+    /**
+     * Builds a deliberately invalid snapshot to exercise rejection.
+     *
+     * @param saved previously captured configuration used for restore
+     * @param fault failure mode selected for the scenario
+     * @return a deliberately invalid snapshot to exercise rejection
+     */
     private static LayoutSnapshot invalid(LayoutSnapshot saved, String fault) {
         var window = saved.windows().getFirst();
         var root = window.roots().getFirst();
@@ -66,6 +85,11 @@ class RestoreValidationTest {
                 saved.activeDockableId(), saved.returnPositions(), saved.initialIntents());
     }
 
+    /**
+     * Provides the saved step used by {@code RestoreValidationTest}.
+     *
+     * @return the saved step used by {@code RestoreValidationTest}
+     */
     static LayoutSnapshot saved() {
         DockSplitDefinition split = new DockSplitDefinition(); split.setDestinationId("editors");
         split.setFirst(new DockGroupDefinition("primary")); split.setSecond(new DockGroupDefinition("preview"));
@@ -76,6 +100,12 @@ class RestoreValidationTest {
         return manager.snapshot();
     }
 
+    /**
+     * Provides the manager step used by {@code RestoreValidationTest}.
+     *
+     * @param initial starting value before interaction or restore
+     * @return the manager step used by {@code RestoreValidationTest}
+     */
     static DockingManager manager(DockLayout initial) {
         DockPane pane = new DockPane(); pane.setInitialLayout(initial);
         Stage stage = new Stage(); stage.setScene(new Scene(pane, 900, 600));

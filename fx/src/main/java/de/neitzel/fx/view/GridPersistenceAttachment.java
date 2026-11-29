@@ -10,26 +10,61 @@ import javafx.scene.layout.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** One FX view's opt-in storage adapter. Closing it never discards accepted application saves. */
+/** One FX view's opt-in storage adapter. Closing it never discards accepted application saves.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
+ */
 public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
+    /** Grid whose query or presentation is being exercised. */
     private final DataGrid<K, T> grid;
+    /** Application associated with the operation. */
     private final GridApplicationConfiguration application;
+    /** Stable key identifying the entry. */
     private final GridSetupStore.Key key;
+    /** Observable outcome displayed for this operation. */
     private final Label status = new Label("Grid settings not loaded");
-    private final Button retry = new Button("Retry settings"),
-            reload = new Button("Reload saved setup"),
-            reset = new Button("Reset setup"),
-            overwrite = new Button("Overwrite saved setup");
+    /** Retry owned by {@code GridPersistenceAttachment}. */
+    private final Button retry = new Button("Retry settings");
+    /** Reload owned by {@code GridPersistenceAttachment}. */
+    private final Button reload = new Button("Reload saved setup");
+    /** Reset used by {@code overwriteAsync()}. */
+    private final Button reset = new Button("Reset setup");
+    /** Whether to replace conflicting stored state. */
+    private final Button overwrite = new Button("Overwrite saved setup");
+    /** Node presenting persistence status and recovery actions. */
     private final VBox feedback = new VBox(4);
+    /** Recovery shared by {@code fail()} and {@code show()}. */
     private final HBox recovery = new HBox(8);
+    /** Menu presenting the target actions. */
     private final List<MenuItem> menu;
+    /** Commits used by {@code close()}. */
     private final ChangeListener<Number> commits;
+    /** Observation used by {@code close()}. */
     private final AutoCloseable observation;
+    /** Completion signal for ready. */
     private final CompletableFuture<Void> ready = new CompletableFuture<>();
-    private boolean initialized, closed, restoreFailed;
-    private long generation, ownSave = -1, operationGeneration = -1;
+    /** Initialized shared by {@code loadAsync()} and {@code resetAsync()}. */
+    private boolean initialized;
+    /** Set after the owner releases its resources. */
+    private boolean closed;
+    /** Restore failed shared by {@code loadAsync()} and {@code resetAsync()}. */
+    private boolean restoreFailed;
+    /** Serial distinguishing the current operation from superseded work. */
+    private long generation;
+    /** Own save shared by {@code loadAsync()} and {@code resetAsync()}. */
+    private long ownSave = -1;
+    /** Operation generation shared by {@code loadAsync()} and {@code resetAsync()}. */
+    private long operationGeneration = -1;
+    /** Restore error shared by {@code loadAsync()} and {@code resetAsync()}. */
     private Throwable restoreError;
 
+    /**
+     * Creates the grid persistence attachment with grid whose query or presentation is being exercised, application associated with the operation.
+     *
+     * @param grid grid whose query or presentation is being exercised
+     * @param application application associated with the operation
+     * @param key stable key identifying the entry
+     */
     GridPersistenceAttachment(
             DataGrid<K, T> grid, GridApplicationConfiguration application, GridSetupStore.Key key) {
         this.grid = grid;
@@ -75,10 +110,20 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
                                 }));
     }
 
+    /**
+     * Waits for the product grid to publish its ready result.
+     *
+     * @return ready
+     */
     public CompletionStage<Void> ready() {
         return ready;
     }
 
+    /**
+     * Begins loading saved state and exposes completion to the caller.
+     *
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public CompletionStage<Void> loadAsync() {
         requireFx();
         check();
@@ -140,6 +185,11 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
         return answer;
     }
 
+    /**
+     * Restores developer defaults and tracks the corresponding persistence operation.
+     *
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public CompletionStage<Void> resetAsync() {
         requireFx();
         check();
@@ -178,6 +228,11 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
         return answer;
     }
 
+    /**
+     * Requests an explicit overwrite after a storage conflict.
+     *
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public CompletionStage<Void> overwriteAsync() {
         requireFx();
         check();
@@ -187,6 +242,12 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
         return application.retryAsync(key);
     }
 
+    /**
+     * Publishes a persistence failure to the grid controls.
+     *
+     * @param future completion signal associated with the outstanding persistence operation
+     * @param failure exception explaining the unsuccessful operation
+     */
     private void fail(CompletableFuture<Void> future, Throwable failure) {
         restoreFailed = true;
         restoreError = unwrap(failure);
@@ -197,6 +258,11 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
         future.completeExceptionally(restoreError);
     }
 
+    /**
+     * Updates visible persistence feedback for the current state.
+     *
+     * @param state current immutable operation status
+     */
     private void show(GridApplicationConfiguration.State state) {
         if (restoreFailed) {
             status.setText("Grid settings unavailable: " + restoreError.getMessage());
@@ -220,24 +286,39 @@ public final class GridPersistenceAttachment<K, T> implements AutoCloseable {
         overwrite.setDisable(!initialized);
     }
 
+    /**
+     * Tests whether a completion still belongs to the active attachment.
+     *
+     * @param token identity used to recognize the pending operation
+     * @return whether a completion still belongs to the active attachment
+     */
     private boolean live(long token) {
         return !closed && generation == token;
     }
 
+    /** Checks the attachment lifecycle before accepting work. */
     private void check() {
         if (closed) throw new IllegalStateException("Attachment is closed");
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Use FX thread");
     }
 
+    /**
+     * Retrieves the underlying failure from a completion wrapper.
+     *
+     * @param failure exception explaining the unsuccessful operation
+     * @return the resulting throwable
+     */
     private static Throwable unwrap(Throwable failure) {
         while ((failure instanceof CompletionException || failure instanceof ExecutionException)
                 && failure.getCause() != null) failure = failure.getCause();
         return failure;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         requireFx();

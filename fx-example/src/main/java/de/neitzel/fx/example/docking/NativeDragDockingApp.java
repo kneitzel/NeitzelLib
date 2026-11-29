@@ -28,6 +28,7 @@ import java.util.List;
 
 /** A desktop exercise for live tab transfers, selection preservation and invalid destinations. */
 public final class NativeDragDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
         DockPane pane = new DockPane();
@@ -106,12 +107,28 @@ public final class NativeDragDockingApp extends Application {
         refresh.run();
     }
 
+    /**
+     * Creates the editor content used by this example.
+     *
+     * @param id identifier used to look up this entry
+     * @param title human-readable label displayed for the content
+     * @param text characters read or displayed by the operation
+     * @return the editor content used by this example
+     */
     private static Dockable editor(String id, String title, String text) {
         Dockable result = new Dockable(new DockableId(id), new TextArea(text));
         result.setTitle(title);
         return result;
     }
 
+    /**
+     * Requests the selected item or group at the proposed position.
+     *
+     * @param manager manager that owns the target workspace
+     * @param editor editor receiving the draft, action or focus
+     * @param destination requested destination for the operation
+     * @param hint label reporting the result of the attempted move
+     */
     private static void move(DockingManager manager, Dockable editor, DockTarget destination, Label hint) {
         ActionResult result = manager.move(editor.getId(), destination);
         hint.setText(result instanceof ActionResult.Rejected rejected ? rejected.failure().message()

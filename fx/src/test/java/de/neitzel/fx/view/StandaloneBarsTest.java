@@ -20,11 +20,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Standalone bars display application content without a docking or MVVM runtime. */
 class StandaloneBarsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation status content stays at opposite edges and follows bindings.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void statusContentStaysAtOppositeEdgesAndFollowsBindings() throws Exception {
         FxThread.onFx(() -> {
@@ -52,6 +62,11 @@ class StandaloneBarsTest {
         });
     }
 
+    /**
+     * Checks that plain fxml loads both bars and their application nodes.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void plainFxmlLoadsBothBarsAndTheirApplicationNodes() throws Exception {
         FxThread.onFx(() -> {

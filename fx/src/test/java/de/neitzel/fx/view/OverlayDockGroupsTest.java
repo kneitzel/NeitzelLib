@@ -13,9 +13,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Overlay presentation is observed through the public manager and live JavaFX content. */
 class OverlayDockGroupsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that unpinning keeps shared content size while covering instead of reserving editor space.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unpinningKeepsSharedContentSizeWhileCoveringInsteadOfReservingEditorSpace() throws Exception {
         FxThread.onFx(() -> {
@@ -63,6 +73,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that fxml overlay groups open one at a time with their remembered size.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fxmlOverlayGroupsOpenOneAtATimeWithTheirRememberedSize() throws Exception {
         FxThread.onFx(() -> {
@@ -107,6 +122,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that escape returns to the header while an outside press keeps the clicked target focus.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void escapeReturnsToTheHeaderWhileAnOutsidePressKeepsTheClickedTargetFocus() throws Exception {
         FxThread.onFx(() -> {
@@ -126,6 +146,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that the header context menu pins and unpins the whole group using only keyboard events.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void theHeaderContextMenuPinsAndUnpinsTheWholeGroupUsingOnlyKeyboardEvents() throws Exception {
         FxThread.onFx(() -> {
@@ -166,6 +191,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that pending consent protects the current overlay without partially revealing another.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pendingConsentProtectsTheCurrentOverlayWithoutPartiallyRevealingAnother() throws Exception {
         FxThread.onFx(() -> {
@@ -202,6 +232,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that programmatic opening is per window but a real press in another managed scene dismisses the overlay.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void programmaticOpeningIsPerWindowButARealPressInAnotherManagedSceneDismissesTheOverlay() throws Exception {
         FxThread.onFx(() -> {
@@ -229,6 +264,11 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Checks that unpinning another open group moves active focus out of the overlay it replaces.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unpinningAnotherOpenGroupMovesActiveFocusOutOfTheOverlayItReplaces() throws Exception {
         FxThread.onFx(() -> {
@@ -248,9 +288,23 @@ class OverlayDockGroupsTest {
         });
     }
 
+    /**
+     * Test data carrying pane, manager, project, changes, outside for {@code OverlayDockGroupsTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param manager manager that owns the target workspace
+     * @param project example project dockable or its source state
+     * @param changes explicit settings to replace in the existing group
+     * @param outside policy when the user interacts outside the popup
+     */
     private record Fixture(DockPane pane, DockingManager manager, Dockable project, Dockable changes,
                            javafx.scene.control.Button outside) { }
 
+    /**
+     * Provides the fixture step used by {@code OverlayDockGroupsTest}.
+     *
+     * @return the fixture step used by {@code OverlayDockGroupsTest}
+     */
     private static Fixture fixture() {
         DockLayout layout = new DockLayout();
         layout.setCenter(new DockGroupDefinition("editors"));
@@ -282,23 +336,48 @@ class OverlayDockGroupsTest {
         return new Fixture(pane, manager, projectTab, changesTab, outside);
     }
 
+    /**
+     * Provides the press step used by {@code OverlayDockGroupsTest}.
+     *
+     * @param target requested destination for the operation
+     */
     private static void press(javafx.scene.Node target) {
         target.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
                 0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false,
                 true, false, false, false, false, true, new javafx.scene.input.PickResult(target, 0, 0)));
     }
 
+    /**
+     * Provides the group step used by {@code OverlayDockGroupsTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @return the group step used by {@code OverlayDockGroupsTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager, String id) {
         return manager.layout().windows().getFirst().areas().stream().flatMap(area -> area.groups().stream())
                 .filter(group -> group.id().equals(new DockGroupId(id))).findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the tabs step used by {@code OverlayDockGroupsTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param dockable content registered with the docking workspace
+     * @return the tabs step used by {@code OverlayDockGroupsTest}
+     */
     private static TabPane tabs(DockPane pane, Dockable dockable) {
         return pane.lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .filter(candidate -> candidate.getTabs().stream().anyMatch(tab -> tab.getContent() == dockable.getContent()))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the group step used by {@code OverlayDockGroupsTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the group step used by {@code OverlayDockGroupsTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().equals(new DockAreaId("tools"))).findFirst().orElseThrow().groups().getFirst();

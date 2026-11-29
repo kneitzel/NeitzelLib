@@ -2,8 +2,14 @@ package de.neitzel.fx.example.grid;
 
 /** Best-effort release of independent application-owned resources, preserving failures. */
 final class DemoResources {
+    /** Initializes the demo resources. */
     private DemoResources() {}
 
+    /**
+     * Releases the registered example resources during shutdown.
+     *
+     * @param resources resources supplied to or owned by the operation
+     */
     static void closeAll(AutoCloseable... resources) {
         RuntimeException failure = null;
         for (var resource : resources) {

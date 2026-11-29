@@ -10,15 +10,33 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises list source binding through its observable behavior and failure cases. */
 class ListSourceBindingTest {
+    /** Supplies the tags fixture for {@code ListSourceBindingTest}. */
     public static class Tags {
+        /** Observable tags exposed to JavaFX bindings. */
         private final ListProperty<String> tags =
                 new SimpleListProperty<>(FXCollections.observableArrayList("First"));
+        /**
+         * Exposes tags for JavaFX observation and binding.
+         *
+         * @return observable tags
+         */
         public ListProperty<String> tagsProperty() { return tags; }
     }
 
+    /**
+     * Initializes JavaFX for the test class.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void toolkit() throws Exception { DataGridTest.start(); }
 
+    /**
+     * Checks that view binding tracks equal list replacement and restores the previous items.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void viewBindingTracksEqualListReplacementAndRestoresThePreviousItems() throws Exception {
         DataGridTest.fx(() -> {
             var model = new Tags();
@@ -45,6 +63,11 @@ class ListSourceBindingTest {
         });
     }
 
+    /**
+     * Checks that ordinary java fx binding returns to fixed suggestions on unbind.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void ordinaryJavaFxBindingReturnsToFixedSuggestionsOnUnbind() throws Exception {
         DataGridTest.fx(() -> {
             var field = new AutoCompleteTextField();

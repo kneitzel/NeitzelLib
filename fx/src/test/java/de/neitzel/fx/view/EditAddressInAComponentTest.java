@@ -29,6 +29,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -45,6 +46,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Editing the street updates that address.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void editingTheStreetUpdatesThatAddress() throws Exception {
@@ -68,6 +70,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Null address leaves the model unset and keeps the street text.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void nullAddressLeavesTheModelUnsetAndKeepsTheStreetText() throws Exception {
@@ -88,6 +91,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Street label shows the injected prefix.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void streetLabelShowsTheInjectedPrefix() throws Exception {
@@ -106,6 +110,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Component receives the address view model before its bindings run.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void componentReceivesTheAddressViewModelBeforeItsBindingsRun() throws Exception {
@@ -127,6 +132,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Nested component shows the inner street.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void nestedComponentShowsTheInnerStreet() throws Exception {
@@ -146,6 +152,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Attributes retain FXML conversion and identity while injection precedes setters.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void componentAttributesApplyAfterInitialization() throws Exception {
@@ -174,6 +181,7 @@ class EditAddressInAComponentTest {
 
     /**
      * Invalid names and malformed values fail rather than disappearing in the builder.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void invalidComponentAttributesFailTheLoad() throws Exception {
@@ -191,6 +199,7 @@ class EditAddressInAComponentTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

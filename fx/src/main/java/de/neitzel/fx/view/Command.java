@@ -14,6 +14,7 @@ public final class Command {
     @Getter
     private final ObservableBooleanValue canExecute;
 
+    /** Operation to execute when the caller is ready. */
     private final Runnable action;
 
     /**

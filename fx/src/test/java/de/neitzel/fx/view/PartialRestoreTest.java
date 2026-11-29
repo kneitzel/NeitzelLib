@@ -10,9 +10,21 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises partial restore through its observable behavior and failure cases. */
 class PartialRestoreTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that missing branches normalize in both directions while persistent side destinations remain reachable.
+     *
+     * @param missingLeft whether missing content belongs to the left branch
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void missingBranchesNormalizeInBothDirectionsWhilePersistentSideDestinationsRemainReachable(boolean missingLeft) throws Exception {
         FxThread.onFx(() -> {
@@ -62,6 +74,14 @@ class PartialRestoreTest {
         });
     }
 
+    /**
+     * Extracts the split used to check the restored hierarchy.
+     *
+     * @param id identifier used to look up this entry
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     * @return the resulting dock split definition
+     */
     private static DockSplitDefinition split(String id, DockLayoutNode first, DockLayoutNode second) {
         DockSplitDefinition split = new DockSplitDefinition(); split.setDestinationId(id);
         split.setFirst(first); split.setSecond(second); return split;

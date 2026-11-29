@@ -24,6 +24,7 @@ import java.util.Optional;
 
 /** An ordinary FXML application with mutually exclusive overlays and pinnable tool groups. */
 public final class OverlayDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws Exception {
         DockPane pane = FXMLLoader.load(OverlayDockingApp.class.getResource("OverlayDocking.fxml"));
@@ -70,17 +71,39 @@ public final class OverlayDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Creates example content for the selected dock group.
+     *
+     * @param id identifier used to look up this entry
+     * @param title human-readable label displayed for the content
+     * @param text characters read or displayed by the operation
+     * @return example content for the selected dock group
+     */
     private static Dockable content(String id, String title, String text) {
         Dockable dockable = new Dockable(new DockableId(id), new TextArea(text));
         dockable.setTitle(title);
         return dockable;
     }
 
+    /**
+     * Constructs a group for the overlay demonstration.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @return a group for the overlay demonstration
+     */
     private static Optional<DockLayoutView.Group> group(DockingManager manager, DockableId id) {
         return manager.layout().windows().stream().flatMap(window -> window.areas().stream())
                 .flatMap(area -> area.groups().stream()).filter(group -> group.dockableIds().contains(id)).findFirst();
     }
 
+    /**
+     * Switches the example group between pinned and overlay presentation.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @param status observable outcome displayed for this operation
+     */
     private static void togglePin(DockingManager manager, DockableId id, Label status) {
         // A toolbar press may dismiss an overlay before the action is delivered.
         manager.activate(id);
@@ -91,11 +114,24 @@ public final class OverlayDockingApp extends Application {
         });
     }
 
+    /**
+     * Updates the pin action label for the group's presentation mode.
+     *
+     * @param button action control receiving the requested presentation
+     * @param title human-readable label displayed for the content
+     * @param group group referenced by the operation
+     */
     private static void describePinButton(Button button, String title, Optional<DockLayoutView.Group> group) {
         button.setDisable(group.isEmpty());
         button.setText(group.map(value -> value.mode() == DockGroupMode.DOCKED ? "Unpin " : "Pin ").orElse("Pin ") + title);
     }
 
+    /**
+     * Reports the current overlay or docked presentation.
+     *
+     * @param group group referenced by the operation
+     * @return the current overlay or docked presentation
+     */
     private static String state(Optional<DockLayoutView.Group> group) {
         return group.map(value -> (value.mode() == DockGroupMode.OVERLAY ? "overlay" : "pinned")
                 + (value.collapsed() ? ", closed" : ", open")).orElse("tab closed");

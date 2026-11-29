@@ -35,6 +35,7 @@ class ShowMessagesWhenAskedTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -52,6 +53,7 @@ class ShowMessagesWhenAskedTest {
 
     /**
      * Adding a message does not open a popup or fill a status bar.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void addingAMessageDoesNotOpenAPopupOrFillAStatusBar() throws Exception {
@@ -74,6 +76,7 @@ class ShowMessagesWhenAskedTest {
 
     /**
      * Direct binding shows the latest message text.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void directBindingShowsTheLatestMessageText() throws Exception {
@@ -95,6 +98,7 @@ class ShowMessagesWhenAskedTest {
 
     /**
      * Opted in helper shows a new message in a popup.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void optedInHelperShowsANewMessageInAPopup() throws Exception {
@@ -120,6 +124,7 @@ class ShowMessagesWhenAskedTest {
 
     /**
      * Updating a binding failure does not open another popup.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void updatingABindingFailureDoesNotOpenAnotherPopup() throws Exception {
@@ -266,6 +271,7 @@ class ShowMessagesWhenAskedTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

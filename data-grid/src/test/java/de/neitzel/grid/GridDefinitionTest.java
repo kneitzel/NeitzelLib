@@ -6,11 +6,26 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
+/** Exercises grid definition through its observable behavior and failure cases. */
 class GridDefinitionTest {
+    /**
+     * Builds the column definition used in a grid scenario.
+     *
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @param fixed fixed column position used by the test schema
+     * @return the column definition used in a grid scenario
+     */
     static GridDefinition.Column column(String id, String type, int fixed) {
         return new GridDefinition.Column(id, type, 100, 50, 200, fixed);
     }
 
+    /**
+     * Provides the saved step used by {@code GridDefinitionTest}.
+     *
+     * @param type kind of value expected by the caller
+     * @return the saved step used by {@code GridDefinitionTest}
+     */
     static GridSetup saved(String type) {
         return new GridSetup(
                 1,
@@ -22,6 +37,7 @@ class GridDefinitionTest {
                 new PageRequest.Paged(0, 25));
     }
 
+    /** Verifies that the implementation adds new columns clamps widths and preserves default intent. */
     @Test
     void addsNewColumnsClampsWidthsAndPreservesDefaultIntent() {
         var d =
@@ -39,6 +55,7 @@ class GridDefinitionTest {
         assertEquals(1, prepared.adjustments().size());
     }
 
+    /** Checks that identity types unknown columns and fixed positions require explicit migration. */
     @Test
     void identityTypesUnknownColumnsAndFixedPositionsRequireExplicitMigration() {
         var d =
@@ -81,6 +98,7 @@ class GridDefinitionTest {
                                         f -> {}));
     }
 
+    /** Verifies that the implementation migrations must advance and remain subject to full validation. */
     @Test
     void migrationsMustAdvanceAndRemainSubjectToFullValidation() {
         var d = new GridDefinition("products", 2, List.of(column("a", "integer", -1)));
@@ -141,6 +159,7 @@ class GridDefinitionTest {
                                 f -> {}));
     }
 
+    /** Checks that actual filter and page capabilities are checked before execution. */
     @Test
     void actualFilterAndPageCapabilitiesAreCheckedBeforeExecution() {
         var d = new GridDefinition("products", 1, List.of(column("a", "text", -1)));

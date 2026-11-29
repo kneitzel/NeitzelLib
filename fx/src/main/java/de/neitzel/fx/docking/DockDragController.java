@@ -25,31 +25,86 @@ import java.util.function.Supplier;
 
 /** Translates pointer gestures on tab headers into ordinary checked manager moves. */
 final class DockDragController {
+    /**
+     * Identifies a visible tab surface for drag hit testing.
+     *
+     * @param id identifier used to look up this entry
+     * @param tabs tabs participating in this layout operation
+     * @param edge side of the docking pane used for layout
+     */
     record GroupSurface(DockGroupId id, TabPane tabs, Side edge) {
+        /**
+         * Initializes {@code GroupSurface} for {@code DockDragController}.
+         *
+         * @param id identifier used to look up this entry
+         * @param tabs tabs participating in this layout operation
+         */
         GroupSurface(DockGroupId id, TabPane tabs) { this(id, tabs, null); }
     }
+    /**
+     * Pairs an eligible destination with its visual drop marker.
+     *
+     * @param target requested destination for the operation
+     * @param marker screen-space rectangle used to show the proposed drop
+     */
     private record Proposal(DockTarget target, Bounds marker) { }
+    /**
+     * Captures tab-header identity and screen bounds for insertion tests.
+     *
+     * @param id identifier used to look up this entry
+     * @param bounds rectangle in logical screen coordinates
+     */
     private record Header(DockableId id, Bounds bounds) { }
+    /**
+     * Couples the receiving drag controller with its proposed drop.
+     *
+     * @param controller controller receiving the interaction or owning the target surface
+     * @param proposal validated target and its current drop indicator
+     */
     private record Destination(DockDragController controller, Proposal proposal) { }
 
+    /** Manager that owns the target workspace. */
     private final DockingManager manager;
+    /** JavaFX container responsible for the controls. */
     private final DockPane pane;
+    /** JavaFX scene being installed or updated. */
     private final Scene scene;
+    /** Window associated with the operation. */
     private final Stage window;
+    /** Window focus used by {@code dispose()}. */
     private final javafx.beans.value.ChangeListener<Boolean> windowFocus;
+    /** Tab group hit regions available to the drag controller. */
     private final Supplier<List<GroupSurface>> surfaces;
+    /** Tab header registrations used during drag hit testing. */
     private final Map<String, DockableId> headers = new HashMap<>();
+    /** Installed event handler removed when the drag controller detaches. */
     private final EventHandler<MouseEvent> mouseHandler = this::mouse;
+    /** Installed event handler removed when the drag controller detaches. */
     private final EventHandler<KeyEvent> keyHandler = this::key;
+    /** Initial tab or pointer state retained until the gesture completes. */
     private DockableId pressed;
+    /** Pointer position at the beginning of the drag gesture. */
     private double startX;
+    /** Pointer position at the beginning of the drag gesture. */
     private double startY;
+    /** Whether the current pointer gesture has progressed to a drag. */
     private boolean dragging;
+    /** Serial used when registering another drag header. */
     private long nextHeaderId;
+    /** Window focus serial used to arbitrate overlapping drop targets. */
     private long frontOrder;
+    /** Preview shown while dragging content outside an existing group. */
     private javafx.stage.Popup floatingPreview;
+    /** Geometry of the proposed detached window. */
     private javafx.scene.shape.Rectangle floatingFrame;
 
+    /**
+     * Creates the dock drag controller with manager that owns the target workspace, JavaFX container responsible for the controls.
+     *
+     * @param manager manager that owns the target workspace
+     * @param pane JavaFX container responsible for the controls
+     * @param surfaces supplies tab surfaces currently eligible for hit testing
+     */
     DockDragController(DockingManager manager, DockPane pane, Supplier<List<GroupSurface>> surfaces) {
         this.manager = manager;
         this.pane = pane;
@@ -65,6 +120,12 @@ final class DockDragController {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
     }
 
+    /**
+     * Installs drag handling on the supplied tab.
+     *
+     * @param tab tab selected for the current interaction
+     * @param id identifier used to look up this entry
+     */
     void installTab(Tab tab, DockableId id) {
         String headerId = "dock-tab-" + ++nextHeaderId;
         tab.setId(headerId);
@@ -107,11 +168,22 @@ final class DockDragController {
         tab.setContextMenu(menu);
     }
 
+    /**
+     * Locates the group currently containing the dragged tab.
+     *
+     * @param id identifier used to look up this entry
+     * @return the group currently containing the dragged tab
+     */
     private java.util.Optional<DockLayoutView.Group> currentGroup(DockableId id) {
         return manager.layout().windows().stream().flatMap(window -> window.areas().stream())
                 .flatMap(area -> area.groups().stream()).filter(group -> group.dockableIds().contains(id)).findFirst();
     }
 
+    /**
+     * Removes the drag handlers installed for a tab.
+     *
+     * @param tab tab selected for the current interaction
+     */
     void uninstallTab(Tab tab) {
         DockableId removed = headers.remove(tab.getId());
         if (removed != null && removed.equals(pressed)) cancel();
@@ -122,6 +194,12 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Populates the menu with destinations available to the dragged content.
+     *
+     * @param menu menu presenting the target actions
+     * @param id identifier used to look up this entry
+     */
     private void populateDestinations(Menu menu, DockableId id) {
         menu.getItems().clear();
         var visited = new HashSet<DockGroupId>();
@@ -139,6 +217,12 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Adds eligible split placements to the move menu.
+     *
+     * @param menu menu presenting the target actions
+     * @param id identifier used to look up this entry
+     */
     private void populateSplits(Menu menu, DockableId id) {
         menu.getItems().clear();
         manager.layout().windows().stream().flatMap(window -> window.areas().stream())
@@ -152,6 +236,14 @@ final class DockDragController {
         menu.setDisable(menu.getItems().isEmpty());
     }
 
+    /**
+     * Creates a menu action for a proposed destination.
+     *
+     * @param label display text corresponding to the stored value
+     * @param id identifier used to look up this entry
+     * @param target requested destination for the operation
+     * @return a menu action for a proposed destination
+     */
     private MenuItem moveItem(String label, DockableId id, DockTarget target) {
         MoveCheck check = manager.checkMove(id, target);
         if (check instanceof MoveCheck.Rejected rejected) label = manager.message("dock.action.unavailable", label,
@@ -166,6 +258,11 @@ final class DockDragController {
         return item;
     }
 
+    /**
+     * Dismisses the active move menu.
+     *
+     * @param item menu entry whose popup should be dismissed
+     */
     private static void hideMenu(MenuItem item) {
         MenuItem root = item;
         while (root.getParentMenu() != null) root = root.getParentMenu();
@@ -173,6 +270,7 @@ final class DockDragController {
         if (root.getParentPopup() != null) root.getParentPopup().hide();
     }
 
+    /** Removes drag handlers and dismisses any remaining previews. */
     void dispose() {
         pane.removeEventFilter(MouseEvent.ANY, mouseHandler);
         scene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
@@ -187,6 +285,11 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Handles the pointer event for an active or pending tab drag.
+     *
+     * @param event input or lifecycle event delivered to the handler
+     */
     private void mouse(MouseEvent event) {
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED && event.getButton() == MouseButton.PRIMARY) {
             cancel();
@@ -219,6 +322,12 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Updates drop feedback for the current pointer position.
+     *
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     */
     private void preview(double screenX, double screenY) {
         Destination destination = destination(pressed, screenX, screenY);
         Proposal proposal = destination == null ? null : destination.proposal();
@@ -230,6 +339,11 @@ final class DockDragController {
         else if (accepted) destination.controller().pane.showDropIndicator(proposal.marker(), check instanceof MoveCheck.NoChange);
     }
 
+    /**
+     * Shows a preview of the potential detached window.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     */
     private void showFloatingPreview(Bounds bounds) {
         if (floatingPreview == null) {
             floatingPreview = new javafx.stage.Popup();
@@ -258,8 +372,21 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Reads the ordering used to choose among overlapping drag destinations.
+     *
+     * @return window focus serial used to arbitrate overlapping drop targets
+     */
     long frontOrder() { return frontOrder; }
 
+    /**
+     * Resolves which visible managed window receives the drag.
+     *
+     * @param id identifier used to look up this entry
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @return which visible managed window receives the drag
+     */
     private Destination destination(DockableId id, double x, double y) {
         for (DockDragController controller : manager.dragControllers()) {
             Stage candidate = controller.window;
@@ -278,8 +405,14 @@ final class DockDragController {
         return null;
     }
 
+    /** Removes visible drag indicators from candidate windows. */
     private void hidePreviews() { hidePreviews(false); }
 
+    /**
+     * Removes visible drag indicators from candidate windows.
+     *
+     * @param keepFloatingPreview whether an existing floating preview should survive clearing the markers
+     */
     private void hidePreviews(boolean keepFloatingPreview) {
         pane.hideDropIndicator();
         if (!keepFloatingPreview && floatingPreview != null) floatingPreview.hide();
@@ -289,6 +422,14 @@ final class DockDragController {
         });
     }
 
+    /**
+     * Evaluates the layout target under the pointer.
+     *
+     * @param id identifier used to look up this entry
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @return the resulting proposal
+     */
     private Proposal proposal(DockableId id, double screenX, double screenY) {
         List<GroupSurface> groups = surfaces.get();
         for (GroupSurface group : groups) {
@@ -316,6 +457,15 @@ final class DockDragController {
         return null;
     }
 
+    /**
+     * Finds a proposed drop within the visible docking surface.
+     *
+     * @param id identifier used to look up this entry
+     * @param group group referenced by the operation
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @return a proposed drop within the visible docking surface
+     */
     private Proposal visibleProposal(DockableId id, GroupSurface group, double screenX, double screenY) {
         if (hidden(group)) return null;
         Bounds bounds = group.tabs().localToScreen(group.tabs().getBoundsInLocal());
@@ -337,10 +487,24 @@ final class DockDragController {
         return new Proposal(DockTarget.group(group.id()), bounds);
     }
 
+    /**
+     * Tests the visibility of a potential drop surface.
+     *
+     * @param group group referenced by the operation
+     * @return the visibility of a potential drop surface
+     */
     private static boolean hidden(GroupSurface group) {
         return !group.tabs().isVisible() || !group.tabs().isManaged();
     }
 
+    /**
+     * Determines whether an empty surface can accept the drop.
+     *
+     * @param group group referenced by the operation
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @return whether an empty surface can accept the drop
+     */
     private Proposal emptyProposal(GroupSurface group, double x, double y) {
         Bounds bounds = group.tabs().isManaged()
                 ? group.tabs().localToScreen(group.tabs().getBoundsInLocal())
@@ -359,6 +523,14 @@ final class DockDragController {
         return bounds.contains(x, y) ? new Proposal(DockTarget.group(group.id()), bounds) : null;
     }
 
+    /**
+     * Computes bounds used for hit testing the docking content.
+     *
+     * @param group group referenced by the operation
+     * @param strip bounds of the tab header strip on screen
+     * @param side edge determining placement or geometry
+     * @return bounds used for hit testing the docking content
+     */
     private static Bounds contentBounds(Bounds group, Bounds strip, Side side) {
         if (strip == null) return group;
         double left = side == Side.LEFT ? Math.max(group.getMinX(), strip.getMaxX()) : group.getMinX();
@@ -368,6 +540,14 @@ final class DockDragController {
         return new BoundingBox(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
     }
 
+    /**
+     * Determines the nearest eligible docking edge under the pointer.
+     *
+     * @param content user interface content associated with the dockable
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @return the nearest eligible docking edge under the pointer
+     */
     private static Side edgeAt(Bounds content, double x, double y) {
         if (!content.contains(x, y) || content.getWidth() <= 0 || content.getHeight() <= 0) return null;
         double horizontal = Math.min(40, content.getWidth() / 5);
@@ -389,6 +569,13 @@ final class DockDragController {
         return selected;
     }
 
+    /**
+     * Calculates the split preview for the selected half of a target.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     * @param side edge determining placement or geometry
+     * @return the resulting bounds
+     */
     private static Bounds half(Bounds bounds, Side side) {
         return switch (side) {
             case LEFT -> new BoundingBox(bounds.getMinX(), bounds.getMinY(), bounds.getWidth() / 2, bounds.getHeight());
@@ -398,11 +585,25 @@ final class DockDragController {
         };
     }
 
+    /**
+     * Locates the tab headers for insertion hit testing.
+     *
+     * @param tabs tabs participating in this layout operation
+     * @return the tab headers for insertion hit testing
+     */
     private static Node headerStrip(TabPane tabs) {
         return tabs.getChildrenUnmodifiable().stream()
                 .filter(node -> node.getStyleClass().contains("tab-header-area")).findFirst().orElse(null);
     }
 
+    /**
+     * Computes the proposed insertion among tab headers.
+     *
+     * @param group group referenced by the operation
+     * @param x horizontal coordinate for the requested point
+     * @param y vertical coordinate for the requested point
+     * @return the proposed insertion among tab headers
+     */
     private Proposal insertion(GroupSurface group, double x, double y) {
         Node strip = headerStrip(group.tabs());
         if (strip == null) return null;
@@ -432,10 +633,25 @@ final class DockDragController {
                 insertionMarker(last.bounds(), horizontal, direction > 0));
     }
 
+    /**
+     * Computes the center point used to position drop feedback.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     * @param horizontal whether to measure along the horizontal axis
+     * @return the center point used to position drop feedback
+     */
     private static double center(Bounds bounds, boolean horizontal) {
         return horizontal ? bounds.getCenterX() : bounds.getCenterY();
     }
 
+    /**
+     * Computes the insertion indicator for a target tab position.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     * @param horizontal whether to measure along the horizontal axis
+     * @param trailing whether to mark the edge following the reference tab
+     * @return the insertion indicator for a target tab position
+     */
     private static Bounds insertionMarker(Bounds bounds, boolean horizontal, boolean trailing) {
         if (horizontal) {
             double x = trailing ? bounds.getMaxX() : bounds.getMinX();
@@ -445,6 +661,11 @@ final class DockDragController {
         return new BoundingBox(bounds.getMinX(), y - 1, bounds.getWidth(), 2);
     }
 
+    /**
+     * Handles a keyboard action during tab movement.
+     *
+     * @param event input or lifecycle event delivered to the handler
+     */
     private void key(KeyEvent event) {
         if (pressed != null && event.getCode() == KeyCode.ESCAPE) {
             DockableId id = pressed;
@@ -458,6 +679,11 @@ final class DockDragController {
         }
     }
 
+    /**
+     * Opens the accessible keyboard alternative to pointer drag-and-drop.
+     *
+     * @return the outcome of the show keyboard menu check
+     */
     private boolean showKeyboardMenu() {
         Node focused = scene.getFocusOwner();
         for (GroupSurface surface : surfaces.get()) {
@@ -477,6 +703,7 @@ final class DockDragController {
         return false;
     }
 
+    /** Cancels the active gesture and clears drop feedback. */
     private void cancel() {
         pressed = null;
         dragging = false;

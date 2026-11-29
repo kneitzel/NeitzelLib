@@ -23,29 +23,52 @@ import java.util.concurrent.CompletionStage;
 
 /** A visible save/retry workflow owns storage decisions while the manager owns close ordering. */
 public final class ShutdownDockingApp extends Application {
+    /** Completion used to resolve the outstanding example shutdown decision. */
     private final SimpleObjectProperty<CompletableFuture<ShutdownDecision>> pendingSave = new SimpleObjectProperty<>();
+    /** Completion used to resolve the outstanding example shutdown decision. */
     private final SimpleObjectProperty<CompletableFuture<CloseConsent>> pendingConsent = new SimpleObjectProperty<>();
+    /** Records that shutdown was requested for the current workspace. */
     private final SimpleBooleanProperty shutdownRequested = new SimpleBooleanProperty();
+    /** Marks a workspace whose close lifecycle has completed. */
     private final SimpleBooleanProperty ended = new SimpleBooleanProperty();
+    /** Observable outcome displayed for this operation. */
     private final Label status = new Label();
+    /** Records example operations and decisions for display. */
     private final TextArea history = new TextArea();
+    /** Example option that holds a floating-window close decision. */
     private final CheckBox delayFloating = new CheckBox("Delay Preview window consent");
+    /** Example option that declines a pending close after an asynchronous delay. */
     private final CheckBox lateVeto = new CheckBox("Preview vetoes last");
+    /** Example option simulating failure of the next save. */
     private final CheckBox saveFails = new CheckBox("Simulate save failure");
+    /** Example option simulating an exception in the shutdown callback. */
     private final CheckBox throwShutdown = new CheckBox("Throw before saving");
+    /** Identifies the example workspace that owns a pending decision. */
     private final ComboBox<MainWindowCloseMode> nextOwnership = new ComboBox<>();
+    /** Starts the example's guarded application close. */
     private final Button quit = new Button("Quit workspace");
+    /** Action replacing the current example workspace. */
     private final Button replace = new Button("Replace workspace");
+    /** Starts the example's guarded application close. */
     private final Button applicationClose = new Button("Close application window");
+    /** Manager that owns the target workspace. */
     private DockingManager manager;
+    /** JavaFX container responsible for the controls. */
     private DockPane pane;
+    /** JavaFX stage hosting the interaction. */
     private Stage stage;
+    /** Identifies the example workspace that owns a pending decision. */
     private MainWindowCloseMode ownership;
+    /** Workspace layout retained while the example requests permission to save. */
     private LayoutSnapshot pendingSnapshot;
+    /** Last workspace layout accepted by the example save. */
     private LayoutSnapshot savedSnapshot;
+    /** Serial distinguishing the current operation from superseded work. */
     private int generation;
+    /** Tracks repeated attempts to save during the shutdown scenario. */
     private int retries;
 
+    /** {@inheritDoc} */
     @Override public void start(Stage stage) throws IOException {
         this.stage = stage;
         pane = FXMLLoader.load(ShutdownDockingApp.class.getResource("ShutdownDocking.fxml"));
@@ -95,12 +118,28 @@ public final class ShutdownDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Builds a button completing the example's pending shutdown decision.
+     *
+     * @param text characters read or displayed by the operation
+     * @param id identifier used to look up this entry
+     * @param action operation to execute when the caller is ready
+     * @return a button completing the example's pending shutdown decision
+     */
     private Button saveButton(String text, String id, Runnable action) {
         Button button = new Button(text); button.setId(id);
         button.disableProperty().bind(pendingSave.isNull());
         button.setOnAction(event -> action.run()); return button;
     }
 
+    /**
+     * Builds a button completing the example's pending shutdown decision.
+     *
+     * @param text characters read or displayed by the operation
+     * @param id identifier used to look up this entry
+     * @param answer completion carrying the pending close decision
+     * @return a button completing the example's pending shutdown decision
+     */
     private Button consentButton(String text, String id, CloseConsent answer) {
         Button button = new Button(text); button.setId(id);
         button.disableProperty().bind(pendingConsent.isNull());
@@ -112,6 +151,7 @@ public final class ShutdownDockingApp extends Application {
         return button;
     }
 
+    /** Starts a close request for the example preview. */
     private void requestPreviewClose() {
         var window = manager.layout().windows().stream().filter(candidate -> !candidate.main())
                 .filter(candidate -> candidate.areas().stream().flatMap(area -> area.groups().stream())
@@ -123,6 +163,7 @@ public final class ShutdownDockingApp extends Application {
         });
     }
 
+    /** Creates or reattaches the workspace used to demonstrate shutdown. */
     private void attachWorkspace() {
         ownership = nextOwnership.getValue();
         DockingOptions options = new DockingOptions();
@@ -147,6 +188,13 @@ public final class ShutdownDockingApp extends Application {
         log("Attached workspace " + generation + " with " + ownership);
     }
 
+    /**
+     * Creates the editor content used by this example.
+     *
+     * @param id identifier used to look up this entry
+     * @param title human-readable label displayed for the content
+     * @return the editor content used by this example
+     */
     private Dockable editor(String id, String title) {
         TextArea content = new TextArea(title + " in workspace " + generation); content.setId(id + "-content");
         Dockable dockable = new Dockable(new DockableId(id), content); dockable.setTitle(title);
@@ -165,6 +213,12 @@ public final class ShutdownDockingApp extends Application {
         return dockable;
     }
 
+    /**
+     * Runs the application shutdown decision before committing closure.
+     *
+     * @param request request describing the desired operation
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     private CompletionStage<ShutdownDecision> beforeShutdown(ShutdownRequest request) {
         if (throwShutdown.isSelected()) throw new IllegalStateException("Simulated synchronous save setup failure");
         pendingSnapshot = request.snapshot(); retries = 0;
@@ -174,6 +228,11 @@ public final class ShutdownDockingApp extends Application {
         return decision;
     }
 
+    /**
+     * Runs the example save operation before consenting to close.
+     *
+     * @param forceSuccess whether the next save bypasses the simulated failure
+     */
     private void attemptSave(boolean forceSuccess) {
         if (pendingSave.get() == null) return;
         if (!forceSuccess && saveFails.isSelected()) {
@@ -185,6 +244,12 @@ public final class ShutdownDockingApp extends Application {
         finishSave(ShutdownDecision.PROCEED, null);
     }
 
+    /**
+     * Completes the running save and resumes the shutdown protocol.
+     *
+     * @param decision response used to continue or veto the pending action
+     * @param failure exception explaining the unsuccessful operation
+     */
     private void finishSave(ShutdownDecision decision, RuntimeException failure) {
         CompletableFuture<ShutdownDecision> pending = pendingSave.get();
         if (pending == null) return;
@@ -193,6 +258,11 @@ public final class ShutdownDockingApp extends Application {
         if (failure == null) pending.complete(decision); else pending.completeExceptionally(failure);
     }
 
+    /**
+     * Initiates the guarded close procedure for the example workspace.
+     *
+     * @param replaceWorkspace whether to open a replacement workspace after the close commits
+     */
     private void requestClose(boolean replaceWorkspace) {
         CloseScope scope = manager.closingScopeProperty().get();
         if (scope != null && scope.kind() == CloseScope.Kind.FLOATING_WINDOW) {
@@ -211,5 +281,10 @@ public final class ShutdownDockingApp extends Application {
         });
     }
 
+    /**
+     * Adds a diagnostic message to the example's visible activity log.
+     *
+     * @param message diagnostic text to present to the caller
+     */
     private void log(String message) { history.appendText(message + "\n"); }
 }

@@ -19,7 +19,13 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises shutdown docking example through its observable behavior and failure cases. */
 class ShutdownDockingExampleTest {
+    /**
+     * Checks that quit and replace controls preserve editors through veto retry cancel and failure then reattach.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void quitAndReplaceControlsPreserveEditorsThroughVetoRetryCancelAndFailureThenReattach() throws Exception {
         onFx(() -> {
             Platform.setImplicitExit(false);
@@ -85,6 +91,11 @@ class ShutdownDockingExampleTest {
         });
     }
 
+    /**
+     * Checks that automatic main close waits for a successful retry then hides every window.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void automaticMainCloseWaitsForASuccessfulRetryThenHidesEveryWindow() throws Exception {
         onFx(() -> {
             Platform.setImplicitExit(false);
@@ -109,6 +120,12 @@ class ShutdownDockingExampleTest {
         });
     }
 
+    /**
+     * Checks that quit waits for floating consent without repeating a vetoed prompt.
+     *
+     * @param allowFloating whether this scenario permits a detached editor
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
     void quitWaitsForFloatingConsentWithoutRepeatingAVetoedPrompt(boolean allowFloating) throws Exception {
@@ -182,10 +199,29 @@ class ShutdownDockingExampleTest {
         }
     }
 
+    /**
+     * Provides the button step used by {@code ShutdownDockingExampleTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param id identifier used to look up this entry
+     * @return the button step used by {@code ShutdownDockingExampleTest}
+     */
     private static Button button(Parent root, String id) { return (Button) root.lookup("#" + id); }
+    /**
+     * Finds the windows opened after the fixture recorded its baseline.
+     *
+     * @param existing object already present before the requested change
+     * @return the windows opened after the fixture recorded its baseline
+     */
     private static List<Window> windowsSince(List<Window> existing) {
         return Window.getWindows().stream().filter(window -> !existing.contains(window)).toList();
     }
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void onFx(FxAction action) throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); } catch (IllegalStateException running) { started.countDown(); }
@@ -197,5 +233,12 @@ class ShutdownDockingExampleTest {
         assertTrue(done.await(15, TimeUnit.SECONDS));
         if (failure.get() != null) fail("Shutdown application failed", failure.get());
     }
-    @FunctionalInterface private interface FxAction { void run() throws Exception; }
+    /** Supplies the fx action fixture for {@code ShutdownDockingExampleTest}. */
+    @FunctionalInterface private interface FxAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

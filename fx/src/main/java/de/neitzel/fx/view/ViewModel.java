@@ -80,6 +80,7 @@ public class ViewModel {
      * The Model instance this ViewModel was built for.
      */
     private final Object model;
+    /** Context providing the view models used by these views. */
     private final ViewModelContext models;
 
     /**
@@ -165,7 +166,10 @@ public class ViewModel {
         }
     }
 
-    /** Returns a stored Attribute only, without invoking a generated or custom accessor. */
+    /** Returns a stored Attribute only, without invoking a generated or custom accessor.
+     * @param name name used to resolve the requested entry
+     * @return observable previously stored state and its revision
+     */
     protected final Property<?> storedProperty(String name) {
         Property<?> property = properties.get(name);
         if (property == null) throw new IllegalArgumentException("No stored Attribute: " + name);
@@ -218,6 +222,7 @@ public class ViewModel {
      * Calls {@code listener} when any Attribute property changes.
      *
      * @param listener the listener
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     void addAttributeListener(ViewLifetime lifetime, ChangeListener<Object> listener) {

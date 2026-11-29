@@ -9,22 +9,63 @@ import java.util.concurrent.atomic.*;
 
 import javax.sql.DataSource;
 
-/** Mapped, parameterized queries. The application owns the DataSource and executor. */
+/** Mapped, parameterized queries. The application owns the DataSource and executor.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
+ */
 public final class JdbcGridSource<K, T> implements GridSource<K, T> {
+    /**
+     * Builds an application row from the current JDBC result-set position.
+     *
+     * @param <K> type of the stable lookup key
+     * @param <T> element type handled by this operation
+     */
     @FunctionalInterface
     public interface RowMapper<K, T> {
+        /**
+         * Maps the current JDBC row into its application representation.
+         *
+         * @param result outcome produced by the operation
+         * @return the resulting grid row
+         * @throws SQLException if the database rejects the query or JDBC resource access fails
+         */
         GridRow<K, T> read(ResultSet result) throws SQLException;
     }
 
+    /** Supplies the connection used for a JDBC query. */
     private final DataSource dataSource;
+    /** Executor on which work is scheduled. */
     private final Executor executor;
+    /** Paging, isolation and execution rules for the configured database. */
     private final JdbcDialect dialect;
-    private final String table, key, projection;
+    /** Validated SQL table identifier. */
+    private final String table;
+    /** Mapped SQL expression for stable row identity. */
+    private final String key;
+    /** SQL projection used by the row mapper. */
+    private final String projection;
+    /** Column definitions in their declared order. */
     private final Map<String, JdbcColumn> columns;
+    /** Converts the current JDBC result row to the application model. */
     private final RowMapper<K, T> mapper;
+    /** Maximum wait in seconds. */
     private final int timeoutSeconds;
+    /** Operations and evaluations supported by the source or editor. */
     private final SourceCapabilities capabilities;
 
+    /**
+     * Creates the jdbc grid source with supplies the connection used for a JDBC query, executor on which work is scheduled.
+     *
+     * @param dataSource supplies the connection used for a JDBC query
+     * @param executor executor on which work is scheduled
+     * @param dialect paging, isolation and execution rules for the configured database
+     * @param table validated SQL table name underlying this data source
+     * @param key stable key identifying the entry
+     * @param columns column definitions in their declared order
+     * @param mapper mapping function for the source representation
+     * @param maximumPageSize largest permitted bounded page size
+     * @param timeoutSeconds maximum wait in seconds
+     */
     public JdbcGridSource(
             DataSource dataSource,
             Executor executor,
@@ -57,28 +98,62 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
         projection = String.join(",", selected);
     }
 
+    /**
+     * Describes the operations and typed conditions this source can execute.
+     *
+     * @return operations and evaluations supported by the source or editor
+     */
     public SourceCapabilities capabilities() {
         return capabilities;
     }
 
+    /**
+     * Identifies the filter evaluator used by the selected data source.
+     *
+     * @return the filter evaluator used by the selected data source
+     */
     public String filterExecutionId() {
         return dialect.executionId();
     }
 
+    /**
+     * Resolves an explicitly mapped column before constructing SQL.
+     *
+     * @param id identifier used to look up this entry
+     * @return an explicitly mapped column before constructing SQL
+     */
     private JdbcColumn column(String id) {
         var c = columns.get(id);
         if (c == null) throw new IllegalArgumentException("Unknown column: " + id);
         return c;
     }
 
+    /**
+     * Checks the requested condition against the source's supported semantics before execution.
+     *
+     * @param filter typed condition applied to a mapped column
+     */
     public void validateFilter(FilterCondition filter) {
         compile(filter, new ArrayList<>());
     }
 
+    /**
+     * Submits the validated query to the JDBC executor.
+     *
+     * @param query requested filters, sort order and page selection
+     * @return the resulting query execution
+     */
     public QueryExecution<K, T> query(GridQuery query) {
         return query(query, QueryOptions.defaults());
     }
 
+    /**
+     * Submits the validated query to the JDBC executor.
+     *
+     * @param query requested filters, sort order and page selection
+     * @param options options controlling how the operation runs
+     * @return the resulting query execution
+     */
     public QueryExecution<K, T> query(GridQuery query, QueryOptions options) {
         Objects.requireNonNull(query);
         Objects.requireNonNull(options);
@@ -123,6 +198,18 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
         return execution;
     }
 
+    /**
+     * Executes the count and row reads within the source query.
+     *
+     * @param execution handle retaining the current work and its cancellation state
+     * @param query requested filters, sort order and page selection
+     * @param options options controlling how the operation runs
+     * @param where parameterized predicate used in the count and data queries
+     * @param sql prepared SQL text using positional bind parameters
+     * @param parameters values bound in the same order as SQL placeholders
+     * @return the resulting page result
+     * @throws SQLException if the database rejects the query or JDBC resource access fails
+     */
     private PageResult<K, T> execute(
             Execution execution,
             GridQuery query,
@@ -210,6 +297,13 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
         }
     }
 
+    /**
+     * Builds the parameterized predicate for the active column filters.
+     *
+     * @param filters column conditions combined in the query
+     * @param args arguments passed by the launcher
+     * @return the parameterized predicate for the active column filters
+     */
     private String where(List<FilterCondition> filters, List<Object> args) {
         if (filters.isEmpty()) return "";
         return " WHERE "
@@ -217,6 +311,13 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
                         " AND ", filters.stream().map(f -> "(" + compile(f, args) + ")").toList());
     }
 
+    /**
+     * Translates a supported filter into its SQL predicate and bound parameters.
+     *
+     * @param f typed condition to compile
+     * @param args arguments passed by the launcher
+     * @return the resulting string
+     */
     private String compile(FilterCondition f, List<Object> args) {
         var c = column(f.columnId());
         String field = c.sqlName();
@@ -272,15 +373,25 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
         throw new UnsupportedOperationException("JDBC does not support filter: " + f.typeId());
     }
 
+    /** Owns the completion and cancellation state for one JDBC query. */
     private final class Execution implements QueryExecution<K, T> {
+        /** Completion signal for outcome produced by the operation. */
         final CompletableFuture<PageResult<K, T>> result = new CompletableFuture<>();
+        /** Remembers cancellation before and after statement creation. */
         final AtomicBoolean cancelled = new AtomicBoolean();
+        /** Statement available for canceling an in-flight query. */
         final AtomicReference<Statement> active = new AtomicReference<>();
 
+        /**
+         * Obtains the asynchronous query result for assertions.
+         *
+         * @return outcome produced by the operation
+         */
         public CompletionStage<PageResult<K, T>> result() {
             return result;
         }
 
+        /** Requests cancellation of in-flight JDBC work. */
         public void cancel() {
             cancelled.set(true);
             var statement = active.get();
@@ -293,10 +404,20 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
             result.cancel(false);
         }
 
+        /** Checks for cancellation before proceeding with JDBC work. */
         void check() {
             if (cancelled.get()) throw new CancellationException("JDBC request cancelled");
         }
 
+        /**
+         * Prepares the JDBC statement and binds its ordered filter parameters.
+         *
+         * @param connection open JDBC connection used for this operation
+         * @param sql prepared SQL text using positional bind parameters
+         * @param parameters values bound in the same order as SQL placeholders
+         * @return the resulting prepared statement
+         * @throws SQLException if the database rejects the query or JDBC resource access fails
+         */
         PreparedStatement prepare(Connection connection, String sql, List<Object> parameters)
                 throws SQLException {
             check();

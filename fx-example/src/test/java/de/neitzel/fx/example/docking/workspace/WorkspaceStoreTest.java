@@ -17,8 +17,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the example's actual file boundary without JavaFX Nodes or a running toolkit. */
 class WorkspaceStoreTest {
+    /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 
+    /**
+     * Checks that file round trip keeps document text and the complete typed layout graph.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void fileRoundTripKeepsDocumentTextAndTheCompleteTypedLayoutGraph() throws Exception {
         WorkspaceStore store = new WorkspaceStore(directory.resolve("state/workspace.json"));
@@ -31,6 +37,11 @@ class WorkspaceStoreTest {
         assertFalse(json.contains("javafx.scene"), "Persistence stores application data, not live controls");
     }
 
+    /**
+     * Checks that failed replacement preserves existing data cleans preparation and allows retry.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void failedReplacementPreservesExistingDataCleansPreparationAndAllowsRetry() throws Exception {
         Path state = Files.createDirectory(directory.resolve("state"));
@@ -51,6 +62,11 @@ class WorkspaceStoreTest {
         assertEquals(workspace(), new WorkspaceStore(destination).read().orElseThrow());
     }
 
+    /**
+     * Checks that invalid input and unsupported save never rewrite existing file.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void invalidInputAndUnsupportedSaveNeverRewriteExistingFile() throws Exception {
         WorkspaceStore store = new WorkspaceStore(directory.resolve("workspace.json"));
@@ -70,6 +86,11 @@ class WorkspaceStoreTest {
         }
     }
 
+    /**
+     * Builds the stored reference workspace used by the file round-trip test.
+     *
+     * @return the stored reference workspace used by the file round-trip test
+     */
     private static StoredWorkspace workspace() {
         var notes = new DockableId("notes");
         var before = new DockableId("before");
@@ -102,6 +123,15 @@ class WorkspaceStoreTest {
                 appended, new StoredWorkspace.Document("Appended", "Appended document")));
     }
 
+    /**
+     * Provides the group step used by {@code WorkspaceStoreTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param settings options retained for the group or view
+     * @param tabs tabs participating in this layout operation
+     * @param selected current choice or set of choices
+     * @return the group step used by {@code WorkspaceStoreTest}
+     */
     private static LayoutSnapshot.Group group(String id, LayoutSnapshot.GroupSettings settings,
                                                List<DockableId> tabs, DockableId selected) {
         return new LayoutSnapshot.Group(List.of(new DockAreaId(id)), new DockGroupId(id), new DockAreaId(id),

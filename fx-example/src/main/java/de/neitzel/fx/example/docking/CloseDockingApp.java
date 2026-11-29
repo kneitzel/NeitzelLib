@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Demonstrates a pending close decision while the editor remains open. */
 public final class CloseDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
         DockPane pane = new DockPane();
@@ -62,6 +63,12 @@ public final class CloseDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Completes the outstanding example close prompt with the selected response.
+     *
+     * @param pending work awaiting completion
+     * @param consent response used to continue or veto the pending action
+     */
     private static void answer(SimpleObjectProperty<CompletableFuture<CloseConsent>> pending, CloseConsent consent) {
         CompletableFuture<CloseConsent> answer = pending.get();
         pending.set(null);

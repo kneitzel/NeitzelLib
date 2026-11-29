@@ -3,12 +3,26 @@ package de.neitzel.grid;
 import java.util.*;
 import java.util.function.Function;
 
-/** Explicit owner-thread mapping. Labels never determine identity or ordering. */
+/** Explicit owner-thread mapping. Labels never determine identity or ordering.
+ * @param <T> element type handled by this operation
+ * @param id identifier used to look up this entry
+ * @param kind discriminator selecting the applicable representation
+ * @param read function extracting the mapped value from a row
+ * @param label display text corresponding to the stored value
+ */
 public record GroupColumn<T>(
         String id,
         MemoryColumn.Kind kind,
         Function<T, FilterValue> read,
         Function<FilterValue, String> label) {
+    /**
+     * Creates the group column with identifier used to look up this entry, discriminator selecting the applicable representation.
+     *
+     * @param id identifier used to look up this entry
+     * @param kind discriminator selecting the applicable representation
+     * @param read function extracting the mapped value from a row
+     * @param label display text corresponding to the stored value
+     */
     public GroupColumn {
         Checks.id(id);
         Objects.requireNonNull(kind);
@@ -16,6 +30,14 @@ public record GroupColumn<T>(
         Objects.requireNonNull(label);
     }
 
+    /**
+     * Groups rows by the literal text extracted from each model.
+     *
+     * @param <T> element type handled by this operation
+     * @param id identifier used to look up this entry
+     * @param reader function extracting the mapped value from a row
+     * @return the resulting group column
+     */
     public static <T> GroupColumn<T> text(String id, Function<T, String> reader) {
         return new GroupColumn<>(
                 id,
@@ -27,6 +49,14 @@ public record GroupColumn<T>(
                 GroupColumn::display);
     }
 
+    /**
+     * Groups rows by the integral value extracted from each model.
+     *
+     * @param <T> element type handled by this operation
+     * @param id identifier used to look up this entry
+     * @param reader function extracting the mapped value from a row
+     * @return the resulting group column
+     */
     public static <T> GroupColumn<T> integer(String id, Function<T, Long> reader) {
         return new GroupColumn<>(
                 id,
@@ -38,6 +68,14 @@ public record GroupColumn<T>(
                 GroupColumn::display);
     }
 
+    /**
+     * Groups rows by the exact decimal extracted from each model.
+     *
+     * @param <T> element type handled by this operation
+     * @param id identifier used to look up this entry
+     * @param reader function extracting the mapped value from a row
+     * @return the resulting group column
+     */
     public static <T> GroupColumn<T> decimal(String id, Function<T, java.math.BigDecimal> reader) {
         return new GroupColumn<>(
                 id,
@@ -49,6 +87,14 @@ public record GroupColumn<T>(
                 GroupColumn::display);
     }
 
+    /**
+     * Groups rows by the boolean value extracted from each model.
+     *
+     * @param <T> element type handled by this operation
+     * @param id identifier used to look up this entry
+     * @param reader function extracting the mapped value from a row
+     * @return the resulting group column
+     */
     public static <T> GroupColumn<T> bool(String id, Function<T, Boolean> reader) {
         return new GroupColumn<>(
                 id,
@@ -60,6 +106,11 @@ public record GroupColumn<T>(
                 GroupColumn::display);
     }
 
+    /**
+     * Checks that the group value has the declared column kind, allowing missing values.
+     *
+     * @param value value to read or apply
+     */
     public void validate(FilterValue value) {
         if (value == null) return;
         boolean valid =
@@ -72,6 +123,12 @@ public record GroupColumn<T>(
         if (!valid) throw new IllegalArgumentException("Grouping value type changed: " + id);
     }
 
+    /**
+     * Formats a group value for its heading independently of its identity.
+     *
+     * @param value value to read or apply
+     * @return the resulting string
+     */
     public static String display(FilterValue value) {
         return switch (value) {
             case null -> "(Missing)";
@@ -82,6 +139,13 @@ public record GroupColumn<T>(
         };
     }
 
+    /**
+     * Orders two typed group values independently of their display labels.
+     *
+     * @param a left typed comparison operand
+     * @param b right typed comparison operand
+     * @return the resulting int
+     */
     public static int compare(FilterValue a, FilterValue b) {
         if (a == null) return b == null ? 0 : 1;
         if (b == null) return -1;

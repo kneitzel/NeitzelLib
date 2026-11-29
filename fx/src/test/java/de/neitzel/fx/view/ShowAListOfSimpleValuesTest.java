@@ -26,6 +26,7 @@ class ShowAListOfSimpleValuesTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -42,6 +43,7 @@ class ShowAListOfSimpleValuesTest {
 
     /**
      * List view and person share the tag list.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void listViewAndPersonShareTheTagList() throws Exception {
@@ -73,6 +75,7 @@ class ShowAListOfSimpleValuesTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

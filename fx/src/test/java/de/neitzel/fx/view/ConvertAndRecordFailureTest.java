@@ -31,6 +31,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -47,6 +48,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Injected converter prefixes the age text.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void injectedConverterPrefixesTheAgeText() throws Exception {
@@ -64,6 +66,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Typing a prefixed age updates the model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void typingAPrefixedAgeUpdatesTheModel() throws Exception {
@@ -82,6 +85,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Toward view loads when the reverse method is absent.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void towardViewLoadsWhenTheReverseMethodIsAbsent() throws Exception {
@@ -101,6 +105,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Toward view converter follows a later age.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void towardViewConverterFollowsALaterAge() throws Exception {
@@ -122,6 +127,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Toward model converts typed text without following the attribute.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void towardModelConvertsTypedTextWithoutFollowingTheAttribute() throws Exception {
@@ -145,6 +151,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Bad age text keeps the previous int and one error message.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void badAgeTextKeepsThePreviousIntAndOneErrorMessage() throws Exception {
@@ -171,6 +178,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Another bad age updates the same message.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void anotherBadAgeUpdatesTheSameMessage() throws Exception {
@@ -196,6 +204,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * A valid age removes the failure message.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aValidAgeRemovesTheFailureMessage() throws Exception {
@@ -218,6 +227,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Developer info stays latest and is not logged.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void developerInfoStaysLatestAndIsNotLogged() throws Exception {
@@ -246,6 +256,7 @@ class ConvertAndRecordFailureTest {
 
     /**
      * Error and fatal messages are written to the log.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void errorAndFatalMessagesAreWrittenToTheLog() throws Exception {
@@ -279,6 +290,7 @@ class ConvertAndRecordFailureTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {
@@ -316,6 +328,7 @@ class ConvertAndRecordFailureTest {
      *
      * @param action the check
      * @return the text written to standard error
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static String captureErr(FxAction action) throws Exception {
         PrintStream previous = System.err;

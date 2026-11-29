@@ -11,8 +11,23 @@ import java.util.Map;
 
 /** A fresh FXML row bound once to an immutable Product. */
 public final class ProductRow {
-    @FXML private Label id, name, category, quantity, price;
+    /** FXML-injected {@code Label} for identifier used to look up this entry. */
+    @FXML private Label id;
+    /** FXML-injected {@code Label} for name used to resolve the requested entry. */
+    @FXML private Label name;
+    /** FXML-injected {@code Label} for product category used for filtering and grouping. */
+    @FXML private Label category;
+    /** FXML-injected {@code Label} for number of product units represented by the row. */
+    @FXML private Label quantity;
+    /** FXML-injected {@code Label} for exact decimal unit price of the product. */
+    @FXML private Label price;
 
+    /**
+     * Builds the FXML row view used to display a product.
+     *
+     * @param p product model rendered in the row
+     * @return the FXML row view used to display a product
+     */
     public static ResultRow create(Product p) {
         try {
             var loader = new FXMLLoader(ProductRow.class.getResource("ProductRow.fxml"));
@@ -42,6 +57,12 @@ public final class ProductRow {
         }
     }
 
+    /**
+     * Updates the row controls from a product model.
+     *
+     * @param v value supplied for conversion
+     * @return the resulting string
+     */
     private static String show(Object v) {
         return v == null ? "(missing)" : v.toString();
     }

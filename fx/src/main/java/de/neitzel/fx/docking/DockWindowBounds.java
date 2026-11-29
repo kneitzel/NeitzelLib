@@ -6,8 +6,15 @@ import javafx.stage.Stage;
 
 /** Fits requested floating frames to the visible part of an available screen. */
 final class DockWindowBounds {
+    /** Initializes the dock window bounds. */
     private DockWindowBounds() { }
 
+    /**
+     * Chooses initial bounds for a newly detached window.
+     *
+     * @param main primary workspace window
+     * @return initial bounds for a newly detached window
+     */
     static Rectangle2D defaults(Stage main) {
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         double x = Double.isFinite(main.getX()) ? main.getX() + 40 : screen.getMinX() + 40;
@@ -15,12 +22,24 @@ final class DockWindowBounds {
         return new Rectangle2D(x, y, 600, 400);
     }
 
+    /**
+     * Checks that the stored rectangle can represent a window on screen.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     * @return the outcome of the valid check
+     */
     static boolean valid(Rectangle2D bounds) {
         return Double.isFinite(bounds.getMinX()) && Double.isFinite(bounds.getMinY())
                 && Double.isFinite(bounds.getWidth()) && Double.isFinite(bounds.getHeight())
                 && bounds.getWidth() > 0 && bounds.getHeight() > 0;
     }
 
+    /**
+     * Fits stored window bounds to the available screens.
+     *
+     * @param requested query being submitted for evaluation
+     * @return the resulting rectangle2 d
+     */
     static Rectangle2D fit(Rectangle2D requested) {
         Rectangle2D screen = Screen.getScreensForRectangle(requested).stream()
                 .max(java.util.Comparator.comparingDouble(candidate -> overlap(requested, candidate.getVisualBounds())))
@@ -32,6 +51,13 @@ final class DockWindowBounds {
         return new Rectangle2D(x, y, width, height);
     }
 
+    /**
+     * Measures intersection with the supplied screen rectangle.
+     *
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     * @return intersection with the supplied screen rectangle
+     */
     private static double overlap(Rectangle2D first, Rectangle2D second) {
         return Math.max(0, Math.min(first.getMaxX(), second.getMaxX()) - Math.max(first.getMinX(), second.getMinX()))
                 * Math.max(0, Math.min(first.getMaxY(), second.getMaxY()) - Math.max(first.getMinY(), second.getMinY()));

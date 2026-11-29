@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises foreground detector through its observable behavior and failure cases. */
 class ForegroundDetectorTest {
+    /** Checks that wayland does not claim full focus support even with an xwayland display. */
     @Test void waylandDoesNotClaimFullFocusSupportEvenWithAnXwaylandDisplay() {
         try (var detector = ForegroundDetector.forEnvironment("Linux", Map.of(
                 "XDG_SESSION_TYPE", "wayland", "WAYLAND_DISPLAY", "wayland-0", "DISPLAY", ":0"))) {
@@ -17,6 +19,7 @@ class ForegroundDetectorTest {
         }
     }
 
+    /** Checks that a closed native detector does not start or resume observation. */
     @Test void aClosedNativeDetectorDoesNotStartOrResumeObservation() {
         var detector = ForegroundDetector.forEnvironment("Mac OS X", Map.of());
         detector.close();
@@ -26,6 +29,7 @@ class ForegroundDetectorTest {
         detector.close();
     }
 
+    /** Checks that unsupported sessions remain usable without native libraries. */
     @Test void unsupportedSessionsRemainUsableWithoutNativeLibraries() {
         try (var detector = ForegroundDetector.forEnvironment("Linux", Map.of())) {
             assertFalse(detector.snapshot().focusAvailable());
@@ -37,6 +41,7 @@ class ForegroundDetectorTest {
         }
     }
 
+    /** Checks that window diagnostics ignore titles even when they match application metadata. */
     @Test void windowDiagnosticsIgnoreTitlesEvenWhenTheyMatchApplicationMetadata() {
         var application = new ForegroundDetector.Application("test", "example.editor", "Editor", 42);
         var withoutTitle = new ForegroundDetector.Window("window-1", application, null);
@@ -48,6 +53,7 @@ class ForegroundDetectorTest {
         }
     }
 
+    /** Checks that native foreground and inventory are observable without logging titles. */
     @Test @EnabledIfSystemProperty(named = "desktop.native.tests", matches = "true")
     void nativeForegroundAndInventoryAreObservableWithoutLoggingTitles() {
         try (var detector = ForegroundDetector.system()) {

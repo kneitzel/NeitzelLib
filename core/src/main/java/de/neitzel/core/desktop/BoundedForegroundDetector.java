@@ -6,33 +6,71 @@ import java.util.function.Supplier;
 
 /** One daemon worker bounds caller wait and prevents overlapping or accumulating native queries. */
 final class BoundedForegroundDetector implements ForegroundDetector {
+    /** Single worker confining native detector calls. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "desktop-observation"); thread.setDaemon(true); return thread;
     });
+    /** Creates the native detector lazily on the worker. */
     private final Supplier<ForegroundDetector> factory;
+    /** Platform detector created on first use. */
     private ForegroundDetector delegate;
+    /** Pending native observation subject to the time limit. */
     private Future<?> active;
+    /** Set after the owner releases its resources. */
     private boolean closed;
 
+    /**
+     * Creates the bounded foreground detector with creates a fresh instance when the owner needs it.
+     *
+     * @param factory creates a fresh instance when the owner needs it
+     */
     BoundedForegroundDetector(Supplier<ForegroundDetector> factory) { this.factory = factory; }
 
+    /**
+     * Captures the current state for use independently of later changes.
+     *
+     * @return the current state for use independently of later changes
+     */
     public synchronized Snapshot snapshot() {
         return query(() -> detector().snapshot(), new Snapshot(null, null, false, limitation()));
     }
 
+    /**
+     * Enumerates applications and windows together so callers can present a manual selection.
+     *
+     * @return the resulting inventory
+     */
     public synchronized Inventory inventory() {
         return query(() -> detector().inventory(), new Inventory(List.of(), List.of(), false, limitation()));
     }
 
+    /**
+     * Describes why the native observation could not be obtained.
+     *
+     * @return why the native observation could not be obtained
+     */
     private String limitation() {
         return closed ? "Foreground detection is closed." : "Desktop observation is unavailable or timed out; use Manual mode.";
     }
 
+    /**
+     * Obtains the native detector on its dedicated worker.
+     *
+     * @return the native detector on its dedicated worker
+     */
     private ForegroundDetector detector() {
         if (delegate == null) delegate = factory.get();
         return delegate;
     }
 
+    /**
+     * Runs a native observation within the detector's time limit.
+     *
+     * @param <T> element type handled by this operation
+     * @param operation operation to execute when the caller is ready
+     * @param unavailable outcome to use if native observation cannot complete
+     * @return the resulting t
+     */
     private <T> T query(Callable<T> operation, T unavailable) {
         if (closed || (active != null && !active.isDone())) return unavailable;
         Future<T> next = worker.submit(operation); active = next;
@@ -41,6 +79,7 @@ final class BoundedForegroundDetector implements ForegroundDetector {
         catch (ExecutionException | TimeoutException failed) { return unavailable; }
     }
 
+    /** Releases the resources owned by {@code BoundedForegroundDetector}. */
     public synchronized void close() {
         if (closed) return;
         closed = true;

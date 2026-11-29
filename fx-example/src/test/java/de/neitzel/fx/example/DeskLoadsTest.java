@@ -47,6 +47,7 @@ class DeskLoadsTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -63,6 +64,7 @@ class DeskLoadsTest {
 
     /**
      * The desk shows the sample person, including directions, the title, and the home note.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void deskShowsThePerson() throws Exception {
@@ -108,6 +110,7 @@ class DeskLoadsTest {
 
     /**
      * A later call to the entity setter leaves the controls on the view-model value.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void entitySetterLeavesTheControls() throws Exception {
@@ -123,6 +126,7 @@ class DeskLoadsTest {
 
     /**
      * A second view of the same person reuses the view model, so a name edit shows on both.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void secondViewReusesTheViewModel() throws Exception {
@@ -140,6 +144,7 @@ class DeskLoadsTest {
 
     /**
      * Both, view, and model directions on the name, and the title follows the view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void nameDirectionsUpdateTheTitleAndTheGreeting() throws Exception {
@@ -168,6 +173,7 @@ class DeskLoadsTest {
     /**
      * A bad age keeps the previous value, records one error, and a later success clears it.
      * Changing the age also refreshes the greeting.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void ageConverterRecordsAndClearsAFailure() throws Exception {
@@ -195,6 +201,7 @@ class DeskLoadsTest {
 
     /**
      * An empty home street is carried onto the person as {@code home.street}, then cleared.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void emptyStreetIsCarriedFromTheHomeAddress() throws Exception {
@@ -224,6 +231,7 @@ class DeskLoadsTest {
 
     /**
      * Editing a table row updates the visit and the repeated form. Removing the row drops it.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void tableRowEditsTheVisitAndRemovesIt() throws Exception {
@@ -253,6 +261,7 @@ class DeskLoadsTest {
 
     /**
      * Info, warning, and fatal notices show on the notice label.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void noticesShowInfoWarningAndFatal() throws Exception {
@@ -276,6 +285,7 @@ class DeskLoadsTest {
 
     /**
      * The active flag and the role write back to the person.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void activeAndRoleWriteBack() throws Exception {
@@ -326,6 +336,12 @@ class DeskLoadsTest {
         return new Loaded(person, view, context, models);
     }
 
+    /**
+     * Fires the action associated with the selected fixture control.
+     *
+     * @param root top-level object from which traversal begins
+     * @param text characters read or displayed by the operation
+     */
     private static void fire(Parent root, String text) {
         root.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> text.equals(button.getText())).findFirst().orElseThrow().fire();
@@ -415,6 +431,7 @@ class DeskLoadsTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param check the check
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     private static void onFx(Runnable check) throws InterruptedException {
         CountDownLatch done = new CountDownLatch(1);

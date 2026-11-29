@@ -11,29 +11,67 @@ import java.util.*;
 
 /** Explicit versioned schema. Never serializes Java classes, row data, approval or credentials. */
 public final class GridSetupJson {
+    /** Encodes and decodes a particular persisted filter condition type. */
     public interface FilterCodec {
+        /**
+         * Supplies the stable identifier used to match this condition to its evaluator or codec.
+         *
+         * @return the stable identifier used to match this condition to its evaluator or codec
+         */
         String typeId();
 
+        /**
+         * Identifies the storage format understood by this codec.
+         *
+         * @return the storage format understood by this codec
+         */
         int version();
 
+        /**
+         * Lists the stored versions this codec accepts during a read.
+         *
+         * @return the stored versions this codec accepts during a read
+         */
         default Set<Integer> readableVersions() {
             return Set.of(version());
         }
 
+        /**
+         * Converts the supplied typed condition or setup to its stored JSON representation.
+         *
+         * @param condition predicate checked against each candidate value
+         * @return the resulting json object
+         */
         JsonObject encode(FilterCondition condition);
 
+        /**
+         * Reconstructs a typed condition or setup from its stored JSON representation.
+         *
+         * @param columnId identifier of the column in the query schema
+         * @param version format or schema version used to interpret the data
+         * @param data source content used to construct the result
+         * @return the resulting filter condition
+         */
         FilterCondition decode(String columnId, int version, JsonObject data);
     }
 
+    /** JSON setup codecs used to read and write the stored setup. */
     private final Map<String, FilterCodec> codecs = new LinkedHashMap<>();
+    /** Gson used by {@code encode()}. */
     private final Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
 
+    /** Creates the grid setup json with its initial state. */
     public GridSetupJson() {
         for (String id :
                 List.of("neitzel.text", "neitzel.number", "neitzel.missing", "neitzel.values"))
             register(new BuiltIn(id));
     }
 
+    /**
+     * Registers a filter codec under its declared identifier.
+     *
+     * @param codec codec used to read or write a persisted representation
+     */
     public void register(FilterCodec codec) {
         Objects.requireNonNull(codec);
         if (codec.typeId() == null || codec.typeId().isBlank() || codec.version() < 1)
@@ -42,6 +80,12 @@ public final class GridSetupJson {
             throw new IllegalArgumentException("Duplicate filter codec: " + codec.typeId());
     }
 
+    /**
+     * Resolves the codec registered for the serialized condition type.
+     *
+     * @param id identifier used to look up this entry
+     * @return the codec registered for the serialized condition type
+     */
     private FilterCodec codec(String id) {
         var codec = codecs.get(id);
         if (codec == null)
@@ -49,6 +93,12 @@ public final class GridSetupJson {
         return codec;
     }
 
+    /**
+     * Converts the supplied typed condition or setup to its stored JSON representation.
+     *
+     * @param setup grid configuration to apply or persist
+     * @return the resulting string
+     */
     public String encode(GridSetup setup) {
         if (setup.formatVersion() != 1 && setup.formatVersion() != 2)
             throw new IllegalArgumentException("Unsupported setup format version");
@@ -101,6 +151,12 @@ public final class GridSetupJson {
         return gson.toJson(root);
     }
 
+    /**
+     * Reconstructs a typed condition or setup from its stored JSON representation.
+     *
+     * @param json serialized representation used by the persistence codec
+     * @return the resulting grid setup
+     */
     public GridSetup decode(String json) {
         try (var reader = new JsonReader(new StringReader(Objects.requireNonNull(json)))) {
             reader.setStrictness(Strictness.STRICT);
@@ -203,6 +259,12 @@ public final class GridSetupJson {
         }
     }
 
+    /**
+     * Converts persisted grouping paths and expansion choices.
+     *
+     * @param grouping ordered group definitions and expansion state
+     * @return the resulting json object
+     */
     private static JsonObject grouping(GroupingSetup grouping) {
         var object = new JsonObject();
         var columns = new JsonArray();
@@ -230,6 +292,12 @@ public final class GridSetupJson {
         return object;
     }
 
+    /**
+     * Converts persisted grouping paths and expansion choices.
+     *
+     * @param object object being converted or inspected
+     * @return the resulting grouping setup
+     */
     private static GroupingSetup grouping(JsonObject object) {
         keys(object, "columns", "choices");
         List<String> columns = new ArrayList<>();
@@ -258,6 +326,13 @@ public final class GridSetupJson {
         return new GroupingSetup(columns, choices);
     }
 
+    /**
+     * Checks the stored schema and reconstructs an application setup.
+     *
+     * @param reader function extracting the mapped value from a row
+     * @return the resulting json element
+     * @throws IOException if the input or output operation cannot be completed
+     */
     static JsonElement read(JsonReader reader) throws IOException {
         return switch (reader.peek()) {
             case BEGIN_OBJECT -> {
@@ -291,12 +366,25 @@ public final class GridSetupJson {
         };
     }
 
+    /**
+     * Checks object field names before decoding a persisted setup.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param names allowed field names for the current JSON object
+     */
     static void keys(JsonObject o, String... names) {
         if (!o.keySet().equals(Set.of(names)))
             throw new IllegalArgumentException(
                     "Expected properties " + Arrays.toString(names) + ", found " + o.keySet());
     }
 
+    /**
+     * Reads a required field from the JSON representation.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return a required field from the JSON representation
+     */
     private static JsonElement required(JsonObject o, String name) {
         var v = o.get(name);
         if (v == null || v.isJsonNull())
@@ -304,17 +392,37 @@ public final class GridSetupJson {
         return v;
     }
 
+    /**
+     * Requires a JSON object at the current position in the setup.
+     *
+     * @param v serialized value to inspect or decode
+     * @return the resulting json object
+     */
     static JsonObject object(JsonElement v) {
         if (!v.isJsonObject()) throw new IllegalArgumentException("Expected JSON object");
         return v.getAsJsonObject();
     }
 
+    /**
+     * Requires a JSON array at the current position in the setup.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return the resulting json array
+     */
     private static JsonArray array(JsonObject o, String name) {
         var v = required(o, name);
         if (!v.isJsonArray()) throw new IllegalArgumentException("Expected array: " + name);
         return v.getAsJsonArray();
     }
 
+    /**
+     * Reads a string from the persisted representation.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return a string from the persisted representation
+     */
     static String string(JsonObject o, String name) {
         var v = required(o, name);
         if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString())
@@ -322,6 +430,13 @@ public final class GridSetupJson {
         return v.getAsString();
     }
 
+    /**
+     * Reads a numeric field from the persisted representation.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return a numeric field from the persisted representation
+     */
     private static BigDecimal number(JsonObject o, String name) {
         var v = required(o, name);
         if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isNumber())
@@ -329,10 +444,24 @@ public final class GridSetupJson {
         return v.getAsBigDecimal();
     }
 
+    /**
+     * Reads an integral field from the persisted representation.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return an integral field from the persisted representation
+     */
     private static int integer(JsonObject o, String name) {
         return number(o, name).intValueExact();
     }
 
+    /**
+     * Reads a boolean field from the persisted representation.
+     *
+     * @param o serialized fields to inspect or decode
+     * @param name name used to resolve the requested entry
+     * @return the outcome of the bool check
+     */
     private static boolean bool(JsonObject o, String name) {
         var v = required(o, name);
         if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isBoolean())
@@ -340,11 +469,27 @@ public final class GridSetupJson {
         return v.getAsBoolean();
     }
 
+    /**
+     * Represents one bundled condition codec selected by its stable type identifier.
+     *
+     * @param typeId stable identifier of the filter representation
+     */
     private record BuiltIn(String typeId) implements FilterCodec {
+        /**
+         * Identifies the storage format understood by this codec.
+         *
+         * @return the storage format understood by this codec
+         */
         public int version() {
             return 1;
         }
 
+        /**
+         * Converts the supplied typed condition or setup to its stored JSON representation.
+         *
+         * @param condition predicate checked against each candidate value
+         * @return the resulting json object
+         */
         public JsonObject encode(FilterCondition condition) {
             JsonObject data = new JsonObject();
             switch (condition) {
@@ -372,6 +517,14 @@ public final class GridSetupJson {
             return data;
         }
 
+        /**
+         * Reconstructs a typed condition or setup from its stored JSON representation.
+         *
+         * @param column column definition or identifier for the target value
+         * @param version format or schema version used to interpret the data
+         * @param d serialized fields to inspect or decode
+         * @return the resulting filter condition
+         */
         public FilterCondition decode(String column, int version, JsonObject d) {
             return switch (typeId) {
                 case "neitzel.text" -> {
@@ -410,6 +563,12 @@ public final class GridSetupJson {
             };
         }
 
+        /**
+         * Converts a scalar filter or grouping value to or from JSON.
+         *
+         * @param value value to read or apply
+         * @return the resulting json object
+         */
         private static JsonObject value(FilterValue value) {
             var o = new JsonObject();
             switch (value) {
@@ -433,6 +592,12 @@ public final class GridSetupJson {
             return o;
         }
 
+        /**
+         * Converts a scalar filter or grouping value to or from JSON.
+         *
+         * @param o serialized fields to inspect or decode
+         * @return the resulting filter value
+         */
         private static FilterValue value(JsonObject o) {
             keys(o, "type", "value");
             return switch (string(o, "type")) {

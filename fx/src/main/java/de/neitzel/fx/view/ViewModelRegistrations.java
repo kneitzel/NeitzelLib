@@ -6,5 +6,10 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface ViewModelRegistrations {
+    /**
+     * Reads the model-registration metadata from its annotation.
+     *
+     * @return the model-registration metadata from its annotation
+     */
     ViewModelRegistration[] value();
 }

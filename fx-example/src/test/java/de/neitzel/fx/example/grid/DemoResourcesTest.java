@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import java.util.concurrent.*;
 
+/** Exercises demo resources through its observable behavior and failure cases. */
 class DemoResourcesTest {
+    /** Checks that independent cleanup continues and preserves failures. */
     @Test
     void independentCleanupContinuesAndPreservesFailures() {
         var attempts = new ArrayList<String>();
@@ -33,6 +35,7 @@ class DemoResourcesTest {
         assertArrayEquals(new Throwable[] {second}, failure.getSuppressed());
     }
 
+    /** Checks that failed initial borrow still releases owned executor. */
     @Test
     void failedInitialBorrowStillReleasesOwnedExecutor() {
         var pool = JdbcConnectionPool.create("jdbc:h2:mem:closed_" + UUID.randomUUID(), "sa", "");

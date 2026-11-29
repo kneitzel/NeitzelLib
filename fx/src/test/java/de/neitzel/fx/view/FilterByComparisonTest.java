@@ -31,6 +31,7 @@ class FilterByComparisonTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -39,6 +40,7 @@ class FilterByComparisonTest {
 
     /**
      * A string comparison ignores case, and confirming the checklist replaces it.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aStringComparisonReplacesTheChecklist() throws Exception {
@@ -69,6 +71,7 @@ class FilterByComparisonTest {
 
     /**
      * Starts with and ends with match the checklist text, ignoring case.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void startsWithAndEndsWithMatchTheChecklistText() throws Exception {
@@ -90,6 +93,7 @@ class FilterByComparisonTest {
 
     /**
      * A number comparison excludes the boundary, and a missing value does not pass.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aNumberComparisonExcludesTheBoundary() throws Exception {
@@ -122,6 +126,7 @@ class FilterByComparisonTest {
 
     /**
      * Before and after exclude the named day.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void beforeAndAfterExcludeTheNamedDay() throws Exception {
@@ -150,6 +155,7 @@ class FilterByComparisonTest {
 
     /**
      * A boolean and an enum have no comparison.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aBooleanAndAnEnumHaveNoComparison() throws Exception {

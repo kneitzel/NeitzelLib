@@ -25,14 +25,25 @@ import org.junit.jupiter.api.Test;
 import static de.neitzel.fx.view.AsyncCommand.Phase.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises async command through its observable behavior and failure cases. */
 class AsyncCommandTest {
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Verifies that the implementation publishes running before scheduling and reports progress and one result.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void publishesRunningBeforeSchedulingAndReportsProgressAndOneResult() throws Exception {
         var available = new SimpleBooleanProperty(false);
@@ -82,6 +93,11 @@ class AsyncCommandTest {
         });
     }
 
+    /**
+     * Verifies that the implementation reports synchronous and worker failures and allows retry.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void reportsSynchronousAndWorkerFailuresAndAllowsRetry() throws Exception {
         var queue = new QueueExecutor();
@@ -124,6 +140,11 @@ class AsyncCommandTest {
         });
     }
 
+    /**
+     * Checks that cancellation keeps slot until the worker leaves and publishes one completion.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void cancellationKeepsSlotUntilTheWorkerLeavesAndPublishesOneCompletion() throws Exception {
         var queue = new QueueExecutor();
@@ -173,6 +194,11 @@ class AsyncCommandTest {
         });
     }
 
+    /**
+     * Checks that old cancellation cannot overwrite a newer run and close does not stop its worker.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void oldCancellationCannotOverwriteANewerRunAndCloseDoesNotStopItsWorker() throws Exception {
         var queue = new QueueExecutor();
@@ -208,6 +234,11 @@ class AsyncCommandTest {
         });
     }
 
+    /**
+     * Checks that a generated dialog button closes only after a successful task.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aGeneratedDialogButtonClosesOnlyAfterASuccessfulTask() throws Exception {
         var queue = new QueueExecutor();
@@ -253,6 +284,12 @@ class AsyncCommandTest {
         });
     }
 
+    /**
+     * Returns the controlled task used to simulate asynchronous execution.
+     *
+     * @param work operation to execute when the caller is ready
+     * @return the resulting task
+     */
     private static Task<String> task(Callable<String> work) {
         return new Task<>() {
             @Override
@@ -262,24 +299,43 @@ class AsyncCommandTest {
         };
     }
 
+    /**
+     * Runs queued worker callbacks under test control.
+     *
+     * @param job operation to execute when the caller is ready
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     private static void runWorker(Runnable job) throws InterruptedException {
         var worker = Thread.ofVirtual().start(job);
         worker.join(5000);
         assertFalse(worker.isAlive());
     }
 
+    /** Supplies the queue executor fixture for {@code AsyncCommandTest}. */
     private static final class QueueExecutor implements Executor {
+        /** Operation to execute when the caller is ready. */
         private final ArrayDeque<Runnable> work = new ArrayDeque<>();
 
+        /** {@inheritDoc} */
         @Override
         public void execute(Runnable action) {
             work.addLast(action);
         }
 
+        /**
+         * Reports the number of entries currently retained by the fixture.
+         *
+         * @return the number of entries currently retained by the fixture
+         */
         int size() {
             return work.size();
         }
 
+        /**
+         * Removes the pending fixture operation so the test can drive its completion.
+         *
+         * @return the resulting runnable
+         */
         Runnable remove() {
             return work.removeFirst();
         }

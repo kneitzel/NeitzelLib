@@ -5,6 +5,7 @@ import javafx.scene.control.TextFormatter;
 
 /** Factories for bounded integer inputs that commit valid typing immediately. */
 public final class IntegerSpinners {
+    /** Initializes the integer spinners. */
     private IntegerSpinners() {
     }
 
@@ -21,6 +22,14 @@ public final class IntegerSpinners {
         return new NonNegativeIntegerSpinner(min, max, value);
     }
 
+    /**
+     * Configures integer entry and commit behavior on the supplied spinner.
+     *
+     * @param spinner control whose integer editor and commit behavior are configured
+     * @param min inclusive bound of the accepted integer range
+     * @param max inclusive bound of the accepted integer range
+     * @param value value to read or apply
+     */
     static void configure(Spinner<Integer> spinner, int min, int max, int value) {
         if (min < 0 || max < min || value < min || value > max) {
             throw new IllegalArgumentException("Invalid nonnegative spinner bounds or value");

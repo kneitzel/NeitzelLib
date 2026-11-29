@@ -43,6 +43,14 @@ final class NamedProperties {
         return value instanceof ObservableValue<?> source ? source : null;
     }
 
+    /**
+     * Resolves a named property of the supplied object.
+     *
+     * @param bean object exposing the named model property
+     * @param name name used to resolve the requested entry
+     * @param writable whether the resolved property must support assignment
+     * @return a named property of the supplied object
+     */
     private static Object read(Object bean, String name, boolean writable) {
         String methodName = name + "Property";
         try {

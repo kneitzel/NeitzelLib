@@ -11,9 +11,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore failure through its observable behavior and failure cases. */
 class RestoreFailureTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that a load failure discards every prepared content once and separates cleanup diagnostics.
+     *
+     * @param throwsFailure whether the factory throws while preparing the content
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void aLoadFailureDiscardsEveryPreparedContentOnceAndSeparatesCleanupDiagnostics(boolean throwsFailure) throws Exception {
         FxThread.onFx(() -> {
@@ -65,6 +77,11 @@ class RestoreFailureTest {
         });
     }
 
+    /**
+     * Creates the three named contents used to exercise partial restore.
+     *
+     * @return the three named contents used to exercise partial restore
+     */
     static LayoutSnapshot threeDockables() {
         LayoutSnapshot saved = RestoreValidationTest.saved();
         var window = saved.windows().getFirst(); var root = window.roots().getFirst();

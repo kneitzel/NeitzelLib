@@ -8,11 +8,13 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Optional test-source preview adapter; it never enters the application distribution. */
 public final class DeskPreviewProvider implements PreviewProvider<Person, ViewDependencies> {
+    /** {@inheritDoc} */
     @Override
     public Class<Person> modelType() {
         return Person.class;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PreviewSession<Person, ViewDependencies> open(String id) {
         if (!"desk".equals(id)) throw new IllegalArgumentException("Unknown desk example: " + id);

@@ -19,6 +19,11 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /** Both standalone construction styles keep the editor and its bars connected. */
 class StandaloneBarsExampleTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         CountDownLatch started = new CountDownLatch(1);
@@ -30,6 +35,11 @@ class StandaloneBarsExampleTest {
         assertTrue(started.await(10, TimeUnit.SECONDS));
     }
 
+    /**
+     * Checks that java and fxml screens keep actions and status connected.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @Test
     void javaAndFxmlScreensKeepActionsAndStatusConnected() throws InterruptedException {
         CountDownLatch done = new CountDownLatch(1);

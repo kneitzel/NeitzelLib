@@ -7,7 +7,13 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import java.util.concurrent.*;
 
+/** Exercises filter candidates through its observable behavior and failure cases. */
 class FilterCandidatesTest {
+    /**
+     * Checks that current page captures at open and separates labels from values.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void currentPageCapturesAtOpenAndSeparatesLabelsFromValues() throws Exception {
         var values =
@@ -49,6 +55,11 @@ class FilterCandidatesTest {
                                 List.of(new MissingFilter("x", true))));
     }
 
+    /**
+     * Checks that source wide respects other filters and closing cancels pending work.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void sourceWideRespectsOtherFiltersAndClosingCancelsPendingWork() throws Exception {
         record Item(long id, String value, long group) {}

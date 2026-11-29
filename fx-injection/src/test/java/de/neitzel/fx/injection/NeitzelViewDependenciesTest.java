@@ -23,15 +23,25 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises neitzel view dependencies through its observable behavior and failure cases. */
 @FxTest
 class NeitzelViewDependenciesTest {
+    /** Supplies the model fixture for {@code NeitzelViewDependenciesTest}. */
     @Getter
     @Setter
     public static final class Model {
+        /** Name used to resolve the requested entry. */
         private String name = "Ada";
+        /** Entries captured by the model fixture. */
         private List<Entry> entries = new ArrayList<>(List.of(new Entry()));
     }
 
+    /**
+     * Verifies that the implementation loads repeat table and standalone component with one application context.
+     *
+     * @param fx fixture owning the JavaFX thread and view lifecycle
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void loadsRepeatTableAndStandaloneComponentWithOneApplicationContext(FxFixture fx) throws Exception {
         fx.run(() -> {
@@ -83,6 +93,12 @@ class NeitzelViewDependenciesTest {
         });
     }
 
+    /**
+     * Verifies that the implementation rolls back and distinguishes missing services from overrides.
+     *
+     * @param fx fixture owning the JavaFX thread and view lifecycle
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void rollsBackAndDistinguishesMissingServicesFromOverrides(FxFixture fx) throws Exception {
         fx.run(() -> {

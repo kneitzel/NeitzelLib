@@ -16,16 +16,28 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Exercises bind command through its observable behavior and failure cases. */
 class BindCommandTest {
 
+    /** Configuration directory containing the stored setups. */
     @TempDir
     Path directory;
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void start() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation connects one command to button menu and keyboard until closed.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void connectsOneCommandToButtonMenuAndKeyboardUntilClosed() throws Exception {
         var url = view("commands.fxml", """
@@ -69,6 +81,11 @@ class BindCommandTest {
         });
     }
 
+    /**
+     * Verifies that the implementation rejects unknown targets and conflicting owners.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void rejectsUnknownTargetsAndConflictingOwners() throws Exception {
         var scenarios = new String[][] {
@@ -91,10 +108,23 @@ class BindCommandTest {
         }
     }
 
+    /**
+     * Supplies test dependencies consumed while loading the command-bound view.
+     *
+     * @return test dependencies consumed while loading the command-bound view
+     */
     private TestViews services() {
         return new TestViews();
     }
 
+    /**
+     * Provides the view step used by {@code BindCommandTest}.
+     *
+     * @param name name used to resolve the requested entry
+     * @param bindings bindings associated with the active view
+     * @return the view step used by {@code BindCommandTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private java.net.URL view(String name, String bindings) throws Exception {
         return Files.writeString(directory.resolve(name), """
                 <?import de.neitzel.fx.view.*?>

@@ -8,21 +8,45 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises grid coordinator through its observable behavior and failure cases. */
 class GridCoordinatorTest {
+    /** Supplies the source fixture for {@code GridCoordinatorTest}. */
     static class Source implements GridSource<Integer, String> {
+        /** Futures used by {@code query()}. */
         List<CompletableFuture<PageResult<Integer, String>>> futures = new ArrayList<>();
+        /** Counter recording submitted queries. */
         List<GridQuery> queries = new ArrayList<>();
+        /** Options controlling how the operation runs. */
         List<QueryOptions> options = new ArrayList<>();
+        /** Cancellations used by {@code query()}. */
         int cancellations;
 
+        /**
+         * Describes the operations and typed conditions this source can execute.
+         *
+         * @return the operations and typed conditions this source can execute
+         */
         public SourceCapabilities capabilities() {
             return new SourceCapabilities(true, true, 250);
         }
 
+        /**
+         * Provides the query step used by {@code GridCoordinatorTest}.
+         *
+         * @param q requested filtering, ordering and page
+         * @return the query step used by {@code GridCoordinatorTest}
+         */
         public QueryExecution<Integer, String> query(GridQuery q) {
             return query(q, QueryOptions.defaults());
         }
 
+        /**
+         * Provides the query step used by {@code GridCoordinatorTest}.
+         *
+         * @param q requested filtering, ordering and page
+         * @param o consent and threshold settings for the requested execution
+         * @return the query step used by {@code GridCoordinatorTest}
+         */
         public QueryExecution<Integer, String> query(GridQuery q, QueryOptions o) {
             queries.add(q);
             options.add(o);
@@ -40,10 +64,23 @@ class GridCoordinatorTest {
         }
     }
 
+    /**
+     * Builds the query for one coordinator transition.
+     *
+     * @param page bounded page or all-row selection
+     * @return the query for one coordinator transition
+     */
     static GridQuery q(long page) {
         return new GridQuery(List.of(), List.of(), new PageRequest.Paged(page, 1));
     }
 
+    /**
+     * Provides the page step used by {@code GridCoordinatorTest}.
+     *
+     * @param index zero-based position within the ordered items
+     * @param key stable key identifying the entry
+     * @return the page step used by {@code GridCoordinatorTest}
+     */
     static PageResult<Integer, String> page(long index, int key) {
         return new PageResult<>(
                 new PageRequest.Paged(index, 1),
@@ -52,23 +89,35 @@ class GridCoordinatorTest {
                 index < 9);
     }
 
+    /** Supplies the harness fixture for {@code GridCoordinatorTest}. */
     static class Harness {
+        /** Source of the values used by the operation. */
         Source source = new Source();
+        /** Callbacks used by {@code drain()}. */
         ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
+        /** Published captured by the harness fixture. */
         List<PageResult<Integer, String>> published = new ArrayList<>();
+        /** C used by {@code request()}. */
         GridCoordinator<Integer, String> c =
                 new GridCoordinator<>(source, callbacks::add, s -> {}, published::add);
 
+        /** Executes queued work until the fixture has no pending tasks. */
         void drain() {
             while (!callbacks.isEmpty()) callbacks.remove().run();
         }
 
+        /**
+         * Provides the request step used by {@code GridCoordinatorTest}.
+         *
+         * @param q requested filtering, ordering and page
+         */
         void request(GridQuery q) {
             c.request(q);
             drain();
         }
     }
 
+    /** Checks that stale success failure and guard approval cannot publish. */
     @Test
     void staleSuccessFailureAndGuardApprovalCannotPublish() {
         var h = new Harness();
@@ -96,6 +145,7 @@ class GridCoordinatorTest {
         assertEquals(1, h.published.size());
     }
 
+    /** Verifies that the implementation errors retain page and retry latest query. */
     @Test
     void errorsRetainPageAndRetryLatestQuery() {
         var h = new Harness();
@@ -115,6 +165,7 @@ class GridCoordinatorTest {
         assertEquals(q(1), h.c.state().displayed());
     }
 
+    /** Checks that disappearing pages have only one correction. */
     @Test
     void disappearingPagesHaveOnlyOneCorrection() {
         var h = new Harness();
@@ -134,6 +185,7 @@ class GridCoordinatorTest {
         assertEquals(GridCoordinator.Phase.ERROR, h.c.state().phase());
     }
 
+    /** Checks that all approval is attempt scoped and cancellation restores page. */
     @Test
     void allApprovalIsAttemptScopedAndCancellationRestoresPage() {
         var h = new Harness();
@@ -167,6 +219,7 @@ class GridCoordinatorTest {
         assertEquals(1, h.published.size());
     }
 
+    /** Checks that source replacement is not committed when all warning is cancelled. */
     @Test
     void sourceReplacementIsNotCommittedWhenAllWarningIsCancelled() {
         var h = new Harness();
@@ -185,6 +238,7 @@ class GridCoordinatorTest {
         assertEquals(2, h.source.queries.size());
     }
 
+    /** Checks that unknown totals recover to first page and invalid responses are errors. */
     @Test
     void unknownTotalsRecoverToFirstPageAndInvalidResponsesAreErrors() {
         var source =
@@ -223,6 +277,7 @@ class GridCoordinatorTest {
         assertNull(coordinator.state().result());
     }
 
+    /** Checks that late confirmation and observer triggered requests are serialized. */
     @Test
     void lateConfirmationAndObserverTriggeredRequestsAreSerialized() {
         var source = new Source();
@@ -261,6 +316,7 @@ class GridCoordinatorTest {
         assertEquals(q(2), coordinator.state().requested());
     }
 
+    /** Checks that close during publication or confirmation does not resurrect coordinator. */
     @Test
     void closeDuringPublicationOrConfirmationDoesNotResurrectCoordinator() {
         for (boolean closeInPublisher : List.of(true, false)) {

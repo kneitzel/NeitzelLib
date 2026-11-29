@@ -22,8 +22,15 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises html viewer through its observable behavior and failure cases. */
 class HtmlViewerTest {
+    /** Temporary fixture directory supplied by JUnit. */
     @TempDir Path temporary;
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void toolkit() throws Exception {
         var started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); }
@@ -31,10 +38,22 @@ class HtmlViewerTest {
         assertTrue(started.await(10, TimeUnit.SECONDS));
         fx(() -> Platform.setImplicitExit(false));
     }
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void fx(Runnable action) throws Exception {
         var task = new FutureTask<Void>(action, null);
         Platform.runLater(task); task.get(10, TimeUnit.SECONDS);
     }
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void await(BooleanSupplier condition) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
         var matched = new AtomicBoolean();
@@ -45,23 +64,58 @@ class HtmlViewerTest {
         }
         fail("Timed out waiting for HTML load");
     }
+    /**
+     * Locates the embedded WebView used to inspect the rendered document.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @return the embedded WebView used to inspect the rendered document
+     */
     private static WebView browser(HtmlViewer pane) { return (WebView) pane.lookup("WebView"); }
+    /**
+     * Reports whether the requested fixture data or document has finished loading.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @return whether the requested fixture data or document has finished loading
+     */
     private static boolean loaded(HtmlViewer pane) {
         return browser(pane).getEngine().getLoadWorker().getState() == Worker.State.SUCCEEDED;
     }
+    /**
+     * Reads the rendered image source for comparison with the eligible resource.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @return the rendered image source for comparison with the eligible resource
+     */
     private static String imageSource(HtmlViewer pane) {
         return browser(pane).getEngine().getDocument().getElementsByTagName("img").item(0)
                 .getAttributes().getNamedItem("src") == null ? "" : browser(pane).getEngine().getDocument()
                 .getElementsByTagName("img").item(0).getAttributes().getNamedItem("src").getNodeValue();
     }
 
+    /**
+     * Creates the HTML viewer used by this test.
+     *
+     * @param document document state supplied for presentation or persistence
+     * @return the HTML viewer used by this test
+     */
     private static HtmlViewer viewer(HtmlDocument document) {
         var viewer = new HtmlViewer(); viewer.display(document); return viewer;
     }
+    /**
+     * Triggers the control that authorizes external document media.
+     *
+     * @param viewer HTML viewer whose rendered document is inspected
+     * @return the resulting button
+     */
     private static javafx.scene.control.Button media(HtmlViewer viewer) {
         return (javafx.scene.control.Button) viewer.lookup(".html-viewer-media-load");
     }
 
+    /**
+     * Checks that bound local text replaces pending work and detaches on close.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void boundLocalTextReplacesPendingWorkAndDetachesOnClose() throws Exception {
         var ref = new AtomicReference<HtmlViewer>();
         var source = new javafx.beans.property.SimpleStringProperty("<p>First</p>");
@@ -95,6 +149,11 @@ class HtmlViewerTest {
         } finally { fx(viewer::close); }
     }
 
+    /**
+     * Checks that ordinary fxml constructs an idle localizable control.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void ordinaryFxmlConstructsAnIdleLocalizableControl() throws Exception {
         fx(() -> {
             var loader = new javafx.fxml.FXMLLoader();
@@ -119,6 +178,11 @@ class HtmlViewerTest {
         });
     }
 
+    /**
+     * Verifies that the implementation asynchronous failure replacement and close do not publish stale content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void asynchronousFailureReplacementAndCloseDoNotPublishStaleContent() throws Exception {
         var ref = new AtomicReference<HtmlViewer>();
         fx(() -> { ref.set(new HtmlViewer()); ref.get().load(temporary.resolve("missing.html")); });
@@ -149,6 +213,11 @@ class HtmlViewerTest {
         } finally { fx(() -> ref.get().close()); }
     }
 
+    /**
+     * Verifies that the implementation displays embedded svg and stylesheet and inline background images.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void displaysEmbeddedSvgAndStylesheetAndInlineBackgroundImages() throws Exception {
         String red = svg("red"), blue = svg("blue"), green = svg("lime");
         var file = Files.writeString(temporary.resolve("embedded.html"), """
@@ -186,11 +255,22 @@ class HtmlViewerTest {
         }
     }
 
+    /**
+     * Supplies embedded image data for the viewer scenario.
+     *
+     * @param color color text embedded in the SVG test resource
+     * @return embedded image data for the viewer scenario
+     */
     private static String svg(String color) {
         return "data:image/svg+xml," + URLEncoder.encode("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>"
                 + "<rect width='40' height='40' fill='" + color + "'/></svg>", StandardCharsets.UTF_8).replace("+", "%20");
     }
 
+    /**
+     * Checks that network images require explicit permission per view and reopening starts offline.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void networkImagesRequireExplicitPermissionPerViewAndReopeningStartsOffline() throws Exception {
         var images = new AtomicInteger(); var forbidden = new AtomicInteger();
         var bytes = new ByteArrayOutputStream();

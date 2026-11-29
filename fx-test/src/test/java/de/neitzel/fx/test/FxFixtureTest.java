@@ -13,13 +13,22 @@ import lombok.Setter;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises fx fixture through its observable behavior and failure cases. */
 @FxTest
 public class FxFixtureTest {
+    /** Supplies the person fixture for {@code FxFixtureTest}. */
     @Getter @Setter
     public static class Person {
+        /** Name used to resolve the requested entry. */
         private String name = "Ada";
     }
 
+    /**
+     * Checks that teardown detaches loaded views and reports unhandled callbacks.
+     *
+     * @param fx fixture owning the JavaFX thread and view lifecycle
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void teardownDetachesLoadedViewsAndReportsUnhandledCallbacks(FxFixture fx) throws Exception {
         var person = new Person();
@@ -53,6 +62,12 @@ public class FxFixtureTest {
         });
     }
 
+    /**
+     * Checks that nested calls propagate the original failure and cannot block the fx thread.
+     *
+     * @param fx fixture owning the JavaFX thread and view lifecycle
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void nestedCallsPropagateTheOriginalFailureAndCannotBlockTheFxThread(FxFixture fx) throws Exception {
         var problem = new IOException("failed");

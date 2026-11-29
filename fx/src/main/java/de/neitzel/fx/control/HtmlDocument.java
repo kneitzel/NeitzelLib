@@ -15,12 +15,20 @@ import org.jsoup.Jsoup;
  */
 @lombok.RequiredArgsConstructor(access = lombok.AccessLevel.PACKAGE)
 public final class HtmlDocument {
+    /** Max bytes shared by {@code read()} and {@code parse()}. */
     private static final int MAX_BYTES = 32 * 1024 * 1024;
+    /** Prepared HTML representation that avoids external image loads. */
     private final String offlineHtml;
+    /** Prepared HTML representation that permits eligible remote images. */
     private final String externalImagesHtml;
+    /** Whether the parsed document references eligible external images. */
     private final boolean hasExternalImages;
 
-    /** Reads at most 32 MiB, detects the saved character encoding, and never modifies the file. */
+    /** Reads at most 32 MiB, detects the saved character encoding, and never modifies the file.
+     * @param file filesystem location read or written by this operation
+     * @return at most 32 MiB, detects the saved character encoding, and never modifies the file
+     * @throws IOException if the input or output operation cannot be completed
+     */
     public static HtmlDocument read(Path file) throws IOException {
         Objects.requireNonNull(file, "file");
         try (var input = Files.newInputStream(file)) {
@@ -30,9 +38,19 @@ public final class HtmlDocument {
         }
     }
 
+    /**
+     * Parses the supplied HTML for offline rendering and optional external images.
+     *
+     * @param html source markup supplied for presentation
+     * @return the resulting html document
+     */
     public static HtmlDocument parse(String html) { return parse(html, null); }
 
-    /** An optional HTTP(S) source address resolves relative images; it is never fetched. */
+    /** An optional HTTP(S) source address resolves relative images; it is never fetched.
+     * @param html source markup supplied for presentation
+     * @param source source of the values used by the operation
+     * @return the resulting html document
+     */
     public static HtmlDocument parse(String html, URI source) {
         Objects.requireNonNull(html, "html");
         if (source != null && httpUri(source.toString()) == null) {
@@ -44,10 +62,32 @@ public final class HtmlDocument {
         return HtmlPresentation.prepare(Jsoup.parse(html, source == null ? "" : source.toASCIIString()));
     }
 
+    /**
+     * Reports whether the parsed document contains remote image references.
+     *
+     * @return whether the parsed document contains remote image references
+     */
     public boolean hasExternalImages() { return hasExternalImages; }
+    /**
+     * Renders the document with external image loads suppressed.
+     *
+     * @return prepared HTML representation that avoids external image loads
+     */
     String offlineHtml() { return offlineHtml; }
+    /**
+     * Renders the document with the eligible remote images enabled.
+     *
+     * @return prepared HTML representation that permits eligible remote images
+     */
     String externalImagesHtml() { return externalImagesHtml; }
 
+    /**
+     * Examines an image reference before including it in the rendered document.
+     *
+     * @param value value to read or apply
+     * @param base starting configuration or location for resolving the requested value
+     * @return the resulting uri
+     */
     static URI imageUri(String value, URI base) {
         if (value.isBlank()) return null;
         try {
@@ -57,6 +97,12 @@ public final class HtmlDocument {
         } catch (URISyntaxException invalid) { return null; }
     }
 
+    /**
+     * Accepts references supported by the external HTTP image policy.
+     *
+     * @param value value to read or apply
+     * @return the resulting uri
+     */
     static URI httpUri(String value) {
         try {
             URI uri = new URI(value.strip());

@@ -13,9 +13,20 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises snapshot geometry through its observable behavior and failure cases. */
 class SnapshotGeometryTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that a selection publication during resize retains committed snapshot sizes until release.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aSelectionPublicationDuringResizeRetainsCommittedSnapshotSizesUntilRelease() throws Exception {
         FxThread.onFx(() -> {
@@ -53,11 +64,30 @@ class SnapshotGeometryTest {
         });
     }
 
+    /**
+     * Provides the root step used by {@code SnapshotGeometryTest}.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @return the root step used by {@code SnapshotGeometryTest}
+     */
     private static LayoutSnapshot.Root root(LayoutSnapshot snapshot) {
         return snapshot.windows().getFirst().roots().stream()
                 .filter(root -> root.placement() == LayoutSnapshot.Placement.RIGHT).findFirst().orElseThrow();
     }
+    /**
+     * Provides the group step used by {@code SnapshotGeometryTest}.
+     *
+     * @param snapshot state captured before subsequent changes
+     * @return the group step used by {@code SnapshotGeometryTest}
+     */
     private static LayoutSnapshot.Group group(LayoutSnapshot snapshot) { return (LayoutSnapshot.Group) root(snapshot).branch(); }
+    /**
+     * Provides the mouse step used by {@code SnapshotGeometryTest}.
+     *
+     * @param node scene-graph node participating in the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     */
     private static void mouse(Node node, javafx.event.EventType<MouseEvent> type, double screenX) {
         node.fireEvent(new MouseEvent(type, 0, 0, screenX, 0, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false,

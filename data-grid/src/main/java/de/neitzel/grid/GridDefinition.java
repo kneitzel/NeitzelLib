@@ -3,8 +3,22 @@ package de.neitzel.grid;
 import java.util.*;
 import java.util.function.*;
 
-/** Definition identity and layout constraints, independent of JSON and JavaFX. */
+/** Definition identity and layout constraints, independent of JSON and JavaFX.
+ * @param id identifier used to look up this entry
+ * @param version format or schema version used to interpret the data
+ * @param columns column definitions in their declared order
+ */
 public record GridDefinition(String id, int version, List<Column> columns) {
+    /**
+     * Declares the identity, type and layout constraints used when restoring a saved column.
+     *
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @param defaultWidth initial width in logical pixels
+     * @param minimumWidth bound on the allowed column width in logical pixels
+     * @param maximumWidth bound on the allowed column width in logical pixels
+     * @param fixedPosition constraint on repositioning this column
+     */
     public record Column(
             String id,
             String type,
@@ -12,6 +26,16 @@ public record GridDefinition(String id, int version, List<Column> columns) {
             double minimumWidth,
             double maximumWidth,
             int fixedPosition) {
+        /**
+         * Initializes {@code Column} for {@code GridDefinition}.
+         *
+         * @param id identifier used to look up this entry
+         * @param type kind of value expected by the caller
+         * @param defaultWidth initial width in logical pixels
+         * @param minimumWidth bound on the allowed column width in logical pixels
+         * @param maximumWidth bound on the allowed column width in logical pixels
+         * @param fixedPosition constraint on repositioning this column
+         */
         public Column {
             Checks.id(id);
             Checks.id(type);
@@ -26,6 +50,13 @@ public record GridDefinition(String id, int version, List<Column> columns) {
         }
     }
 
+    /**
+     * Creates the grid definition with identifier used to look up this entry, format or schema version used to interpret the data.
+     *
+     * @param id identifier used to look up this entry
+     * @param version format or schema version used to interpret the data
+     * @param columns column definitions in their declared order
+     */
     public GridDefinition {
         Checks.id(id);
         if (version < 1) throw new IllegalArgumentException("Invalid definition version");
@@ -40,7 +71,19 @@ public record GridDefinition(String id, int version, List<Column> columns) {
         }
     }
 
+    /**
+     * Holds the compatible setup and the adjustments made during preparation.
+     *
+     * @param setup grid configuration to apply or persist
+     * @param adjustments changes applied to make the setup compatible with the current schema
+     */
     public record Prepared(GridSetup setup, List<String> adjustments) {
+        /**
+         * Initializes {@code Prepared} for {@code GridDefinition}.
+         *
+         * @param setup grid configuration to apply or persist
+         * @param adjustments changes applied to make the setup compatible with the current schema
+         */
         public Prepared {
             Objects.requireNonNull(setup);
             adjustments = List.copyOf(adjustments);
@@ -49,6 +92,11 @@ public record GridDefinition(String id, int version, List<Column> columns) {
 
     /**
      * Each migration explicitly advances exactly one definition version; output is fully validated.
+     * @param input value supplied for validation or transformation
+     * @param migrations schema transformations indexed by the starting version
+     * @param source source of the values used by the operation
+     * @param validateFilter validates each migrated condition against the target source
+     * @return the resulting prepared
      */
     public Prepared prepare(
             GridSetup input,

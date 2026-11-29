@@ -12,9 +12,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises row selection through its observable behavior and failure cases. */
 class RowSelectionTest {
+    /**
+     * Initializes JavaFX for the test class.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void toolkit() throws Exception { DataGridTest.start(); }
 
+    /**
+     * Provides the click step used by {@code RowSelectionTest}.
+     *
+     * @param shortcut whether the platform shortcut modifier extends selection
+     * @param shift whether Shift modifies the selection gesture
+     * @return the click step used by {@code RowSelectionTest}
+     */
     private static MouseEvent click(boolean shortcut, boolean shift) {
         boolean mac = System.getProperty("os.name").startsWith("Mac");
         return new MouseEvent(MouseEvent.MOUSE_CLICKED, 1, 1, 1, 1, MouseButton.PRIMARY, 1,
@@ -22,6 +35,11 @@ class RowSelectionTest {
                 false, false, false, false, false, true, null);
     }
 
+    /**
+     * Checks that mouse modifiers modes and visible highlight.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void mouseModifiersModesAndVisibleHighlight() throws Exception {
         DataGridTest.fx(() -> {
             var roots = new ArrayList<HBox>();
@@ -69,6 +87,11 @@ class RowSelectionTest {
         });
     }
 
+    /**
+     * Checks that keyboard and child editor and retained identities.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void keyboardAndChildEditorAndRetainedIdentities() throws Exception {
         DataGridTest.fx(() -> {
             var roots = new ArrayList<HBox>();
@@ -104,6 +127,11 @@ class RowSelectionTest {
         });
     }
 
+    /**
+     * Checks that fxml selection mode and coordinator selection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void fxmlSelectionModeAndCoordinatorSelection() throws Exception {
         DataGridTest.fx(() -> {
             try {
@@ -136,6 +164,11 @@ class RowSelectionTest {
         });
     }
 
+    /**
+     * Verifies that the implementation ranges follow visible group order and collapsed rows are not actionable.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void rangesFollowVisibleGroupOrderAndCollapsedRowsAreNotActionable() throws Exception {
         DataGridTest.fx(() -> {
             var roots = new ArrayList<HBox>();

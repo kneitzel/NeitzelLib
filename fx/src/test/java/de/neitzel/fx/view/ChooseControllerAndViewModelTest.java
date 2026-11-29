@@ -27,6 +27,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -43,6 +44,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Label shows the name recorded when the view model was handed over.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void labelShowsTheNameRecordedWhenTheViewModelWasHandedOver() throws Exception {
@@ -59,6 +61,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Label shows the greeting injected into the controller.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void labelShowsTheGreetingInjectedIntoTheController() throws Exception {
@@ -75,6 +78,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Label shows the title from the named view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void labelShowsTheTitleFromTheNamedViewModel() throws Exception {
@@ -97,6 +101,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Label shows the badge from a replacement view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void labelShowsTheBadgeFromAReplacementViewModel() throws Exception {
@@ -119,6 +124,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * Component label shows the caption from the named view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void componentLabelShowsTheCaptionFromTheNamedViewModel() throws Exception {
@@ -136,6 +142,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * A later view that names a different class fails and leaves the first view.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aLaterViewThatNamesADifferentClassFailsAndLeavesTheFirstView() throws Exception {
@@ -159,6 +166,7 @@ class ChooseControllerAndViewModelTest {
 
     /**
      * A later view with no annotation reuses the view model.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aLaterViewWithNoAnnotationReusesTheViewModel() throws Exception {
@@ -185,6 +193,7 @@ class ChooseControllerAndViewModelTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

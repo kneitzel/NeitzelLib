@@ -44,12 +44,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** User gestures operate on visible tab headers and the public docking state. */
 class MoveTabsByGestureTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that dragging a header into another groups content appends its live editor.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void draggingAHeaderIntoAnotherGroupsContentAppendsItsLiveEditor() throws Exception {
         FxThread.onFx(() -> {
@@ -91,6 +101,12 @@ class MoveTabsByGestureTest {
         });
     }
 
+    /**
+     * Checks that strip marker previews the insertion position in every orientation.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void stripMarkerPreviewsTheInsertionPositionInEveryOrientation(Side side) throws Exception {
@@ -144,6 +160,11 @@ class MoveTabsByGestureTest {
         });
     }
 
+    /**
+     * Checks that escape and invalid managed window drops preserve placement.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void escapeAndInvalidManagedWindowDropsPreservePlacement() throws Exception {
         FxThread.onFx(() -> {
@@ -195,6 +216,11 @@ class MoveTabsByGestureTest {
         });
     }
 
+    /**
+     * Checks that move menu uses current titles and explains rejected destinations.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void moveMenuUsesCurrentTitlesAndExplainsRejectedDestinations() throws Exception {
         FxThread.onFx(() -> {
@@ -253,6 +279,12 @@ class MoveTabsByGestureTest {
         });
     }
 
+    /**
+     * Checks that a drop before the only target tab uses visual leading edge.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(Side.class)
     void aDropBeforeTheOnlyTargetTabUsesVisualLeadingEdge(Side side) throws Exception {
@@ -294,6 +326,13 @@ class MoveTabsByGestureTest {
         });
     }
 
+    /**
+     * Provides the header step used by {@code MoveTabsByGestureTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param title human-readable label displayed for the content
+     * @return the header step used by {@code MoveTabsByGestureTest}
+     */
     private static Node header(DockPane pane, String title) {
         return pane.lookupAll(".tab").stream().filter(node -> {
             Node label = node.lookup(".tab-label");
@@ -301,6 +340,15 @@ class MoveTabsByGestureTest {
         }).findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the mouse step used by {@code MoveTabsByGestureTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type,
                               double screenX, double screenY, boolean down) {
         var local = source.screenToLocal(screenX, screenY);

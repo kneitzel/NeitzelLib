@@ -24,6 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The example's loaded FXML and public docking operations are the integration boundary. */
 class MvvmDockingTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
@@ -33,6 +38,11 @@ class MvvmDockingTest {
         onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that close and discard release application bindings without claiming mvvm cache disposal.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void closeAndDiscardReleaseApplicationBindingsWithoutClaimingMvvmCacheDisposal() throws Exception {
         onFx(() -> {
@@ -70,6 +80,11 @@ class MvvmDockingTest {
         });
     }
 
+    /**
+     * Checks that a global action keeps its active editor when focus moves to the main toolbar.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aGlobalActionKeepsItsActiveEditorWhenFocusMovesToTheMainToolbar() throws Exception {
         onFx(() -> {
@@ -114,6 +129,11 @@ class MvvmDockingTest {
         });
     }
 
+    /**
+     * Checks that the same loaded editor and its bars keep bidirectional bindings across every move.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void theSameLoadedEditorAndItsBarsKeepBidirectionalBindingsAcrossEveryMove() throws Exception {
         onFx(() -> {
@@ -161,9 +181,21 @@ class MvvmDockingTest {
         });
     }
 
+    /**
+     * Applies the changed model value on the owning JavaFX thread.
+     *
+     * @param property named attribute or observable endpoint used in the operation
+     * @param value value to read or apply
+     */
     @SuppressWarnings("unchecked")
     private static void set(Property<?> property, String value) { ((Property<String>) property).setValue(value); }
 
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void onFx(CheckedAction action) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
@@ -176,6 +208,13 @@ class MvvmDockingTest {
         if (failure.get() != null) fail("MVVM docking integration failed", failure.get());
     }
 
+    /** Supplies the checked action fixture for {@code MvvmDockingTest}. */
     @FunctionalInterface
-    private interface CheckedAction { void run() throws Exception; }
+    private interface CheckedAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

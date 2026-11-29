@@ -11,9 +11,16 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+/** Exercises grid file store through its observable behavior and failure cases. */
 class GridFileStoreTest {
+    /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 
+    /**
+     * Provides the setup step used by {@code GridFileStoreTest}.
+     *
+     * @return the setup step used by {@code GridFileStoreTest}
+     */
     static GridSetup setup() {
         return new GridSetup(
                 2,
@@ -31,6 +38,7 @@ class GridFileStoreTest {
                                         true))));
     }
 
+    /** Checks that strict version two round trip keeps typed missing and rejects malformed new format. */
     @Test
     void strictVersionTwoRoundTripKeepsTypedMissingAndRejectsMalformedNewFormat() {
         var codec = new GridSetupJson();
@@ -44,6 +52,11 @@ class GridFileStoreTest {
                 () -> codec.decode(json.replace("\"choices\"", "\"unknown\"")));
     }
 
+    /**
+     * Checks that no files until save and safe identity does not treat keys as paths.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void noFilesUntilSaveAndSafeIdentityDoesNotTreatKeysAsPaths() throws Exception {
         var root = directory.resolve("not-created");
@@ -61,6 +74,11 @@ class GridFileStoreTest {
                 store.path(new GridSetupStore.Key("a", "null")));
     }
 
+    /**
+     * Checks that competing processes cannot both replace the same revision.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void competingProcessesCannotBothReplaceTheSameRevision() throws Exception {
         var store = new JsonGridSetupStore(directory, new GridSetupJson());

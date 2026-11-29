@@ -5,7 +5,9 @@ import java.awt.image.BufferedImage;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises image scaler through its observable behavior and failure cases. */
 class ImageScalerTest {
+    /** Verifies that the implementation fits without upscaling and composites transparency. */
     @Test void fitsWithoutUpscalingAndCompositesTransparency() {
         BufferedImage source = new BufferedImage(128,64,BufferedImage.TYPE_INT_ARGB);
         BufferedImage result = ImageScaler.fitOpaque(source,64,64,Color.BLUE);

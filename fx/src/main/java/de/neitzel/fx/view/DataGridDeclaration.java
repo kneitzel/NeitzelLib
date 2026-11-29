@@ -13,30 +13,59 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.*;
 
-/** FXML construction and owned local-source lifetime, separate from query coordination. */
+/** FXML construction and owned local-source lifetime, separate from query coordination.
+ * @param <K> type of the stable lookup key
+ * @param <T> element type handled by this operation
+ */
 final class DataGridDeclaration<K, T> implements AutoCloseable {
+    /** Grid whose query or presentation is being exercised. */
     private final DataGrid<K, T> grid;
+    /** Column definitions in their declared order. */
     private final ObservableList<DataGridColumn> columns = FXCollections.observableArrayList();
+    /** Models backing the displayed rows. */
     private final ObjectProperty<ObservableList<T>> items = new SimpleObjectProperty<>();
+    /** Source of the values used by the operation. */
     private final ObjectProperty<GridSource<K, T>> source = new SimpleObjectProperty<>();
+    /** Preview used by {@code preview()}. */
     private final HBox preview = new HBox();
+    /** Items changed used by {@code close()}. */
     private final ListChangeListener<T> itemsChanged = change -> changedItems();
+    /** Executor on which work is scheduled. */
     private ExecutorService executor;
+    /** Whether external image loading is permitted for this rendering. */
     private boolean external;
+    /** Assigning initial source used by {@code setInitialSource()}. */
     private boolean assigningInitialSource;
+    /** Factory constructing the presentation of a row. */
     Function<T, ResultRow> rowFactory;
+    /** Function assigning a stable identity to each row. */
     Function<T, K> keyFactory;
+    /** Ordering used to compare stable row keys. */
     Comparator<K> keyComparator;
+    /** Model attribute supplying a stable row key. */
     String keyAttribute;
+    /** Stable identifier for persisting and restoring this grid. */
     String setupId;
+    /** Version used to migrate saved column settings. */
     int setupVersion = 1;
+    /** Maximum number of rows in one bounded page. */
     int pageSize = 50;
+    /** Largest permitted bounded page size. */
     int maximumPageSize = 250;
+    /** Grouping enabled used by {@code open()}. */
     boolean groupingEnabled;
+    /** Columns used to build grouped result rows. */
     String groupBy = "";
+    /** Whether new groups initially appear collapsed. */
     boolean groupsCollapsed;
+    /** Maximum number of inactive expansion choices retained. */
     int inactiveGroupHistoryLimit = 1000;
 
+    /**
+     * Creates the data grid declaration with grid whose query or presentation is being exercised.
+     *
+     * @param grid grid whose query or presentation is being exercised
+     */
     DataGridDeclaration(DataGrid<K, T> grid) {
         this.grid = grid;
         preview.getStyleClass().add("data-grid-preview-header");
@@ -74,6 +103,11 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
         });
     }
 
+    /**
+     * Selects the source used when the grid declaration is opened.
+     *
+     * @param value value to read or apply
+     */
     void setInitialSource(GridSource<K, T> value) {
         assigningInitialSource = true;
         try {
@@ -84,38 +118,62 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
         }
     }
 
+    /**
+     * Creates the test table's stable column definitions.
+     *
+     * @return column definitions in their declared order
+     */
     ObservableList<DataGridColumn> columns() {
         return columns;
     }
 
+    /**
+     * Exposes models backing the displayed rows for JavaFX observation and binding.
+     *
+     * @return observable models backing the displayed rows
+     */
     ObjectProperty<ObservableList<T>> itemsProperty() {
         return items;
     }
 
+    /**
+     * Exposes source of the values used by the operation for JavaFX observation and binding.
+     *
+     * @return observable source of the values used by the operation
+     */
     ObjectProperty<GridSource<K, T>> sourceProperty() {
         return source;
     }
 
+    /**
+     * Exposes preview.
+     *
+     * @return preview
+     */
     HBox preview() {
         return preview;
     }
 
+    /** Checks the declaration before initializing its runtime grid. */
     void beforeOpen() {
         requireFx();
         if (grid.isClosed() || grid.isInitialized())
             throw new IllegalStateException("Configure before initializing the grid");
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFx() {
         if (!Platform.isFxApplicationThread())
             throw new IllegalStateException("Use the JavaFX application thread");
     }
 
+    /** Updates the backing source after the declared item list changes. */
     private void changedItems() {
         requireFx();
         grid.refreshItems();
     }
 
+    /** Initializes the result surface and connects the declared source. */
     @SuppressWarnings("unchecked")
     void open() {
         var definitions = columns.stream().map(DataGridColumn::definition).toList();
@@ -205,6 +263,12 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
         }
     }
 
+    /**
+     * Creates the runtime presentation from the column declarations.
+     *
+     * @param row source row being read or displayed
+     * @return the runtime presentation from the column declarations
+     */
     private ResultRow render(T row) {
         HBox root = new HBox();
         root.setUserData(row);
@@ -217,6 +281,7 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
         return new ResultRow(root, cells, () -> {});
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         if (items.get() != null) items.get().removeListener(itemsChanged);

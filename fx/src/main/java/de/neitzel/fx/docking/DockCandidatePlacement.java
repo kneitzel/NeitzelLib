@@ -5,8 +5,18 @@ import java.util.function.BiFunction;
 
 /** Checks a concrete or area fallback against a detached plan before changing its ID order. */
 final class DockCandidatePlacement {
+    /** Initializes the dock candidate placement. */
     private DockCandidatePlacement() { }
 
+    /**
+     * Applies a resolved destination to the candidate layout.
+     *
+     * @param candidate proposed state to validate before committing it
+     * @param dockable content registered with the docking workspace
+     * @param target requested destination for the operation
+     * @param check validation or consent operation to apply
+     * @return the resulting dock failure
+     */
     static DockFailure place(DockLayoutCandidate candidate, Dockable dockable, DockTarget target,
                                      BiFunction<Dockable, ResolvedDockTarget, MoveCheck> check) {
         List<DockingManager.Group> destinations = switch (target) {
@@ -46,6 +56,13 @@ final class DockCandidatePlacement {
                 dockable.getId(), "No eligible destination exists", null) : firstFailure;
     }
 
+    /**
+     * Identifies the layout scope affected by the proposed placement.
+     *
+     * @param failure exception explaining the unsuccessful operation
+     * @param id identifier used to look up this entry
+     * @return the layout scope affected by the proposed placement
+     */
     static DockFailure affected(DockFailure failure, DockableId id) {
         return new DockFailure(failure.code(), id, failure.message(), failure.cause(), failure.messageKey());
     }

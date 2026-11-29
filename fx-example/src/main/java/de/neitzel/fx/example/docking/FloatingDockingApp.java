@@ -20,6 +20,7 @@ import javafx.stage.Stage;
 
 /** Demonstrates live editor transfers between the main window and floating windows. */
 public final class FloatingDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
         DockPane pane = new DockPane();
@@ -68,12 +69,27 @@ public final class FloatingDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Creates the editor content used by this example.
+     *
+     * @param id identifier used to look up this entry
+     * @param title human-readable label displayed for the content
+     * @param text characters read or displayed by the operation
+     * @return the editor content used by this example
+     */
     private static Dockable editor(String id, String title, String text) {
         Dockable editor = new Dockable(new DockableId(id), new TextArea(text));
         editor.setTitle(title);
         return editor;
     }
 
+    /**
+     * Builds a group hosted in the example floating window.
+     *
+     * @param manager manager that owns the target workspace
+     * @param id identifier used to look up this entry
+     * @return a group hosted in the example floating window
+     */
     private static DockTarget floatingGroup(DockingManager manager, DockableId id) {
         return manager.layout().windows().stream().filter(window -> !window.main())
                 .flatMap(window -> window.areas().stream()).flatMap(area -> area.groups().stream())
@@ -81,6 +97,14 @@ public final class FloatingDockingApp extends Application {
                 .map(group -> DockTarget.group(group.id())).orElse(null);
     }
 
+    /**
+     * Requests the selected item or group at the proposed position.
+     *
+     * @param manager manager that owns the target workspace
+     * @param editor editor receiving the draft, action or focus
+     * @param target requested destination for the operation
+     * @param notice label reporting the result of the attempted move
+     */
     private static void move(DockingManager manager, Dockable editor, DockTarget target, Label notice) {
         ActionResult result = manager.move(editor.getId(), target);
         notice.setText(result instanceof ActionResult.Rejected rejected ? rejected.failure().message()

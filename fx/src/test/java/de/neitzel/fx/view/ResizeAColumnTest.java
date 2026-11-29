@@ -26,6 +26,7 @@ class ResizeAColumnTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -34,6 +35,7 @@ class ResizeAColumnTest {
 
     /**
      * A drag widens one Column and leaves the other, the Sort, and the order alone.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aDragChangesOnlyThatColumn() throws Exception {
@@ -64,6 +66,7 @@ class ResizeAColumnTest {
 
     /**
      * Columns wider than the Table make the header wider than the viewport.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void wideColumnsScrollHorizontally() throws Exception {

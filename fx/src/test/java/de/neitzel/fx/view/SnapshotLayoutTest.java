@@ -12,8 +12,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Persistence reads the completed public layout without retaining live JavaFX content. */
 class SnapshotLayoutTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll static void startJavaFx() throws InterruptedException { FxThread.start(); }
 
+    /**
+     * Checks that snapshot keeps canonical aliases settings tab order and selection as immutable versioned data.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void snapshotKeepsCanonicalAliasesSettingsTabOrderAndSelectionAsImmutableVersionedData() throws Exception {
         FxThread.onFx(() -> {

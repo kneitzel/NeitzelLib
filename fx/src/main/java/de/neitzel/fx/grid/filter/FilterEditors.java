@@ -8,11 +8,27 @@ import java.util.function.Function;
 
 /** Editor availability never implies evaluation, persistence or adapter support. */
 public final class FilterEditors {
+    /**
+     * Associates an editor factory and condition types with supported evaluation capabilities.
+     *
+     * @param id identifier used to look up this entry
+     * @param capabilities operations and evaluations supported by the source or editor
+     * @param conditionTypes filter type identifiers handled by the editor
+     * @param factory creates a fresh instance when the owner needs it
+     */
     public record Registration(
             String id,
             FilterCapabilities capabilities,
             Set<String> conditionTypes,
             Function<FilterEditorContext, FilterEditor> factory) {
+        /**
+         * Initializes {@code Registration} for {@code FilterEditors}.
+         *
+         * @param id identifier used to look up this entry
+         * @param capabilities operations and evaluations supported by the source or editor
+         * @param conditionTypes filter type identifiers handled by the editor
+         * @param factory creates a fresh instance when the owner needs it
+         */
         public Registration {
             if (id == null || id.isBlank())
                 throw new IllegalArgumentException("Missing stable editor ID");
@@ -23,6 +39,11 @@ public final class FilterEditors {
             Objects.requireNonNull(factory);
         }
 
+        /**
+         * Checks the requested evaluation capability before offering the condition.
+         *
+         * @param executionId stable identifier of the source's filter evaluator
+         */
         public void requireEvaluation(String executionId) {
             boolean supported =
                     executionId.equals("local")
@@ -37,6 +58,11 @@ public final class FilterEditors {
                                 + "; register a compatible filter or change source");
         }
 
+        /**
+         * Checks that the editor and condition are compatible with the source.
+         *
+         * @param condition predicate checked against each candidate value
+         */
         public void validate(FilterCondition condition) {
             if (condition != null && !conditionTypes.contains(condition.typeId()))
                 throw new UnsupportedOperationException(
@@ -44,14 +70,26 @@ public final class FilterEditors {
         }
     }
 
+    /** Registrations shared by {@code register()} and {@code require()}. */
     private final Map<String, Registration> registrations = new LinkedHashMap<>();
 
+    /**
+     * Associates a factory and supported condition types with an editor identifier.
+     *
+     * @param registration mapping between editor identity, factory and evaluated conditions
+     */
     public void register(Registration registration) {
         if (registrations.putIfAbsent(registration.id(), registration) != null)
             throw new IllegalArgumentException(
                     "Duplicate editor registration: " + registration.id());
     }
 
+    /**
+     * Looks up an editor registration required by a column definition.
+     *
+     * @param id identifier used to look up this entry
+     * @return the resulting registration
+     */
     public Registration require(String id) {
         var registration = registrations.get(id);
         if (registration == null)
@@ -59,6 +97,11 @@ public final class FilterEditors {
         return registration;
     }
 
+    /**
+     * Creates the registry of editors for the bundled condition types.
+     *
+     * @return the registry of editors for the bundled condition types
+     */
     public static FilterEditors builtIns() {
         return builtIns(Set.of());
     }

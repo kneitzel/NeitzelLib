@@ -18,12 +18,17 @@ import javafx.scene.layout.BorderPane;
 /** A horizontal JavaFX toolbar with an optional dismissal button at its leading edge. */
 @DefaultProperty("items")
 public final class ToolBarPane extends BorderPane {
+    /** Control containing the toolbar's application actions. */
     private final ToolBar toolbar = new ToolBar();
+    /** Control invoking the toolbar's dismissal callback. */
     private final Button dismiss = new Button("×");
+    /** Whether the dismissal action is available. */
     private final BooleanProperty dismissible = new SimpleBooleanProperty(this, "dismissible");
+    /** Application callback receiving a dismissal request. */
     private final ObjectProperty<EventHandler<ActionEvent>> onDismiss =
             new SimpleObjectProperty<>(this, "onDismiss");
 
+    /** Creates the tool bar pane with its initial state. */
     public ToolBarPane() {
         getStyleClass().add("tool-bar-pane");
         setCenter(toolbar);
@@ -41,18 +46,63 @@ public final class ToolBarPane extends BorderPane {
         });
     }
 
+    /**
+     * Reads models backing the displayed rows.
+     *
+     * @return models backing the displayed rows
+     */
     public ObservableList<Node> getItems() {
         return toolbar.getItems();
     }
 
+    /**
+     * Exposes whether the dismissal action is available for JavaFX observation and binding.
+     *
+     * @return observable whether the dismissal action is available
+     */
     public BooleanProperty dismissibleProperty() { return dismissible; }
+    /**
+     * Reports whether the dismissal action is available.
+     *
+     * @return whether the dismissal action is available
+     */
     public boolean isDismissible() { return dismissible.get(); }
+    /**
+     * Updates whether the dismissal action is available.
+     *
+     * @param value value to read or apply
+     */
     public void setDismissible(boolean value) { dismissible.set(value); }
 
+    /**
+     * Exposes application callback receiving a dismissal request for JavaFX observation and binding.
+     *
+     * @return observable application callback receiving a dismissal request
+     */
     public ObjectProperty<EventHandler<ActionEvent>> onDismissProperty() { return onDismiss; }
+    /**
+     * Reads application callback receiving a dismissal request.
+     *
+     * @return application callback receiving a dismissal request
+     */
     public EventHandler<ActionEvent> getOnDismiss() { return onDismiss.get(); }
+    /**
+     * Updates application callback receiving a dismissal request.
+     *
+     * @param value value to read or apply
+     */
     public void setOnDismiss(EventHandler<ActionEvent> value) { onDismiss.set(value); }
 
+    /**
+     * Reads dismiss text.
+     *
+     * @return dismiss text
+     */
     public String getDismissText() { return dismiss.getAccessibleText(); }
+    /**
+     * Updates dismiss text.
+     *
+     * @param value value to read or apply
+     */
     public void setDismissText(String value) { dismiss.setAccessibleText(value); }
 }

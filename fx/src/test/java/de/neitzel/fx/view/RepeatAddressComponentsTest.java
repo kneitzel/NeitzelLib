@@ -34,6 +34,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -50,6 +51,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * Addresses are the address instances on the shared list.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void addressesAreTheAddressInstancesOnTheSharedList() throws Exception {
@@ -77,6 +79,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * Each address appears as its own form in list order.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void eachAddressAppearsAsItsOwnFormInListOrder() throws Exception {
@@ -105,6 +108,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * Adding and removing an address updates the pane and the entity.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void addingAndRemovingAnAddressUpdatesThePaneAndTheEntity() throws Exception {
@@ -143,6 +147,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * Selection is a separate attribute and the forms do not store it.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void selectionIsASeparateAttributeAndTheFormsDoNotStoreIt() throws Exception {
@@ -176,6 +181,7 @@ class RepeatAddressComponentsTest {
 
     /**
      * A second address form in the same document is another component.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aSecondAddressFormInTheSameDocumentIsAnotherComponent() throws Exception {
@@ -217,6 +223,7 @@ class RepeatAddressComponentsTest {
      * Runs one check on the JavaFX application thread.
      *
      * @param action the check
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     private static void onFx(FxAction action) throws Exception {
         if (Platform.isFxApplicationThread()) {

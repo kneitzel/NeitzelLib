@@ -8,11 +8,13 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Independent samples for the nested, repeated and table-row Address components. */
 public final class AddressPreviewProvider implements PreviewProvider<Address, ViewDependencies> {
+    /** {@inheritDoc} */
     @Override
     public Class<Address> modelType() {
         return Address.class;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PreviewSession<Address, ViewDependencies> open(String id) {
         if (!java.util.Set.of("address", "visit", "row").contains(id))

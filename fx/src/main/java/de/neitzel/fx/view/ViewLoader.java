@@ -47,6 +47,15 @@ public final class ViewLoader {
         return loadComponent(type, model, new ViewInstances(dependencies), models);
     }
 
+    /**
+     * Loads an FXML component with its dependencies in the current view context.
+     *
+     * @param type kind of value expected by the caller
+     * @param model application object represented by the view or result row
+     * @param context context in which the operation resolves its inputs
+     * @param models context providing the view models for this view
+     * @return an FXML component with its dependencies in the current view context
+     */
     private static LoadedView loadComponent(Class<? extends Parent> type, Object model,
                                             ViewInstances context, ViewModelContext models) {
         Objects.requireNonNull(model, "Component Model");
@@ -66,6 +75,15 @@ public final class ViewLoader {
         }
     }
 
+    /**
+     * Loads the FXML resource and associates the resulting view with its model context.
+     *
+     * @param fxml resource describing the view to load
+     * @param model application object represented by the view or result row
+     * @param context context in which the operation resolves its inputs
+     * @param lifetime scope owning listeners and resources for the view
+     * @return the FXML resource and associates the resulting view with its model context
+     */
     private static LoadedView load(URL fxml, Object model, ViewInstances context, ViewLifetime lifetime) {
         LoadSession session = LoadSession.nest();
         try {
@@ -108,6 +126,14 @@ public final class ViewLoader {
         }
     }
 
+    /**
+     * Resolves the resource bundle used by the FXML loader.
+     *
+     * @param context context in which the operation resolves its inputs
+     * @param fxml resource describing the view to load
+     * @param type kind of value expected by the caller
+     * @return the resource bundle used by the FXML loader
+     */
     static Messages resources(ViewInstances context, URL fxml, Class<?> type) {
         Localizer languages = context.localizer();
         return languages == null ? null : languages.forView(fxml, type);

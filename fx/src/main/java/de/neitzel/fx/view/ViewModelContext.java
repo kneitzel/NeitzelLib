@@ -11,24 +11,39 @@ import java.util.Map;
  */
 public final class ViewModelContext implements AutoCloseable {
 
+    /** Context providing the view models used by these views. */
     private final Map<Object, Object> viewModels = new IdentityHashMap<>();
+    /** Views shared by {@code openView()} and {@code close()}. */
     private final ViewLifetime views = new ViewLifetime(this);
+    /** Set after the owner releases its resources. */
     private boolean closed;
 
+    /**
+     * Creates a view-scoped lifetime inside this model context.
+     *
+     * @return a view-scoped lifetime inside this model context
+     */
     ViewLifetime openView() {
         checkOpen();
         return views.child();
     }
 
+    /**
+     * Exposes model-to-view-model resolution within this context.
+     *
+     * @return model-to-view-model resolution within this context
+     */
     Map<Object, Object> viewModels() {
         checkOpen();
         return viewModels;
     }
 
+    /** Rejects an operation when the view has already been released. */
     private void checkOpen() {
         if (closed) throw new IllegalStateException("ViewModelContext is closed");
     }
 
+    /** {@inheritDoc} */
     @Override
     public void close() {
         if (closed) return;

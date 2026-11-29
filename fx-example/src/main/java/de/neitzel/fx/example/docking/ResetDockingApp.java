@@ -25,6 +25,7 @@ import java.util.Optional;
 
 /** Demonstrates reset with live editors and atomic rejection under changed placement rules. */
 public final class ResetDockingApp extends Application {
+    /** {@inheritDoc} */
     @Override public void start(Stage stage) throws Exception {
         DockPane pane = FXMLLoader.load(DockingApp.class.getResource("Docking.fxml"));
         Button rearrange = new Button("Rearrange");
@@ -62,6 +63,12 @@ public final class ResetDockingApp extends Application {
         stage.show();
     }
 
+    /**
+     * Displays the outcome of the example's latest docking action.
+     *
+     * @param status observable outcome displayed for this operation
+     * @param result outcome produced by the operation
+     */
     private static void report(Label status, ActionResult result) {
         status.setText(switch (result) {
             case ActionResult.Applied ignored -> "Starting layout restored; all document contents remain open.";

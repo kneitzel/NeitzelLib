@@ -6,67 +6,132 @@ import javafx.beans.property.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Exercises generated view model through its observable behavior and failure cases. */
 public class GeneratedViewModelTest {
+    /** Supplies the node fixture for {@code GeneratedViewModelTest}. */
     public static class Node {
+        /** Name used to resolve the requested entry. */
         private String name = "sample";
+        /** Window inheriting theme settings from its owner. */
         private Node child;
 
+        /**
+         * Reads name used to resolve the requested entry.
+         *
+         * @return name used to resolve the requested entry
+         */
         public String getName() {
             return name;
         }
 
+        /**
+         * Updates name used to resolve the requested entry.
+         *
+         * @param n character value used by the operation
+         */
         public void setName(String n) {
             name = n;
         }
 
+        /**
+         * Reads window inheriting theme settings from its owner.
+         *
+         * @return window inheriting theme settings from its owner
+         */
         public Node getChild() {
             return child;
         }
 
+        /**
+         * Updates window inheriting theme settings from its owner.
+         *
+         * @param n target node for the input gesture
+         */
         public void setChild(Node n) {
             child = n;
         }
     }
 
+    /** Supplies the special fixture for {@code GeneratedViewModelTest}. */
     public static class Special extends Node {}
 
+    /** Supplies the generated fixture for {@code GeneratedViewModelTest}. */
     public static class Generated extends ViewModel {
+        /**
+         * Initializes the generated fixture for {@code GeneratedViewModelTest}.
+         *
+         * @param n target node for the input gesture
+         */
         public Generated(Node n) {
             super(n);
         }
 
+        /**
+         * Exposes name used to resolve the requested entry for JavaFX observation and binding.
+         *
+         * @return observable name used to resolve the requested entry
+         */
         public StringProperty nameProperty() {
             return (StringProperty) storedProperty("name");
         }
 
+        /**
+         * Exposes window inheriting theme settings from its owner for JavaFX observation and binding.
+         *
+         * @return observable window inheriting theme settings from its owner
+         */
         @SuppressWarnings("unchecked")
         public Property<Generated> childProperty() {
             return (Property<Generated>) (Property<?>) storedProperty("child");
         }
 
+        /**
+         * Exposes whether the condition matches absent column values for JavaFX observation and binding.
+         *
+         * @return observable whether the condition matches absent column values
+         */
         public Property<?> missingProperty() {
             return storedProperty("missing");
         }
     }
 
+    /** Supplies the custom fixture for {@code GeneratedViewModelTest}. */
     public static class Custom extends Generated {
+        /**
+         * Initializes the custom fixture for {@code GeneratedViewModelTest}.
+         *
+         * @param n target node for the input gesture
+         */
         public Custom(Node n) {
             super(n);
         }
     }
 
+    /** Supplies the other fixture for {@code GeneratedViewModelTest}. */
     public static class Other extends Generated {
+        /**
+         * Initializes the other fixture for {@code GeneratedViewModelTest}.
+         *
+         * @param n target node for the input gesture
+         */
         public Other(Node n) {
             super(n);
         }
     }
 
+    /** Supplies the specific fixture for {@code GeneratedViewModelTest}. */
     public static class Specific extends Generated {
+        /**
+         * Initializes the specific fixture for {@code GeneratedViewModelTest}.
+         *
+         * @param n n
+         */
         public Specific(Special n) {
             super(n);
         }
     }
 
+    /** Supplies the registry fixture for {@code GeneratedViewModelTest}. */
     @ViewModelRegistration(
             model = Node.class,
             generated = Generated.class,
@@ -76,11 +141,13 @@ public class GeneratedViewModelTest {
             generated = Specific.class,
             defaultType = Specific.class)
     public static class Registry implements ViewModelRegistry {
+        /** Initializes the registry fixture for {@code GeneratedViewModelTest}. */
         public Registry() {
             throw new AssertionError("Provider executed");
         }
     }
 
+    /** Checks that stored properties write back and share cycles and messages. */
     @Test
     void storedPropertiesWriteBackAndShareCyclesAndMessages() {
         Node n = new Node();
@@ -97,6 +164,7 @@ public class GeneratedViewModelTest {
         assertThrows(IllegalArgumentException.class, () -> ViewModels.of(n, Other.class));
     }
 
+    /** Checks that explicit and most specific defaults and null children. */
     @Test
     void explicitAndMostSpecificDefaultsAndNullChildren() {
         Node n = new Node();
@@ -107,19 +175,31 @@ public class GeneratedViewModelTest {
         assertThrows(IllegalArgumentException.class, () -> ViewModels.of(new Node(), String.class));
     }
 
+    /** Supplies the conflict fixture for {@code GeneratedViewModelTest}. */
     @ViewModelRegistration(
             model = Node.class,
             generated = Generated.class,
             defaultType = Other.class)
     public static class Conflict implements ViewModelRegistry {}
 
+    /** Supplies the failing fixture for {@code GeneratedViewModelTest}. */
     public static class Failing extends Generated {
+        /**
+         * Initializes the failing fixture for {@code GeneratedViewModelTest}.
+         *
+         * @param n target node for the input gesture
+         */
         public Failing(Node n) {
             super(n);
             throw new IllegalStateException("failed constructor");
         }
     }
 
+    /**
+     * Checks that conflicting services identify both origins.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void conflictingServicesIdentifyBothOrigins() throws Exception {
         var folder = java.nio.file.Files.createTempDirectory("viewmodel-services-");
@@ -143,6 +223,7 @@ public class GeneratedViewModelTest {
         }
     }
 
+    /** Checks that failed construction does not retain partial instance. */
     @Test
     void failedConstructionDoesNotRetainPartialInstance() {
         Node n = new Node();

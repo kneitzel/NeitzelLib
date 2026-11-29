@@ -13,11 +13,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Applications open and observe live content without MVVM. */
 class OpenDockablesTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation opens existing content in a named area before showing the window.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void opensExistingContentInANamedAreaBeforeShowingTheWindow() throws Exception {
         FxThread.onFx(() -> {
@@ -41,6 +51,11 @@ class OpenDockablesTest {
             assertFalse(stage.isShowing());
         });
     }
+    /**
+     * Checks that selecting a tab publishes the completed selection and active content.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void selectingATabPublishesTheCompletedSelectionAndActiveContent() throws Exception {
         FxThread.onFx(() -> {
@@ -64,6 +79,11 @@ class OpenDockablesTest {
                     .groups().getFirst().selectedDockableId());
         });
     }
+    /**
+     * Checks that standard fxml and java have the same captured layout.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void standardFxmlAndJavaHaveTheSameCapturedLayout() throws Exception {
         FxThread.onFx(() -> {
@@ -93,6 +113,11 @@ class OpenDockablesTest {
             assertInstanceOf(ActionResult.Applied.class, manager.open(project, DockTarget.area("tools")));
         });
     }
+    /**
+     * Checks that invalid definitions leave the pane available for a corrected attach.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void invalidDefinitionsLeaveThePaneAvailableForACorrectedAttach() throws Exception {
         FxThread.onFx(() -> {
@@ -109,6 +134,11 @@ class OpenDockablesTest {
             assertNotNull(DockingManager.attach(stage, pane, new DockingOptions()));
         });
     }
+    /**
+     * Checks that activation uses the content focus target and keeps it across global actions.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void activationUsesTheContentFocusTargetAndKeepsItAcrossGlobalActions() throws Exception {
         FxThread.onFx(() -> {
@@ -137,6 +167,11 @@ class OpenDockablesTest {
             assertSame(second, stage.getScene().getFocusOwner());
         });
     }
+    /**
+     * Checks that actual content focus activates and is remembered for the next activation.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void actualContentFocusActivatesAndIsRememberedForTheNextActivation() throws Exception {
         FxThread.onFx(() -> {
@@ -163,6 +198,11 @@ class OpenDockablesTest {
             assertSame(first, stage.getScene().getFocusOwner());
         });
     }
+    /**
+     * Checks that duplicate open retains content and binding without moving it.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void duplicateOpenRetainsContentAndBindingWithoutMovingIt() throws Exception {
         FxThread.onFx(() -> {
@@ -197,6 +237,11 @@ class OpenDockablesTest {
         });
     }
 
+    /**
+     * Checks that attach requires the matching scene and exclusive pane and stage.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void attachRequiresTheMatchingSceneAndExclusivePaneAndStage() throws Exception {
         FxThread.onFx(() -> {

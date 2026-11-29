@@ -9,33 +9,116 @@ import java.util.Objects;
 /** Immutable partial update: null getters mean unspecified, while false is an explicit value. */
 @Value @Builder
 public class DockGroupChanges {
+    /** Edge on which tab headers appear. */
     Side tabSide;
+    /** Policy controlling behavior for this request. */
     DockGroupMode mode;
+    /** Preferred extent in logical pixels. */
     Double preferredWidth;
+    /** Preferred extent in logical pixels. */
     Double preferredHeight;
+    /** Bound on the allowed column width in logical pixels. */
     Double minimumWidth;
+    /** Smallest allowed height in logical pixels. */
     Double minimumHeight;
+    /** Whether the group survives removal of its contents. */
     Boolean persistent;
+    /** Whether a group with no tabs remains visible. */
     Boolean visibleWhenEmpty;
+    /** Whether empty content relinquishes its layout allocation. */
     Boolean releaseSpaceWhenEmpty;
+    /** Whether the user can collapse the group. */
     Boolean collapsible;
+    /** Splits allowed by the group definition. */
     SplitDirections splitDirections;
 
     /** Builder accepts primitive dimensions/flags and requires non-null enum settings. */
     public static class DockGroupChangesBuilder {
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder mode(DockGroupMode value) { mode = Objects.requireNonNull(value); return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder tabSide(Side value) { tabSide = Objects.requireNonNull(value); return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder preferredWidth(double value) { preferredWidth = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder preferredHeight(double value) { preferredHeight = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder minimumWidth(double value) { minimumWidth = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder minimumHeight(double value) { minimumHeight = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder persistent(boolean value) { persistent = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder visibleWhenEmpty(boolean value) { visibleWhenEmpty = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder releaseSpaceWhenEmpty(boolean value) { releaseSpaceWhenEmpty = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder collapsible(boolean value) { collapsible = value; return this; }
+        /**
+         * Records an explicit replacement for this group setting for the next layout update.
+         *
+         * @param value value to read or apply
+         * @return the resulting dock group changes builder
+         */
         public DockGroupChangesBuilder splitDirections(SplitDirections value) { splitDirections = Objects.requireNonNull(value); return this; }
     }
 
+    /**
+     * Resolves the effective setting while preserving unspecified group values.
+     *
+     * @param current state observed before applying the pending change
+     * @return the effective setting while preserving unspecified group values
+     */
     DockGroupChanges resolved(DockGroupDefinition current) {
         return builder()
                 .mode(mode == null ? current.getMode() : mode)
@@ -52,6 +135,11 @@ public class DockGroupChanges {
                 .build();
     }
 
+    /**
+     * Applies the requested setting changes to the supplied group definition.
+     *
+     * @param target requested destination for the operation
+     */
     void applyTo(DockGroupDefinition target) {
         if (mode != null) target.setMode(mode);
         if (tabSide != null) target.setTabSide(tabSide);

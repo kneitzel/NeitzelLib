@@ -4,12 +4,30 @@ import de.neitzel.grid.*;
 
 import java.util.*;
 
+/**
+ * Describes the column, committed condition and available candidates for an editor session.
+ *
+ * @param columnId identifier of the column in the query schema
+ * @param configuration settings applied to the target operation
+ * @param committed condition currently applied to the displayed results
+ * @param otherFilters conditions on other columns that constrain the candidate set
+ * @param checklist candidate enumeration policy for the filter editor
+ */
 public record FilterEditorContext(
         String columnId,
         FilterColumn configuration,
         FilterCondition committed,
         List<FilterCondition> otherFilters,
         FilterColumn.Checklist checklist) {
+    /**
+     * Creates the filter editor context with identifier of the column in the query schema, settings applied to the target operation.
+     *
+     * @param columnId identifier of the column in the query schema
+     * @param configuration settings applied to the target operation
+     * @param committed condition currently applied to the displayed results
+     * @param otherFilters conditions on other columns that constrain the candidate set
+     * @param checklist candidate enumeration policy for the filter editor
+     */
     public FilterEditorContext {
         Objects.requireNonNull(columnId);
         Objects.requireNonNull(configuration);

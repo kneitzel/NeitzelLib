@@ -18,11 +18,24 @@ import lombok.Getter;
 /**
  * A Command that runs one JavaFX Task at a time on a caller-provided executor.
  * Create and use it, including its Command and state, on the JavaFX application thread.
+ * @param <T> element type handled by this operation
  */
 public final class AsyncCommand<T> implements AutoCloseable {
 
     /** The execution phase reported to the View. */
-    public enum Phase { IDLE, RUNNING, SUCCEEDED, FAILED, CANCELLED, CLOSED }
+    public enum Phase {
+        /** No operation is currently running. */
+        IDLE,
+        /** Execution has started and a terminal outcome is still pending. */
+        RUNNING,
+        /** The operation completed successfully. */
+        SUCCEEDED,
+        /** An operation failed and diagnostic information is available. */
+        FAILED,
+        /** Execution was canceled before publishing a successful result. */
+        CANCELLED,
+        /** The owner has released its resources and accepts no more work. */
+        CLOSED }
 
     /**
      * One observation of an execution, published on the FX application thread.
@@ -36,11 +49,20 @@ public final class AsyncCommand<T> implements AutoCloseable {
      */
     public record State<T>(Phase phase, T result, Throwable error, double progress, String message) {
 
-        /** Returns whether an execution occupies this Command's worker slot. */
+        /** Returns whether an execution occupies this Command's worker slot.
+         * @return whether an execution occupies this Command's worker slot
+         */
         public boolean running() {
             return phase == Phase.RUNNING;
         }
 
+        /**
+         * Wraps an asynchronous operation in a command with observable execution state.
+         *
+         * @param <T> element type handled by this operation
+         * @param phase current stage of the operation
+         * @return the resulting state
+         */
         private static <T> State<T> of(Phase phase) {
             return new State<>(phase, null, null, -1, "");
         }
@@ -49,10 +71,15 @@ public final class AsyncCommand<T> implements AutoCloseable {
     /** The Command shared by controls, FXML bindings and keyboard actions. */
     @Getter
     private final Command command;
+    /** Current immutable operation status. */
     private final ReadOnlyObjectWrapper<State<T>> state = new ReadOnlyObjectWrapper<>(State.of(Phase.IDLE));
+    /** Executor on which work is scheduled. */
     private final Executor executor;
+    /** Tasks used by {@code start()}. */
     private final Supplier<? extends Task<T>> tasks;
+    /** Cancellable used by {@code cancel()}. */
     private final boolean cancellable;
+    /** State observed before applying the pending change. */
     private Execution current;
 
     /**
@@ -86,12 +113,16 @@ public final class AsyncCommand<T> implements AutoCloseable {
         command = new Command(canStart, this::start);
     }
 
-    /** Returns the current observation of the command. */
+    /** Returns the current observation of the command.
+     * @return current immutable operation status
+     */
     public State<T> getState() {
         return state.get();
     }
 
-    /** Returns a read-only property for observing progress and completion together. */
+    /** Returns a read-only property for observing progress and completion together.
+     * @return observable current immutable operation status
+     */
     public ReadOnlyObjectProperty<State<T>> stateProperty() {
         return state.getReadOnlyProperty();
     }
@@ -123,6 +154,7 @@ public final class AsyncCommand<T> implements AutoCloseable {
         state.set(State.of(Phase.CLOSED));
     }
 
+    /** Starts a fresh command execution and publishes its active state. */
     private void start() {
         if (current != null || getState().phase() == Phase.CLOSED) return;
         var execution = new Execution();
@@ -142,6 +174,12 @@ public final class AsyncCommand<T> implements AutoCloseable {
         }
     }
 
+    /**
+     * Completes the current execution and publishes its terminal state.
+     *
+     * @param execution handle retaining the current work and its cancellation state
+     * @param terminal state to publish when this command execution completes
+     */
     private void finish(Execution execution, State<T> terminal) {
         if (current != execution) return;
         current = null;
@@ -152,11 +190,15 @@ public final class AsyncCommand<T> implements AutoCloseable {
     /** Identifies one execution, with FX-thread observations and a worker-thread completion flag. */
     private final class Execution {
 
+        /** Operation to execute when the caller is ready. */
         private Task<T> task;
+        /** Working shared by {@code run()} and {@code finishCancellation()}. */
         private final AtomicBoolean working = new AtomicBoolean();
+        /** Control displaying the demonstration's progress. */
         private final InvalidationListener progress = ignored -> {
             if (current == this) state.set(observation(Phase.RUNNING, null, null));
         };
+        /** Current stage of the operation. */
         private final ChangeListener<Worker.State> phase = (observable, before, after) -> {
             if (current != this) return;
             switch (after) {
@@ -167,6 +209,11 @@ public final class AsyncCommand<T> implements AutoCloseable {
             }
         };
 
+        /**
+         * Attaches the running task to the current command execution.
+         *
+         * @param started JavaFX task started for this command invocation
+         */
         private void attach(Task<T> started) {
             task = started;
             started.progressProperty().addListener(progress);
@@ -174,6 +221,7 @@ public final class AsyncCommand<T> implements AutoCloseable {
             started.stateProperty().addListener(phase);
         }
 
+        /** Invokes the supplied command operation for the current execution. */
         private void run() {
             working.set(true);
             try {
@@ -184,16 +232,26 @@ public final class AsyncCommand<T> implements AutoCloseable {
             }
         }
 
+        /** Publishes completion of the command's cancellation path. */
         private void finishCancellation() {
             if (current == this && !working.get()) {
                 finish(this, observation(Phase.CANCELLED, null, null));
             }
         }
 
+        /**
+         * Opens an observation of the command's lifecycle.
+         *
+         * @param phase current stage of the operation
+         * @param result outcome produced by the operation
+         * @param error exception explaining the unsuccessful operation
+         * @return the resulting state
+         */
         private State<T> observation(Phase phase, T result, Throwable error) {
             return new State<>(phase, result, error, task.getProgress(), task.getMessage());
         }
 
+        /** Releases the view's observation of the running command. */
         private void detach() {
             if (task != null) {
                 task.progressProperty().removeListener(progress);

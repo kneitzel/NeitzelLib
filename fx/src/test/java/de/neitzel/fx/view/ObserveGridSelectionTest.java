@@ -16,13 +16,24 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/** Exercises observe grid selection through its observable behavior and failure cases. */
 class ObserveGridSelectionTest {
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
     }
 
+    /**
+     * Verifies that the implementation publishes one coherent change to the view and stops after close.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void publishesOneCoherentChangeToTheViewAndStopsAfterClose() throws Exception {
         var first = new Item(1, "Alpha");
@@ -77,6 +88,11 @@ class ObserveGridSelectionTest {
         }
     }
 
+    /**
+     * Verifies that the implementation keeps unloaded keys through paging filters deletion and restoration.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void keepsUnloadedKeysThroughPagingFiltersDeletionAndRestoration() throws Exception {
         var first = new Item(1, "Alpha");

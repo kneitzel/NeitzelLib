@@ -14,9 +14,21 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/** Exercises data grid through its observable behavior and failure cases. */
 class DataGridTest {
+    /**
+     * Test data carrying id, text for {@code DataGridTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @param text characters read or displayed by the operation
+     */
     record Item(long id, String text) {}
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         CountDownLatch ready = new CountDownLatch(1);
@@ -28,16 +40,34 @@ class DataGridTest {
         assertTrue(ready.await(10, TimeUnit.SECONDS));
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param code stable classification of the requested outcome
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void fx(Runnable code) throws Exception {
         FutureTask<Void> task = new FutureTask<>(code, null);
         Platform.runLater(task);
         task.get(10, TimeUnit.SECONDS);
     }
 
+    /**
+     * Executes queued work until the fixture has no pending tasks.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void drain() throws Exception {
         for (int i = 0; i < 4; i++) fx(() -> {});
     }
 
+    /**
+     * Provides the grid step used by {@code DataGridTest}.
+     *
+     * @param items models backing the displayed rows
+     * @param disposed whether resource cleanup has completed
+     * @return the grid step used by {@code DataGridTest}
+     */
     static DataGrid<Long, Item> grid(List<Item> items, AtomicInteger disposed) {
         var source =
                 new MemoryGridSource<Long, Item>(
@@ -114,6 +144,11 @@ class DataGridTest {
         }
     }
 
+    /**
+     * Checks that viewport uses available height and grows with grid.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void viewportUsesAvailableHeightAndGrowsWithGrid() throws Exception {
         fx(() -> {
@@ -137,6 +172,11 @@ class DataGridTest {
         });
     }
 
+    /**
+     * Checks that paging filtering selection and all use coordinator without changing legacy table.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pagingFilteringSelectionAndAllUseCoordinatorWithoutChangingLegacyTable() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, Item>>();
@@ -217,6 +257,11 @@ class DataGridTest {
                 });
     }
 
+    /**
+     * Checks that pending guard does not publish after grid closes.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pendingGuardDoesNotPublishAfterGridCloses() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, Item>>();
@@ -237,6 +282,11 @@ class DataGridTest {
                                 ref.get().stateProperty().get().phase()));
     }
 
+    /**
+     * Checks that successful source replacement clears selection and publishes on fx.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void successfulSourceReplacementClearsSelectionAndPublishesOnFx() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, Item>>();

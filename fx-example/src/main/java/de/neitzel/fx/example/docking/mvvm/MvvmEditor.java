@@ -23,20 +23,38 @@ import lombok.Getter;
 
 /** Application adapter: one loaded View becomes ordinary Dockable content. */
 public final class MvvmEditor implements AutoCloseable {
+    /** Application object represented by the view or result row. */
     @Getter private final Note model = new Note("Edit this note, then move or float its tab.");
+    /** Context providing the view models used by these views. */
     private final ViewModelContext models = new ViewModelContext();
+    /** Presentation node or object associated with the model. */
     @Getter private final LoadedView view;
+    /** Content registered with the docking workspace. */
     @Getter private final Dockable dockable;
+    /** Characters read or displayed by the operation. */
     private final Property<String> text;
+    /** Observable outcome displayed for this operation. */
     private final Label status;
+    /** Clear action or flag selected by the caller. */
     private final Button clear;
+    /** Binding kept for the lifetime of the open editor. */
     private final StringBinding titleBinding;
+    /** Binding kept for the lifetime of the open editor. */
     private final StringBinding statusBinding;
+    /** Editor contents captured by the last successful save. */
     private String checkpoint;
+    /** Prevents releasing the same view resources twice. */
     private boolean released;
+    /** Whether local changes still need to be saved. */
     private final ReadOnlyBooleanWrapper dirty = new ReadOnlyBooleanWrapper(this, "dirty");
+    /** Listener observing edits to the active document. */
     private final ChangeListener<String> changed = (observable, old, current) -> dirty.set(!java.util.Objects.equals(checkpoint, current));
 
+    /**
+     * Creates the mvvm editor with identifier used to look up this entry.
+     *
+     * @param id identifier used to look up this entry
+     */
     @SuppressWarnings("unchecked")
     public MvvmEditor(String id) {
         var dependencies = new NeitzelViewDependencies(new ApplicationContext(MvvmEditor.class), Set.of());
@@ -60,6 +78,11 @@ public final class MvvmEditor implements AutoCloseable {
         dockable.setOnDiscarded(this::close);
     }
 
+    /**
+     * Exposes observable changes to the editor's unsaved state.
+     *
+     * @return observable whether local changes still need to be saved
+     */
     public ReadOnlyBooleanProperty dirtyProperty() { return dirty.getReadOnlyProperty(); }
 
     /** Records an in-memory checkpoint; this example does not write a file. */

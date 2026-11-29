@@ -9,9 +9,15 @@ import java.util.Locale;
 
 /** Builds one window's menu bar, using the native application Quit item on macOS. */
 public final class PlatformMenuBar {
+    /** Initializes the platform menu bar. */
     private PlatformMenuBar() {}
 
-    /** Supply fresh menus and a localized quit action for each window. */
+    /** Supply fresh menus and a localized quit action for each window.
+     * @param file filesystem location read or written by this operation
+     * @param quit callback requesting application shutdown
+     * @param otherMenus additional menus inserted beside the platform application menu
+     * @return the resulting menu bar
+     */
     public static MenuBar create(Menu file, MenuItem quit, Menu... otherMenus) {
         var bar = new MenuBar(file);
         bar.getMenus().addAll(otherMenus);

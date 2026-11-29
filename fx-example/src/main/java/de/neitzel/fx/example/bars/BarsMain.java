@@ -4,6 +4,7 @@ import javafx.application.Application;
 
 /** Plain launcher for the standalone bars example, usable on the classpath. */
 public final class BarsMain {
+    /** Initializes the bars main. */
     private BarsMain() {
     }
 

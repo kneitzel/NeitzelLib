@@ -16,19 +16,32 @@ import java.util.*;
 
 /** Runnable state gallery; no stored preference, source credentials or application data. */
 public final class ThemeGallery extends VBox implements AutoCloseable {
+    /** Themes shared by {@code install()} and {@code close()}. */
     public final ThemeManager themes = new ThemeManager();
-    public final Button normal = new Button("Normal"),
-            hovered = new Button("Hovered"),
-            focused = new Button("Focused"),
-            disabled = new Button("Disabled");
-    public final TextField invalid = new TextField("invalid input"),
-            draft = new TextField("An unfinished edit survives theme changes");
-    public final Label error = new Label("! Invalid value — check the input"),
-            warning = new Label("! Warning — review this value");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final Button normal = new Button("Normal");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final Button hovered = new Button("Hovered");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final Button focused = new Button("Focused");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final Button disabled = new Button("Disabled");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final TextField invalid = new TextField("invalid input");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final TextField draft = new TextField("An unfinished edit survives theme changes");
+    /** Exception explaining the unsuccessful operation. */
+    public final Label error = new Label("! Invalid value — check the input");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
+    public final Label warning = new Label("! Warning — review this value");
+    /** Sample control demonstrating this presentation state in the theme gallery. */
     public final TableView<String> standard = new TableView<>();
+    /** Grid whose query or presentation is being exercised. */
     public final DataGrid<Integer, String> grid;
+    /** Detached surface used to demonstrate theme propagation. */
     private final List<Stage> floating = new ArrayList<>();
 
+    /** Creates the theme gallery with its initial state. */
     public ThemeGallery() {
         setSpacing(12);
         setStyle("-fx-padding: 18;");
@@ -158,10 +171,16 @@ public final class ThemeGallery extends VBox implements AutoCloseable {
                         failure);
     }
 
+    /**
+     * Installs the theme selector and sample controls.
+     *
+     * @param scene JavaFX scene being installed or updated
+     */
     public void install(Scene scene) {
         themes.register(scene);
     }
 
+    /** Releases the resources owned by {@code ThemeGallery}. */
     public void close() {
         grid.close();
         for (var stage : floating) stage.close();

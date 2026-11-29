@@ -24,11 +24,21 @@ import static org.mockito.Mockito.verify;
 
 /** Activating a background window is an applied action even when its selected tab stays the same. */
 class ActivateDockingWindowTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
     }
 
+    /**
+     * Checks that activating the same content in a background window reports applied.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void activatingTheSameContentInABackgroundWindowReportsApplied() throws Exception {
         FxThread.onFx(() -> {

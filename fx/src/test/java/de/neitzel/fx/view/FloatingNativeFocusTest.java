@@ -35,14 +35,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Real keyboard input after tab-menu transfers; run only with an exclusive desktop slot. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeFocusTest", matches = "true")
 class FloatingNativeFocusTest {
+    /** Digits used by {@code nativeTypingContinuesWithoutClicksAfterFloatCrossWindowMoveAndReturn()}. */
     private static final int[] DIGITS = {KeyEvent.VK_1, KeyEvent.VK_2, KeyEvent.VK_3, KeyEvent.VK_4};
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that native typing continues without clicks after float cross window move and return.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     @Timeout(20)
     void nativeTypingContinuesWithoutClicksAfterFloatCrossWindowMoveAndReturn() throws Exception {
@@ -88,6 +99,15 @@ class FloatingNativeFocusTest {
         }
     }
 
+    /**
+     * Sends native typing to the currently focused notes control.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param fixture test state shared by the steps of this scenario
+     * @param key stable key identifying the entry
+     * @param expected outcome expected from the exercised behavior
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void typeIntoFocusedNotes(Robot robot, Fixture fixture, int key, String expected) throws Exception {
         // Observe focus only. Do not repair it with a click, activate(), or requestFocus().
         await(() -> fixture.notes.getScene().getWindow().isFocused()
@@ -102,6 +122,13 @@ class FloatingNativeFocusTest {
         });
     }
 
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param failure exception explaining the unsuccessful operation
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void await(BooleanSupplier condition, String failure) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         AtomicReference<Boolean> ready = new AtomicReference<>(false);
@@ -112,6 +139,13 @@ class FloatingNativeFocusTest {
         assertTrue(ready.get(), failure);
     }
 
+    /**
+     * Provides the command step used by {@code FloatingNativeFocusTest}.
+     *
+     * @param content user interface content associated with the dockable
+     * @param label display text corresponding to the stored value
+     * @param childTitle window title used to identify the child fixture
+     */
     private static void command(TextArea content, String label, String childTitle) {
         ContextMenu menu = content.getScene().getRoot().lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .flatMap(tabs -> tabs.getTabs().stream()).filter(tab -> tab.getContent() == content)
@@ -128,6 +162,12 @@ class FloatingNativeFocusTest {
         } finally { menu.hide(); }
     }
 
+    /**
+     * Provides the fixture step used by {@code FloatingNativeFocusTest}.
+     *
+     * @return the fixture step used by {@code FloatingNativeFocusTest}
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static Fixture fixture() throws Exception {
         AtomicReference<Fixture> result = new AtomicReference<>();
         FxThread.onFx(() -> {
@@ -153,5 +193,14 @@ class FloatingNativeFocusTest {
         return result.get();
     }
 
+    /**
+     * Test data carrying main, other, manager, notes, readme for {@code FloatingNativeFocusTest}.
+     *
+     * @param main primary workspace window
+     * @param other second value used in the comparison
+     * @param manager manager that owns the target workspace
+     * @param notes editor receiving the scenario's text or focus
+     * @param readme example editor containing the readme document
+     */
     private record Fixture(Stage main, Stage other, DockingManager manager, TextArea notes, TextArea readme) { }
 }

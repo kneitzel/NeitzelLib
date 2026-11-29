@@ -32,6 +32,7 @@ final class RepeatApplier {
      * @param viewModel the ViewModel for this View, or a replacement that exposes the collection by name
      * @param repeat    the declaration
      * @param context   the container that creates each Component
+     * @param lifetime scope owning listeners and resources for the view
      */
     static void apply(Map<String, Object> namespace, Object viewModel, Repeat repeat,
                       ViewInstances context, ViewLifetime lifetime) {
@@ -79,6 +80,9 @@ final class RepeatApplier {
      * @param type    the Component class
      * @param context the container that creates each Component
      * @param values  the collection
+     * @param lifetime scope owning listeners and resources for the view
+     * @param offset zero-based position of the first requested entry
+     * @param children nested elements in display order
      */
     @SuppressWarnings("unchecked")
     private static void listen(Pane pane, Class<?> type, ViewInstances context, ObservableList<?> values,
@@ -111,6 +115,7 @@ final class RepeatApplier {
      * @param context the container
      * @param element the Model instance
      * @return the loaded Component
+     * @param owner object responsible for the target's lifecycle
      */
     private static RepeatedChild child(Class<?> type, ViewInstances context, Object element,
                                        ViewLifetime owner) {
@@ -125,6 +130,12 @@ final class RepeatApplier {
         }
     }
 
+    /**
+     * Couples a generated child view to the lifetime owning its bindings.
+     *
+     * @param node scene-graph node participating in the operation
+     * @param lifetime scope owning listeners and resources for the view
+     */
     private record RepeatedChild(Node node, ViewLifetime lifetime) {}
 
     /**

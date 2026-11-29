@@ -7,7 +7,9 @@ import java.util.Optional;
 /** Attachment options. Additional policies are introduced with their operations. */
 @Getter @Setter
 public final class DockingOptions {
+    /** Policy governing how a primary-stage close request reaches the workspace. */
     private MainWindowCloseMode mainWindowCloseMode = MainWindowCloseMode.AUTOMATIC;
+    /** Application decision evaluated before committing workspace shutdown. */
     private java.util.function.Function<ShutdownRequest, java.util.concurrent.CompletionStage<ShutdownDecision>> beforeShutdown =
             request -> java.util.concurrent.CompletableFuture.completedFuture(ShutdownDecision.PROCEED);
     /**
@@ -28,7 +30,10 @@ public final class DockingOptions {
      * @param resourceBundle application translations, or {@code null} for the built-in docking wording
      */
     private java.util.ResourceBundle resourceBundle;
+    /** Application policy checked before installing the proposed docking target. */
     private PlacementRule placementRule = (dockable, target) -> Optional.empty();
+    /** Destination used when a requested placement cannot be restored. */
     private DockTarget fallbackTarget;
+    /** Application hook configuring a prepared floating stage. */
     private java.util.function.Consumer<FloatingWindowConfiguration> floatingWindowCustomizer = configuration -> { };
 }

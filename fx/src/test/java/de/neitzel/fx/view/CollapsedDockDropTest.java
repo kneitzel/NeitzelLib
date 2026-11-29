@@ -34,12 +34,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A collapsed tool rail is a destination without opening merely for a preview. */
 class CollapsedDockDropTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that a preview and escape keep the rail collapsed but dropping opens its remembered width.
+     *
+     * @param side edge determining placement or geometry
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest
     @EnumSource(value = Side.class, names = {"LEFT", "RIGHT"})
     void aPreviewAndEscapeKeepTheRailCollapsedButDroppingOpensItsRememberedWidth(Side side) throws Exception {
@@ -108,22 +119,51 @@ class CollapsedDockDropTest {
         });
     }
 
+    /**
+     * Provides the group step used by {@code CollapsedDockDropTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @return the group step used by {@code CollapsedDockDropTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().value().equals("tools")).findFirst().orElseThrow().groups().getFirst();
     }
 
+    /**
+     * Provides the tabs step used by {@code CollapsedDockDropTest}.
+     *
+     * @param pane JavaFX container responsible for the controls
+     * @param id identifier used to look up this entry
+     * @return the tabs step used by {@code CollapsedDockDropTest}
+     */
     private static TabPane tabs(DockPane pane, DockableId id) {
         return pane.lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .filter(tabs -> tabs.getTabs().stream().anyMatch(tab -> id.equals(tab.getUserData())))
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the header step used by {@code CollapsedDockDropTest}.
+     *
+     * @param tabs tabs participating in this layout operation
+     * @param id identifier used to look up this entry
+     * @return the header step used by {@code CollapsedDockDropTest}
+     */
     private static Node header(TabPane tabs, DockableId id) {
         return tabs.lookup("#" + tabs.getTabs().stream().filter(tab -> id.equals(tab.getUserData()))
                 .findFirst().orElseThrow().getId());
     }
 
+    /**
+     * Provides the mouse step used by {@code CollapsedDockDropTest}.
+     *
+     * @param source source of the values used by the operation
+     * @param type kind of value expected by the caller
+     * @param screenX pointer coordinate in the screen coordinate system
+     * @param screenY pointer coordinate in the screen coordinate system
+     * @param down whether the specified button or key is pressed
+     */
     private static void mouse(Node source, javafx.event.EventType<MouseEvent> type,
                               double screenX, double screenY, boolean down) {
         var local = source.screenToLocal(screenX, screenY);

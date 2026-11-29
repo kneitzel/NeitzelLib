@@ -32,12 +32,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Floating commands are exercised through visible tab menus and public layout state. */
 class FloatingTabsByMenuTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that tab menus float and return the same editor without losing its selection.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void tabMenusFloatAndReturnTheSameEditorWithoutLosingItsSelection() throws Exception {
         FxThread.onFx(() -> {
@@ -97,6 +107,11 @@ class FloatingTabsByMenuTest {
         });
     }
 
+    /**
+     * Checks that the move menu offers another floating windows group.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void theMoveMenuOffersAnotherFloatingWindowsGroup() throws Exception {
         FxThread.onFx(() -> {
@@ -143,6 +158,11 @@ class FloatingTabsByMenuTest {
         });
     }
 
+    /**
+     * Checks that a main window only tab explains its disabled floating commands.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void aMainWindowOnlyTabExplainsItsDisabledFloatingCommands() throws Exception {
         FxThread.onFx(() -> {
@@ -186,12 +206,25 @@ class FloatingTabsByMenuTest {
         });
     }
 
+    /**
+     * Provides the tab step used by {@code FloatingTabsByMenuTest}.
+     *
+     * @param content user interface content associated with the dockable
+     * @return the tab step used by {@code FloatingTabsByMenuTest}
+     */
     private static Tab tab(TextArea content) {
         return content.getScene().getRoot().lookupAll(".tab-pane").stream().map(TabPane.class::cast)
                 .flatMap(tabs -> tabs.getTabs().stream()).filter(tab -> tab.getContent() == content)
                 .findFirst().orElseThrow();
     }
 
+    /**
+     * Provides the item step used by {@code FloatingTabsByMenuTest}.
+     *
+     * @param menu menu presenting the target actions
+     * @param label display text corresponding to the stored value
+     * @return the item step used by {@code FloatingTabsByMenuTest}
+     */
     private static MenuItem item(ContextMenu menu, String label) {
         MenuItem item = menu.getItems().stream().filter(candidate -> candidate.getText().startsWith(label))
                 .findFirst().orElse(null);

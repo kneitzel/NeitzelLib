@@ -23,23 +23,40 @@ import javafx.scene.web.WebView;
  * Loading a replacement, clearing or closing cancels pending work and revokes permission.
  */
 public final class HtmlViewer extends BorderPane implements AutoCloseable {
+    /** Embedded WebView presenting the prepared HTML. */
     private final WebView browser = new WebView();
+    /** Worker or task responsible for sanitizing the next presentation. */
     private final ReadOnlyBooleanWrapper preparing = new ReadOnlyBooleanWrapper();
+    /** Observable flag tracking preparation and display of the current document. */
     private final ReadOnlyBooleanWrapper loading = new ReadOnlyBooleanWrapper(this, "loading");
+    /** Exception explaining the unsuccessful operation. */
     private final ReadOnlyObjectWrapper<Throwable> error = new ReadOnlyObjectWrapper<>(this, "error");
+    /** Whether the document contains eligible remote images. */
     private final ReadOnlyBooleanWrapper externalImagesAvailable = new ReadOnlyBooleanWrapper(this, "externalImagesAvailable");
+    /** Whether remote images are allowed in the current presentation. */
     private final ReadOnlyBooleanWrapper externalImagesAllowed = new ReadOnlyBooleanWrapper(this, "externalImagesAllowed");
+    /** Whether the viewer shows its external-media action. */
     private final BooleanProperty mediaButtonVisible = new SimpleBooleanProperty(this, "mediaButtonVisible", true);
+    /** Label for loading the document's external images. */
     private final StringProperty mediaLoadText = new SimpleStringProperty(this, "mediaLoadText", "Load external media");
+    /** Label for reloading external images. */
     private final StringProperty mediaReloadText = new SimpleStringProperty(this, "mediaReloadText", "Reload external media");
+    /** Tooltip for the external-media action. */
     private final StringProperty mediaTooltipText = new SimpleStringProperty(this, "mediaTooltipText", "Loads external images for this viewer only and contacts their servers.");
+    /** Message displayed when no external images are available. */
     private final StringProperty noExternalMediaText = new SimpleStringProperty(this, "noExternalMediaText", "No resolvable external image addresses found.");
+    /** HTML supplied by the application for display. */
     private final StringProperty html = new SimpleStringProperty(this, "html");
+    /** Document retained for restoring or presenting its state. */
     private HtmlDocument document;
+    /** Operation retained until its decision or result becomes available. */
     private Task<HtmlDocument> pending;
+    /** Serial distinguishing the current operation from superseded work. */
     private long generation;
+    /** Set after the owner releases its resources. */
     private boolean closed;
 
+    /** Creates the html viewer with its initial state. */
     public HtmlViewer() {
         getStyleClass().add("html-viewer");
         html.addListener((observable, before, value) -> {
@@ -80,21 +97,33 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         setCenter(new StackPane(browser, progress, failure));
     }
 
-    /** Prepare a file on an owned virtual thread, then display it offline. */
+    /** Prepare a file on an owned virtual thread, then display it offline.
+     * @param file filesystem location read or written by this operation
+     */
     public void load(Path file) {
         Objects.requireNonNull(file, "file");
         prepare(() -> HtmlDocument.read(file));
     }
 
+    /**
+     * Submits new source HTML for presentation in the viewer.
+     *
+     * @param html source markup supplied for presentation
+     */
     public void loadHtml(String html) { loadHtml(html, null); }
 
-    /** Prepare HTML off the FX thread; source is an optional HTTP(S) base, never a URL to fetch. */
+    /** Prepare HTML off the FX thread; source is an optional HTTP(S) base, never a URL to fetch.
+     * @param html source markup supplied for presentation
+     * @param source source of the values used by the operation
+     */
     public void loadHtml(String html, URI source) {
         Objects.requireNonNull(html, "html");
         prepare(() -> HtmlDocument.parse(html, source));
     }
 
-    /** Display an immutable document already prepared by the caller. Permission starts revoked. */
+    /** Display an immutable document already prepared by the caller. Permission starts revoked.
+     * @param value value to read or apply
+     */
     public void display(HtmlDocument value) {
         requireOpen();
         Objects.requireNonNull(value, "document");
@@ -102,14 +131,32 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         show(value);
     }
 
+    /**
+     * Displays the prepared document in the viewer.
+     *
+     * @param value value to read or apply
+     */
     private void show(HtmlDocument value) {
         document = value;
         externalImagesAvailable.set(value.hasExternalImages());
         browser.getEngine().loadContent(value.offlineHtml());
     }
 
-    @FunctionalInterface private interface Preparation { HtmlDocument run() throws Exception; }
+    /** Supplies the off-thread transformation from source HTML to a displayable document. */
+    @FunctionalInterface private interface Preparation {
+        /**
+         * Runs the preparation task for the current request.
+         *
+         * @return the resulting html document
+         * @throws Exception if the underlying operation fails
+         */
+        HtmlDocument run() throws Exception; }
 
+    /**
+     * Prepares HTML for presentation without blocking the JavaFX thread.
+     *
+     * @param work operation to execute when the caller is ready
+     */
     private void prepare(Preparation work) {
         requireOpen();
         clear();
@@ -143,6 +190,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         browser.getEngine().loadContent(document.externalImagesHtml());
     }
 
+    /** Drops the current presentation and its pending load state. */
     public void clear() {
         requireOpen();
         generation++;
@@ -156,6 +204,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         browser.getEngine().load(null);
     }
 
+    /** {@inheritDoc} */
     @Override public void close() {
         requireFxThread();
         if (closed) return;
@@ -164,41 +213,170 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         closed = true;
     }
 
+    /** Rejects access after the owner has been closed. */
     private void requireOpen() {
         requireFxThread();
         if (closed) throw new IllegalStateException("HtmlViewer is closed.");
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFxThread() {
         if (!Platform.isFxApplicationThread()) throw new IllegalStateException("HtmlViewer requires the JavaFX application thread.");
     }
 
-    /** Local source text. Imperative display operations do not publish values to this input. */
+    /** Local source text. Imperative display operations do not publish values to this input.
+     * @return observable source markup supplied for presentation
+     */
     public StringProperty htmlProperty() { return html; }
+    /**
+     * Reads source markup supplied for presentation.
+     *
+     * @return source markup supplied for presentation
+     */
     public String getHtml() { return html.get(); }
+    /**
+     * Updates source markup supplied for presentation.
+     *
+     * @param value value to read or apply
+     */
     public void setHtml(String value) { requireOpen(); html.set(value); }
 
+    /**
+     * Exposes observable flag tracking preparation and display of the current document for JavaFX observation and binding.
+     *
+     * @return observable observable flag tracking preparation and display of the current document
+     */
     public ReadOnlyBooleanProperty loadingProperty() { return loading.getReadOnlyProperty(); }
+    /**
+     * Reports observable flag tracking preparation and display of the current document.
+     *
+     * @return {@code true} when {@code loading.get()} evaluates to true
+     */
     public boolean isLoading() { return loading.get(); }
+    /**
+     * Exposes exception explaining the unsuccessful operation for JavaFX observation and binding.
+     *
+     * @return observable exception explaining the unsuccessful operation
+     */
     public ReadOnlyObjectProperty<Throwable> errorProperty() { return error.getReadOnlyProperty(); }
+    /**
+     * Reads exception explaining the unsuccessful operation.
+     *
+     * @return exception explaining the unsuccessful operation
+     */
     public Throwable getError() { return error.get(); }
+    /**
+     * Exposes whether the document contains eligible remote images for JavaFX observation and binding.
+     *
+     * @return observable whether the document contains eligible remote images
+     */
     public ReadOnlyBooleanProperty externalImagesAvailableProperty() { return externalImagesAvailable.getReadOnlyProperty(); }
+    /**
+     * Reports whether the document contains eligible remote images.
+     *
+     * @return whether the document contains eligible remote images
+     */
     public boolean isExternalImagesAvailable() { return externalImagesAvailable.get(); }
+    /**
+     * Exposes whether remote images are allowed in the current presentation for JavaFX observation and binding.
+     *
+     * @return observable whether remote images are allowed in the current presentation
+     */
     public ReadOnlyBooleanProperty externalImagesAllowedProperty() { return externalImagesAllowed.getReadOnlyProperty(); }
+    /**
+     * Reports whether remote images are allowed in the current presentation.
+     *
+     * @return whether remote images are allowed in the current presentation
+     */
     public boolean isExternalImagesAllowed() { return externalImagesAllowed.get(); }
+    /**
+     * Exposes whether the viewer shows its external-media action for JavaFX observation and binding.
+     *
+     * @return observable whether the viewer shows its external-media action
+     */
     public BooleanProperty mediaButtonVisibleProperty() { return mediaButtonVisible; }
+    /**
+     * Reports whether the viewer shows its external-media action.
+     *
+     * @return whether the viewer shows its external-media action
+     */
     public boolean isMediaButtonVisible() { return mediaButtonVisible.get(); }
+    /**
+     * Updates whether the viewer shows its external-media action.
+     *
+     * @param value value to read or apply
+     */
     public void setMediaButtonVisible(boolean value) { mediaButtonVisible.set(value); }
+    /**
+     * Exposes label for loading the document's external images for JavaFX observation and binding.
+     *
+     * @return observable label for loading the document's external images
+     */
     public StringProperty mediaLoadTextProperty() { return mediaLoadText; }
+    /**
+     * Reads label for loading the document's external images.
+     *
+     * @return label for loading the document's external images
+     */
     public String getMediaLoadText() { return mediaLoadText.get(); }
+    /**
+     * Updates label for loading the document's external images.
+     *
+     * @param value value to read or apply
+     */
     public void setMediaLoadText(String value) { mediaLoadText.set(value); }
+    /**
+     * Exposes label for reloading external images for JavaFX observation and binding.
+     *
+     * @return observable label for reloading external images
+     */
     public StringProperty mediaReloadTextProperty() { return mediaReloadText; }
+    /**
+     * Reads label for reloading external images.
+     *
+     * @return label for reloading external images
+     */
     public String getMediaReloadText() { return mediaReloadText.get(); }
+    /**
+     * Updates label for reloading external images.
+     *
+     * @param value value to read or apply
+     */
     public void setMediaReloadText(String value) { mediaReloadText.set(value); }
+    /**
+     * Exposes tooltip for the external-media action for JavaFX observation and binding.
+     *
+     * @return observable tooltip for the external-media action
+     */
     public StringProperty mediaTooltipTextProperty() { return mediaTooltipText; }
+    /**
+     * Reads tooltip for the external-media action.
+     *
+     * @return tooltip for the external-media action
+     */
     public String getMediaTooltipText() { return mediaTooltipText.get(); }
+    /**
+     * Updates tooltip for the external-media action.
+     *
+     * @param value value to read or apply
+     */
     public void setMediaTooltipText(String value) { mediaTooltipText.set(value); }
+    /**
+     * Exposes message displayed when no external images are available for JavaFX observation and binding.
+     *
+     * @return observable message displayed when no external images are available
+     */
     public StringProperty noExternalMediaTextProperty() { return noExternalMediaText; }
+    /**
+     * Reads message displayed when no external images are available.
+     *
+     * @return message displayed when no external images are available
+     */
     public String getNoExternalMediaText() { return noExternalMediaText.get(); }
+    /**
+     * Updates message displayed when no external images are available.
+     *
+     * @param value value to read or apply
+     */
     public void setNoExternalMediaText(String value) { noExternalMediaText.set(value); }
 }

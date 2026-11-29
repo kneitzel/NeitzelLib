@@ -18,48 +18,88 @@ import java.util.Optional;
 /** Owns the live tab groups of one embedded docking area. */
 @Slf4j
 public final class DockingManager {
+    /** Attachment key shared by {@code attach()} and {@code releaseManager()}. */
     private static final Object ATTACHMENT_KEY = new Object();
+    /** JavaFX stage hosting the interaction. */
     private final Stage stage;
+    /** JavaFX container responsible for the controls. */
     private final DockPane pane;
+    /** Main scene used by {@code releaseManager()}. */
     private final javafx.scene.Scene mainScene;
+    /** Policy governing how a primary-stage close request reaches the workspace. */
     private final MainWindowCloseMode mainWindowCloseMode;
+    /** Application decision evaluated before committing workspace shutdown. */
     private final java.util.function.Function<ShutdownRequest, java.util.concurrent.CompletionStage<ShutdownDecision>> beforeShutdown;
+    /** Set after listeners and UI resources have been detached. */
     private boolean disposed;
+    /** Application policy checked before installing the proposed docking target. */
     private final PlacementRule placementRule;
+    /** Messages shared by {@code describeFailure()} and {@code message()}. */
     private final DockMessages messages;
+    /** Destination used when a requested placement cannot be restored. */
     private final DockTarget fallbackTarget;
+    /** Application hook configuring a prepared floating stage. */
     private final java.util.function.Consumer<FloatingWindowConfiguration> floatingWindowCustomizer;
+    /** Controller tracking drag gestures for this window. */
     private final DockDragController drag;
+    /** Prevents accepting new work while shutdown drains outstanding operations. */
     private final DockCloseCoordinator closing;
+    /** Updating shared by {@code open()} and {@code activate()}. */
     private boolean updating;
+    /** Guards reentrant workspace layout changes during a commit. */
     private boolean layoutChanging;
+    /** Groups involved in layout or projection. */
     private final Map<DockGroupId, Group> groups = new LinkedHashMap<>();
+    /** Focus history used when choosing the next active content. */
     private final Map<DockGroupId, Long> groupActivationOrder = new LinkedHashMap<>();
+    /** Layout tree owning the relevant branch. */
     private final DockLayoutTree tree = new DockLayoutTree(this::publish, id -> !groupClosing(group(id)));
+    /** Docking area registered on each outer edge. */
     private final Map<DockAreaId, javafx.geometry.Side> edgeAreas = new LinkedHashMap<>();
+    /** Identifiers reserved during workspace construction or dynamic placement. */
     private final java.util.Set<DockGroupId> allocatedGroupIds = new java.util.HashSet<>();
+    /** Identifiers reserved during workspace construction or dynamic placement. */
     private final java.util.Set<DockAreaId> allocatedAreaIds = new java.util.HashSet<>();
+    /** Identifiers reserved during workspace construction or dynamic placement. */
     private final java.util.Set<DockAreaId> initialAreaIds = new java.util.HashSet<>();
+    /** Main window captured when the manager attached. */
     private final LayoutSnapshot.Window initialWindow;
+    /** Counter allocating stable identifiers for dynamically created layout objects. */
     private long nextGroupId;
+    /** Counter allocating stable identifiers for dynamically created layout objects. */
     private long nextWindowId;
+    /** Monotonic serial recording focus or activation changes. */
     private long nextWindowFocusOrder;
+    /** Managed detached windows indexed for layout and lifecycle operations. */
     private final Map<DockWindowId, FloatingWindow> floatingWindows = new LinkedHashMap<>();
+    /** Associates each group with the window hosting it. */
     private final Map<DockGroupId, DockWindowId> groupWindows = new LinkedHashMap<>();
+    /** Remembered main-window placements for detached content. */
     private final Map<DockableId, ReturnLocation> returnTargets = new LinkedHashMap<>();
+    /** Requested initial placements retained for resetting the workspace. */
     private final Map<DockableId, DockAreaId> initialIntents = new LinkedHashMap<>();
+    /** Contents participating in the guarded close. */
     private final Map<DockableId, Dockable> dockables = new LinkedHashMap<>();
+    /** Focus targets remembered for reactivating dockables. */
     private final Map<DockableId, Node> previousFocus = new LinkedHashMap<>();
+    /** Focus history used when choosing the next active content. */
     private final Map<DockableId, Long> activationOrder = new LinkedHashMap<>();
+    /** Monotonic serial recording focus or activation changes. */
     private long nextActivation;
+    /** Listener tracking the active workspace content. */
     private final javafx.beans.value.ChangeListener<Node> focusListener = (observable, old, current) -> rememberFocus(current);
+    /** Observable active exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<Dockable> active = new ReadOnlyObjectWrapper<>(this, "activeDockable");
+    /** Workspace arrangement used for this operation. */
     private final ReadOnlyObjectWrapper<DockLayoutView> layout = new ReadOnlyObjectWrapper<>(this, "layout");
+    /** Latest snapshot published after a successful layout update. */
     private LayoutSnapshot publishedSnapshot;
+    /** Lifecycle handler installed on the main stage by the manager. */
     private final javafx.event.EventHandler<javafx.stage.WindowEvent> mainCloseHandler = event -> {
         event.consume();
         requestMainWindowClose();
     };
+    /** Lifecycle handler installed on the main stage by the manager. */
     private final javafx.event.EventHandler<javafx.stage.WindowEvent> mainShownHandler = event -> {
         boolean wasUpdating = updating;
         updating = true;
@@ -69,6 +109,13 @@ public final class DockingManager {
         } finally { updating = wasUpdating; }
     };
 
+    /**
+     * Creates the docking manager with JavaFX stage hosting the interaction, JavaFX container responsible for the controls.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param pane JavaFX container responsible for the controls
+     * @param options options controlling how the operation runs
+     */
     private DockingManager(Stage stage, DockPane pane, DockingOptions options) {
         this.stage = stage;
         this.pane = pane;
@@ -124,6 +171,14 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Attaches the manager to the docking surface.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param pane JavaFX container responsible for the controls
+     * @param options options controlling how the operation runs
+     * @return the resulting docking manager
+     */
     public static DockingManager attach(Stage stage, DockPane pane, DockingOptions options) {
         requireFxThread();
         Objects.requireNonNull(stage, "stage");
@@ -141,6 +196,13 @@ public final class DockingManager {
         return manager;
     }
 
+    /**
+     * Registers and places content in the docking workspace.
+     *
+     * @param dockable content registered with the docking workspace
+     * @param target requested destination for the operation
+     * @return the resulting action result
+     */
     public ActionResult open(Dockable dockable, DockTarget target) {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -183,6 +245,12 @@ public final class DockingManager {
         return new ActionResult.Applied();
     }
 
+    /**
+     * Creates the UI tab and its bindings before placement.
+     *
+     * @param dockable content registered with the docking workspace
+     * @return the UI tab and its bindings before placement
+     */
     private Tab prepareTab(Dockable dockable) {
         Tab tab = new Tab();
         tab.setClosable(true);
@@ -197,7 +265,12 @@ public final class DockingManager {
         return tab;
     }
 
-    /** Creates content only for a new identity; rejected prepared content is discarded. */
+    /** Creates content only for a new identity; rejected prepared content is discarded.
+     * @param id identifier used to look up this entry
+     * @param factory creates a fresh instance when the owner needs it
+     * @param target requested destination for the operation
+     * @return content only for a new identity; rejected prepared content is discarded
+     */
     public ActionResult open(DockableId id, java.util.function.Supplier<? extends Dockable> factory, DockTarget target) {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -230,7 +303,9 @@ public final class DockingManager {
         return result;
     }
 
-    /** Restores the captured starting arrangement while retaining every live Dockable. */
+    /** Restores the captured starting arrangement while retaining every live Dockable.
+     * @return the resulting action result
+     */
     public ActionResult resetLayout() {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -265,6 +340,12 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Selects and activates the requested dockable in its owning window.
+     *
+     * @param id identifier used to look up this entry
+     * @return and activates the requested dockable in its owning window
+     */
     public ActionResult activate(DockableId id) {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -299,15 +380,40 @@ public final class DockingManager {
         return changed ? new ActionResult.Applied() : new ActionResult.NoChange();
     }
 
+    /**
+     * Looks up registered content by its stable docking identifier.
+     *
+     * @param id identifier used to look up this entry
+     * @return the find dockable result for the supplied state
+     */
     public Optional<Dockable> findDockable(DockableId id) { return Optional.ofNullable(dockables.get(id)); }
 
-    /** Uses the same captured language settings and fallback as built-in menu rejection text. */
+    /** Uses the same captured language settings and fallback as built-in menu rejection text.
+     * @param failure exception explaining the unsuccessful operation
+     * @return the resulting string
+     */
     public String describeFailure(DockFailure failure) { return messages.failure(failure); }
 
+    /**
+     * Resolves user-visible feedback through the workspace messages.
+     *
+     * @param key stable key identifying the entry
+     * @return user-visible feedback through the workspace messages
+     */
     String message(String key) { return messages.text(key); }
+    /**
+     * Resolves user-visible feedback through the workspace messages.
+     *
+     * @param key stable key identifying the entry
+     * @param values values retained for the current comparison or presentation
+     * @return user-visible feedback through the workspace messages
+     */
     String message(String key, Object... values) { return messages.format(key, values); }
 
-    /** Requests consent without closing or releasing content while the answer is pending. */
+    /** Requests consent without closing or releasing content while the answer is pending.
+     * @param id identifier used to look up this entry
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public java.util.concurrent.CompletionStage<CloseResult> requestTabClose(DockableId id) {
         requireFxThread();
         if (disposed && closing.scope() == null) return java.util.concurrent.CompletableFuture.completedFuture(new CloseResult.NoChange());
@@ -315,7 +421,10 @@ public final class DockingManager {
         return closing.requestTabClose(id);
     }
 
-    /** Requests every contained Dockable's consent before closing a floating window. */
+    /** Requests every contained Dockable's consent before closing a floating window.
+     * @param id identifier used to look up this entry
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public java.util.concurrent.CompletionStage<CloseResult> requestFloatingWindowClose(DockWindowId id) {
         requireFxThread();
         if (disposed && closing.scope() == null) return java.util.concurrent.CompletableFuture.completedFuture(new CloseResult.NoChange());
@@ -328,7 +437,9 @@ public final class DockingManager {
         return closing.requestFloatingWindowClose(id);
     }
 
-    /** Collects consent and saves the complete layout before closing this manager's windows. */
+    /** Collects consent and saves the complete layout before closing this manager's windows.
+     * @return consent and saves the complete layout before closing this manager's windows
+     */
     public java.util.concurrent.CompletionStage<CloseResult> requestMainWindowClose() {
         requireFxThread();
         if (disposed && closing.scope() == null) return java.util.concurrent.CompletableFuture.completedFuture(new CloseResult.NoChange());
@@ -336,7 +447,9 @@ public final class DockingManager {
         return closing.requestShutdown(CloseScope.Kind.MAIN_WINDOW);
     }
 
-    /** Ends this embedded manager while preserving the application's main Stage. */
+    /** Ends this embedded manager while preserving the application's main Stage.
+     * @return completion of the requested operation, including a failure if it cannot finish
+     */
     public java.util.concurrent.CompletionStage<CloseResult> requestManagerClose() {
         requireFxThread();
         if (disposed && closing.scope() == null) return java.util.concurrent.CompletableFuture.completedFuture(new CloseResult.NoChange());
@@ -344,20 +457,37 @@ public final class DockingManager {
         return closing.requestShutdown(CloseScope.Kind.MANAGER_ONLY);
     }
 
-    /** Scope remains available until checks and resource release have finished. */
+    /** Scope remains available until checks and resource release have finished.
+     * @return observable closing scope
+     */
     public ReadOnlyObjectProperty<CloseScope> closingScopeProperty() {
         return closing.closingScopeProperty();
     }
 
+    /**
+     * Reports whether a manager-wide close currently guards the workspace.
+     *
+     * @return whether a manager-wide close currently guards the workspace
+     */
     private boolean globalClosePending() {
         CloseScope scope = closing.scope();
         return scope != null && (scope.kind() == CloseScope.Kind.MAIN_WINDOW || scope.kind() == CloseScope.Kind.MANAGER_ONLY);
     }
 
+    /**
+     * Describes a rejected request made after manager shutdown.
+     *
+     * @return a rejected request made after manager shutdown
+     */
     private DockFailure managerClosedFailure() {
         return new DockFailure(DockFailure.Code.MANAGER_CLOSED, null, "The docking manager has ended", null);
     }
 
+    /**
+     * Releases the manager's registered resources at shutdown.
+     *
+     * @param kind discriminator selecting the applicable representation
+     */
     private void releaseManager(CloseScope.Kind kind) {
         if (disposed) return;
         disposed = true;
@@ -386,6 +516,12 @@ public final class DockingManager {
         if (kind == CloseScope.Kind.MAIN_WINDOW && mainWindowCloseMode == MainWindowCloseMode.AUTOMATIC) stage.hide();
     }
 
+    /**
+     * Removes a tab and its UI bindings from the host.
+     *
+     * @param group group referenced by the operation
+     * @param tab tab selected for the current interaction
+     */
     private void detachTab(Group group, Tab tab) {
         dragFor(group).uninstallTab(tab);
         DockTabPresentation.unbind(tab);
@@ -395,6 +531,11 @@ public final class DockingManager {
         tab.setContent(null);
     }
 
+    /**
+     * Removes the indicated contents after the close decision has committed.
+     *
+     * @param ids stable identifiers in their requested order
+     */
     private void removeDockables(List<DockableId> ids) {
         Dockable previousActive = active.get();
         Group previousGroup = previousActive == null ? null : containing(previousActive.getId());
@@ -432,6 +573,12 @@ public final class DockingManager {
         publish();
     }
 
+    /**
+     * Tests whether an active close covers the supplied group.
+     *
+     * @param group group referenced by the operation
+     * @return whether an active close covers the supplied group
+     */
     private boolean groupClosing(Group group) {
         if (layoutChanging) return true;
         CloseScope scope = closing.scope();
@@ -446,7 +593,11 @@ public final class DockingManager {
         return false;
     }
 
-    /** Resolves a move without mutating content, layout or identity allocation. */
+    /** Resolves a move without mutating content, layout or identity allocation.
+     * @param id identifier used to look up this entry
+     * @param target requested destination for the operation
+     * @return a move without mutating content, layout or identity allocation
+     */
     public MoveCheck checkMove(DockableId id, DockTarget target) {
         requireFxThread();
         if (disposed) return new MoveCheck.Rejected(managerClosedFailure());
@@ -475,7 +626,11 @@ public final class DockingManager {
         return check;
     }
 
-    /** Moves the live content, selecting it only after the complete transfer. */
+    /** Moves the live content, selecting it only after the complete transfer.
+     * @param id identifier used to look up this entry
+     * @param target requested destination for the operation
+     * @return the resulting action result
+     */
     public ActionResult move(DockableId id, DockTarget target) {
         MoveCheck check = checkMove(id, target);
         if (check instanceof MoveCheck.Rejected rejected) return new ActionResult.Rejected(rejected.failure());
@@ -522,6 +677,13 @@ public final class DockingManager {
         return new ActionResult.Applied();
     }
 
+    /**
+     * Resolves the proposed destination against the current workspace.
+     *
+     * @param dockable content registered with the docking workspace
+     * @param target requested destination for the operation
+     * @return the proposed destination against the current workspace
+     */
     private MoveCheck resolve(Dockable dockable, DockTarget target) {
         DockableId id = dockable.getId();
         Objects.requireNonNull(target, "target");
@@ -619,6 +781,13 @@ public final class DockingManager {
         return checkPlacement(dockable, resolved);
     }
 
+    /**
+     * Resolves a destination within the main workspace's layout.
+     *
+     * @param dockable content registered with the docking workspace
+     * @param target requested destination for the operation
+     * @return a destination within the main workspace's layout
+     */
     private MoveCheck resolveMainTarget(Dockable dockable, DockTarget target) {
         MoveCheck result = resolve(dockable, target);
         if (result instanceof MoveCheck.NoChange && groupWindows.containsKey(containing(dockable.getId()).id)) {
@@ -632,6 +801,13 @@ public final class DockingManager {
         return result;
     }
 
+    /**
+     * Evaluates placement rules before mutating the live layout.
+     *
+     * @param dockable content registered with the docking workspace
+     * @param resolved target obtained after resolving the caller's declaration
+     * @return the resulting move check
+     */
     private MoveCheck checkPlacement(Dockable dockable, ResolvedDockTarget resolved) {
         DockableId id = dockable.getId();
         boolean floating = switch (resolved) {
@@ -652,6 +828,11 @@ public final class DockingManager {
         return new MoveCheck.Allowed(resolved);
     }
 
+    /**
+     * Collapses redundant layout branches after structural changes.
+     *
+     * @param source source of the values used by the operation
+     */
     private void normalizeLayout(DockGroupId source) {
         DockWindowId ownerId = groupWindows.get(source);
         for (DockGroupId id : treeFor(group(source)).normalize(source)) {
@@ -669,6 +850,11 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Removes the detached stage and its manager-owned resources.
+     *
+     * @param window window associated with the operation
+     */
     private void disposeFloatingWindow(FloatingWindow window) {
         window.stage.removeEventFilter(javafx.stage.WindowEvent.WINDOW_CLOSE_REQUEST, window.closeHandler);
         window.drag.dispose();
@@ -680,7 +866,11 @@ public final class DockingManager {
         window.stage.getProperties().remove(ATTACHMENT_KEY);
     }
 
-    /** Applies explicitly supplied settings as one validated group change. */
+    /** Applies explicitly supplied settings as one validated group change.
+     * @param id identifier used to look up this entry
+     * @param changes explicit settings to replace in the existing group
+     * @return the resulting action result
+     */
     public ActionResult updateGroup(DockGroupId id, DockGroupChanges changes) {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -763,6 +953,12 @@ public final class DockingManager {
         return new ActionResult.Applied();
     }
 
+    /**
+     * Checks whether a group may switch between docked and overlay mode.
+     *
+     * @param id identifier used to look up this entry
+     * @return whether a group may switch between docked and overlay mode
+     */
     boolean canToggleGroupMode(DockGroupId id) {
         Group group = group(id);
         return group != null && group.definition.isCollapsible() && !groupClosing(group)
@@ -770,10 +966,25 @@ public final class DockingManager {
                 && openOverlays(group).stream().noneMatch(this::groupClosing);
     }
 
+    /**
+     * Applies the requested collapsed state to a group.
+     *
+     * @param id identifier used to look up this entry
+     * @param collapsed whether the group is collapsed to its tab rail
+     * @return the resulting action result
+     */
     public ActionResult setGroupCollapsed(DockGroupId id, boolean collapsed) {
         return setGroupCollapsed(id, collapsed, true);
     }
 
+    /**
+     * Applies the requested collapsed state to a group.
+     *
+     * @param id identifier used to look up this entry
+     * @param collapsed whether the group is collapsed to its tab rail
+     * @param focusHeader whether the header should receive focus after collapsing
+     * @return the resulting action result
+     */
     private ActionResult setGroupCollapsed(DockGroupId id, boolean collapsed, boolean focusHeader) {
         requireFxThread();
         if (disposed) return new ActionResult.Rejected(managerClosedFailure());
@@ -805,6 +1016,12 @@ public final class DockingManager {
         return new ActionResult.Applied();
     }
 
+    /**
+     * Makes an eligible group visible and exposes its content.
+     *
+     * @param group group referenced by the operation
+     * @return the outcome of the reveal group check
+     */
     private boolean revealGroup(Group group) {
         DockGroupPane tabs = (DockGroupPane) group.tabs;
         boolean changed = tabs.isCollapsed();
@@ -818,11 +1035,22 @@ public final class DockingManager {
         return changed;
     }
 
+    /**
+     * Collects the groups currently shown as overlays.
+     *
+     * @param group group referenced by the operation
+     * @return the groups currently shown as overlays
+     */
     private List<Group> openOverlays(Group group) {
         return groups.values().stream().filter(other -> other != group && owner(other) == owner(group))
                 .filter(other -> ((DockGroupPane) other.tabs).isOverlay() && isGroupVisible(other)).toList();
     }
 
+    /**
+     * Closes overlay groups outside the supplied pointer target.
+     *
+     * @param target requested destination for the operation
+     */
     void dismissOutsideOverlays(Node target) {
         Group headerGroup = groups.values().stream()
                 .filter(group -> ((DockGroupPane) group.tabs).isOverlay()
@@ -836,10 +1064,21 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Checks whether the group's surface is currently visible.
+     *
+     * @param group group referenced by the operation
+     * @return whether the group's surface is currently visible
+     */
     private boolean isGroupVisible(Group group) {
         return group.tabs.isVisible() && !((DockGroupPane) group.tabs).isCollapsed();
     }
 
+    /**
+     * Finds a visible selected dockable to activate after the current one disappears.
+     *
+     * @return a visible selected dockable to activate after the current one disappears
+     */
     private Dockable selectedVisibleFallback() {
         return groups.values().stream().filter(this::isGroupVisible)
                 .map(candidate -> candidate.tabs.getSelectionModel().getSelectedItem()).filter(Objects::nonNull)
@@ -847,6 +1086,7 @@ public final class DockingManager {
                 .map(tab -> dockables.get((DockableId) tab.getUserData())).orElse(null);
     }
 
+    /** Updates visibility and space reservation for empty groups. */
     private void refreshEmptyGroups() {
         for (Group group : groups.values()) {
             boolean occupied = !group.tabs.getTabs().isEmpty();
@@ -857,14 +1097,33 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Resolves a tab group by its stable identifier.
+     *
+     * @param id identifier used to look up this entry
+     * @return a tab group by its stable identifier
+     */
     private Group group(DockGroupId id) {
         return groups.get(id);
     }
 
+    /**
+     * Locates the group containing the supplied dockable.
+     *
+     * @param id identifier used to look up this entry
+     * @return the group containing the supplied dockable
+     */
     private Group containing(DockableId id) {
         return groups.values().stream().filter(group -> tabIndex(group, id) >= 0).findFirst().orElse(null);
     }
 
+    /**
+     * Finds the dockable's position in tab order.
+     *
+     * @param group group referenced by the operation
+     * @param id identifier used to look up this entry
+     * @return the dockable's position in tab order
+     */
     private static int tabIndex(Group group, DockableId id) {
         for (int i = 0; i < group.tabs.getTabs().size(); i++) {
             if (id.equals(group.tabs.getTabs().get(i).getUserData())) return i;
@@ -872,13 +1131,40 @@ public final class DockingManager {
         return -1;
     }
 
+    /**
+     * Represents a move that could not be applied.
+     *
+     * @param code stable classification of the requested outcome
+     * @param id identifier used to look up this entry
+     * @param message diagnostic text to present to the caller
+     * @return the resulting move check
+     */
     private static MoveCheck moveRejected(DockFailure.Code code, DockableId id, String message) {
         return new MoveCheck.Rejected(new DockFailure(code, id, message, null));
     }
+    /**
+     * Reads the dockable currently targeted by workspace actions.
+     *
+     * @return the dockable currently targeted by workspace actions
+     */
     public Dockable activeDockable() { return active.get(); }
+    /**
+     * Exposes active dockable for JavaFX observation and binding.
+     *
+     * @return observable active dockable
+     */
     public ReadOnlyObjectProperty<Dockable> activeDockableProperty() { return active.getReadOnlyProperty(); }
+    /**
+     * Obtains the read-only view of the current docking structure.
+     *
+     * @return the read-only view of the current docking structure
+     */
     public DockLayoutView layout() { return layout.get(); }
-    /** Prepares fresh content for an empty manager, then installs the validated layout as one change. */
+    /** Prepares fresh content for an empty manager, then installs the validated layout as one change.
+     * @param snapshot state captured before subsequent changes
+     * @param resolver supplies content for identifiers encountered during restore
+     * @return the resulting restore result
+     */
     public RestoreResult restore(LayoutSnapshot snapshot, DockableResolver resolver) {
         requireFxThread();
         if (disposed) return new RestoreResult.Rejected(managerClosedFailure(), List.of());
@@ -939,11 +1225,22 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Checks whether an outstanding operation prevents a layout mutation.
+     *
+     * @return the resulting dock failure
+     */
     private DockFailure layoutChangeFailure() {
         return new DockFailure(DockFailure.Code.LAYOUT_CHANGE_IN_PROGRESS, null,
                 "A layout replacement is already being prepared", null);
     }
 
+    /**
+     * Stages the proposed layout before changing the live controls.
+     *
+     * @param window window associated with the operation
+     * @return the resulting dock layout candidate
+     */
     private DockLayoutCandidate prepareLayoutCandidate(LayoutSnapshot.Window window) {
         return new DockLayoutCandidate(window, state -> {
             Group group = createDetachedGroup(state.id(), state.settings().definition(state.originArea()));
@@ -954,11 +1251,26 @@ public final class DockingManager {
         }, this::publish, id -> !groupClosing(group(id)));
     }
 
+    /**
+     * Installs a staged layout after its validation has succeeded.
+     *
+     * @param candidate proposed state to validate before committing it
+     * @param contents dockables to prepare or close together
+     * @param activeId dockable identifier selected for activation
+     */
     private void installLayoutCandidate(DockLayoutCandidate candidate, Map<DockableId, Dockable> contents,
                                         DockableId activeId) {
         installLayoutCandidates(List.of(candidate), Map.of(), contents, activeId);
     }
 
+    /**
+     * Installs a staged layout after its validation has succeeded.
+     *
+     * @param candidates candidate values available for selection
+     * @param hosts prepared floating hosts indexed by their persistent window identifiers
+     * @param contents dockables to prepare or close together
+     * @param activeId dockable identifier selected for activation
+     */
     private void installLayoutCandidates(List<DockLayoutCandidate> candidates, Map<DockWindowId, FloatingWindow> hosts,
                                          Map<DockableId, Dockable> contents, DockableId activeId) {
         Map<DockableId, Dockable> installed = new LinkedHashMap<>(contents);
@@ -1033,10 +1345,23 @@ public final class DockingManager {
         publish();
     }
 
-    /** Returns the last completed layout geometry, including during live geometry gestures. */
+    /** Returns the last completed layout geometry, including during live geometry gestures.
+     * @return latest snapshot published after a successful layout update
+     */
     public LayoutSnapshot snapshot() { return publishedSnapshot; }
+    /**
+     * Exposes workspace arrangement used for this operation for JavaFX observation and binding.
+     *
+     * @return observable workspace arrangement used for this operation
+     */
     public ReadOnlyObjectProperty<DockLayoutView> layoutProperty() { return layout.getReadOnlyProperty(); }
 
+    /**
+     * Creates a docking group at the specified edge.
+     *
+     * @param definition declared schema or layout settings used to initialize the target
+     * @param side edge determining placement or geometry
+     */
     private void addEdgeGroup(DockLayoutNode definition, javafx.geometry.Side side) {
         if (definition == null) return;
         edgeAreas.put(new DockAreaId(definition.getDestinationId()), side);
@@ -1045,10 +1370,27 @@ public final class DockingManager {
                 () -> canResizeEdge(areaId, side), this::publish));
     }
 
+    /**
+     * Checks whether the requested edge may be interactively resized.
+     *
+     * @param areaId stable identifier of the docking area
+     * @param side edge determining placement or geometry
+     * @return whether the requested edge may be interactively resized
+     */
     private boolean canResizeEdge(DockAreaId areaId, javafx.geometry.Side side) {
         return canResizeEdge(pane, tree, null, areaId, side);
     }
 
+    /**
+     * Checks whether the requested edge may be interactively resized.
+     *
+     * @param ownerPane pane owning the edge under consideration
+     * @param ownerTree layout tree owning the affected branch
+     * @param ownerId window identity owning the edge under consideration
+     * @param areaId stable identifier of the docking area
+     * @param side edge determining placement or geometry
+     * @return whether the requested edge may be interactively resized
+     */
     private boolean canResizeEdge(DockPane ownerPane, DockLayoutTree ownerTree, DockWindowId ownerId,
                                   DockAreaId areaId, javafx.geometry.Side side) {
         if (ownerTree.groups(areaId).stream().anyMatch(this::groupClosing)) return false;
@@ -1061,10 +1403,23 @@ public final class DockingManager {
         return true;
     }
 
+    /**
+     * Checks whether a group may change size during the active operation.
+     *
+     * @param group group referenced by the operation
+     * @return whether a group may change size during the active operation
+     */
     private boolean canChangeGroupGeometry(Group group) {
         return canChangeGroupGeometry(group, false);
     }
 
+    /**
+     * Checks whether a group may change size during the active operation.
+     *
+     * @param group group referenced by the operation
+     * @param changingOuterExtent whether this change also alters the enclosing edge geometry
+     * @return whether a group may change size during the active operation
+     */
     private boolean canChangeGroupGeometry(Group group, boolean changingOuterExtent) {
         if (((DockGroupPane) group.tabs).isOverlay()) {
             if (openOverlays(group).stream().anyMatch(this::groupClosing)) return false;
@@ -1088,12 +1443,25 @@ public final class DockingManager {
         return true;
     }
 
+    /**
+     * Creates and registers a group with its configured layout behavior.
+     *
+     * @param definition declared schema or layout settings used to initialize the target
+     * @param place position of the root in the docking layout
+     */
     private void addGroup(DockLayoutNode definition, java.util.function.Consumer<javafx.scene.Node> place) {
         if (definition == null) return;
         tree.addArea(definition, place,
                 group -> createGroup(new DockGroupId(group.getDestinationId()), group));
     }
 
+    /**
+     * Creates and registers a group with its configured layout behavior.
+     *
+     * @param id identifier used to look up this entry
+     * @param definition declared schema or layout settings used to initialize the target
+     * @return and registers a group with its configured layout behavior
+     */
     private Group createGroup(DockGroupId id, DockGroupDefinition definition) {
         Group group = createDetachedGroup(id, definition);
         allocatedGroupIds.add(id);
@@ -1101,6 +1469,13 @@ public final class DockingManager {
         return group;
     }
 
+    /**
+     * Creates the tab group for a floating docking window.
+     *
+     * @param id identifier used to look up this entry
+     * @param definition declared schema or layout settings used to initialize the target
+     * @return the tab group for a floating docking window
+     */
     private Group createDetachedGroup(DockGroupId id, DockGroupDefinition definition) {
         DockGroupDefinition captured = LayoutSnapshot.GroupSettings.capture(definition)
                 .definition(new DockAreaId(definition.getDestinationId()));
@@ -1120,6 +1495,12 @@ public final class DockingManager {
         return group;
     }
 
+    /**
+     * Locates the managed destination for a proposed move.
+     *
+     * @param destination requested destination for the operation
+     * @return the managed destination for a proposed move
+     */
     private Group receiver(ResolvedDockTarget destination) {
         if (destination instanceof ResolvedDockTarget.Insertion insertion) return group(insertion.groupId());
         if (destination instanceof ResolvedDockTarget.Detachment detachment) return createFloatingGroup(detachment.bounds());
@@ -1134,6 +1515,11 @@ public final class DockingManager {
         return added;
     }
 
+    /**
+     * Updates active.
+     *
+     * @param dockable content registered with the docking workspace
+     */
     private void setActive(Dockable dockable) {
         if (dockable != null) {
             long order = ++nextActivation;
@@ -1144,6 +1530,11 @@ public final class DockingManager {
         active.set(dockable);
     }
 
+    /**
+     * Records the focus target for later restoration.
+     *
+     * @param current state observed before applying the pending change
+     */
     private void rememberFocus(Node current) {
         if (current == null) return;
         for (Dockable dockable : dockables.values()) {
@@ -1161,6 +1552,12 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Finds a node eligible to receive focus for the dockable.
+     *
+     * @param dockable content registered with the docking workspace
+     * @return a node eligible to receive focus for the dockable
+     */
     private Node focusTarget(Dockable dockable) {
         Node target = previousFocus.get(dockable.getId());
         if (dockable.getFocusTarget() != null) {
@@ -1174,6 +1571,11 @@ public final class DockingManager {
         return target;
     }
 
+    /**
+     * Requests focus for a dockable's preferred node.
+     *
+     * @param dockable content registered with the docking workspace
+     */
     private void focus(Dockable dockable) {
         if (dockable == null) return;
         Stage window = owner(containing(dockable.getId()));
@@ -1188,6 +1590,13 @@ public final class DockingManager {
         target.requestFocus();
     }
 
+    /**
+     * Tests whether the given node belongs to the specified workspace subtree.
+     *
+     * @param root top-level object from which traversal begins
+     * @param node scene-graph node participating in the operation
+     * @return whether the given node belongs to the specified workspace subtree
+     */
     private static boolean contains(Node root, Node node) {
         for (Node current = node; current != null; current = current.getParent()) {
             if (current == root) return true;
@@ -1195,6 +1604,11 @@ public final class DockingManager {
         return false;
     }
 
+    /**
+     * Checks the requested configuration before changing workspace state.
+     *
+     * @param initial starting value before interaction or restore
+     */
     private static void validate(DockLayout initial) {
         var destinations = new java.util.HashSet<DockAreaId>();
         for (DockLayoutNode definition : new DockLayoutNode[]{initial.getCenter(), initial.getLeft(),
@@ -1203,6 +1617,12 @@ public final class DockingManager {
         }
     }
 
+    /**
+     * Checks the requested configuration before changing workspace state.
+     *
+     * @param definition declared schema or layout settings used to initialize the target
+     * @param destinations set used to detect repeated docking area identifiers
+     */
     private static void validate(DockLayoutNode definition, java.util.Set<DockAreaId> destinations) {
         if (definition == null) throw new IllegalArgumentException("A split needs two branches");
         DockAreaId id = new DockAreaId(definition.getDestinationId());
@@ -1231,6 +1651,7 @@ public final class DockingManager {
         }
     }
 
+    /** Publishes a new observable layout after a committed change. */
     private void publish() {
         boolean wasUpdating = updating;
         updating = true;
@@ -1265,6 +1686,14 @@ public final class DockingManager {
         layout.set(new DockLayoutView(windows));
     }
 
+    /**
+     * Projects the current layout roots onto the visible docking areas.
+     *
+     * @param tree layout tree owning the relevant branch
+     * @param pane JavaFX container responsible for the controls
+     * @param edges mapping of docking areas to their edge placement
+     * @return the layout areas result for the supplied state
+     */
     private static List<DockLayoutView.Area> layoutAreas(DockLayoutTree tree, DockPane pane,
                                                         Map<DockAreaId, javafx.geometry.Side> edges) {
         return tree.view().stream().map(area -> {
@@ -1276,6 +1705,15 @@ public final class DockingManager {
         }).toList();
     }
 
+    /**
+     * Captures the current root layouts for persistence or transfer.
+     *
+     * @param tree layout tree owning the relevant branch
+     * @param pane JavaFX container responsible for the controls
+     * @param edges mapping of docking areas to their edge placement
+     * @param windowResizing whether a window resize is currently active
+     * @return the current root layouts for persistence or transfer
+     */
     private static List<LayoutSnapshot.Root> snapshotRoots(DockLayoutTree tree, DockPane pane,
                                                           Map<DockAreaId, javafx.geometry.Side> edges,
                                                           boolean windowResizing) {
@@ -1288,23 +1726,51 @@ public final class DockingManager {
         }).toList();
     }
 
+    /**
+     * Finds the window that manages the specified content.
+     *
+     * @param group group referenced by the operation
+     * @return the window that manages the specified content
+     */
     private Stage owner(Group group) {
         DockWindowId id = group == null ? null : groupWindows.get(group.id);
         return id == null ? stage : floatingWindows.get(id).stage;
     }
 
+    /**
+     * Looks up the manager-owned window support for the supplied group.
+     *
+     * @param group group referenced by the operation
+     * @return the resulting dock layout tree
+     */
     private DockLayoutTree treeFor(Group group) {
         DockWindowId id = groupWindows.get(group.id);
         return id == null ? tree : floatingWindows.get(id).tree;
     }
 
+    /**
+     * Looks up the manager-owned window support for the supplied group.
+     *
+     * @param group group referenced by the operation
+     * @return the resulting dock drag controller
+     */
     private DockDragController dragFor(Group group) {
         DockWindowId id = groupWindows.get(group.id);
         return id == null ? drag : floatingWindows.get(id).drag;
     }
 
+    /**
+     * Advances the serial used to order recently focused windows.
+     *
+     * @return the resulting long
+     */
     long nextWindowFocusOrder() { return ++nextWindowFocusOrder; }
 
+    /**
+     * Returns keyboard focus to the dockable after a drag gesture.
+     *
+     * @param id identifier used to look up this entry
+     */
     void restoreDragFocus(DockableId id) {
         Dockable dockable = dockables.get(id);
         Group group = containing(id);
@@ -1313,6 +1779,11 @@ public final class DockingManager {
         else ((DockGroupPane) group.tabs).focusSelectedHeader();
     }
 
+    /**
+     * Collects drag controllers across the managed workspace.
+     *
+     * @return drag controllers across the managed workspace
+     */
     List<DockDragController> dragControllers() {
         var controllers = new java.util.ArrayList<DockDragController>();
         if (drag != null) controllers.add(drag);
@@ -1321,6 +1792,12 @@ public final class DockingManager {
         return controllers;
     }
 
+    /**
+     * Creates a group hosted by a separate window.
+     *
+     * @param bounds rectangle in logical screen coordinates
+     * @return a group hosted by a separate window
+     */
     private Group createFloatingGroup(javafx.geometry.Rectangle2D bounds) {
         DockWindowId candidateId;
         do { candidateId = new DockWindowId("floating-" + ++nextWindowId); }
@@ -1339,6 +1816,13 @@ public final class DockingManager {
         return group;
     }
 
+    /**
+     * Stages a floating window before committing its contents to the layout.
+     *
+     * @param windowId stable identifier of the managed window
+     * @param bounds rectangle in logical screen coordinates
+     * @return the resulting floating window
+     */
     private FloatingWindow prepareFloatingWindow(DockWindowId windowId, javafx.geometry.Rectangle2D bounds) {
         FloatingWindowConfiguration configuration = new FloatingWindowConfiguration();
         try {
@@ -1388,23 +1872,63 @@ public final class DockingManager {
         return new FloatingWindow(windowId, floatingStage, floatingPane, floatingTree, floatingDrag, geometry, closeHandler, new LinkedHashMap<>());
     }
 
+    /** Signals failure while staging a detached window for installation. */
     private static final class FloatingPreparationFailure extends RuntimeException {
+        /**
+         * Initializes {@code FloatingPreparationFailure} for {@code DockingManager}.
+         *
+         * @param cause exception explaining the unsuccessful operation
+         */
         FloatingPreparationFailure(RuntimeException cause) { super(cause); }
     }
 
+    /**
+     * Groups the stage, layout, input handling and geometry owned by one detached window.
+     *
+     * @param id identifier used to look up this entry
+     * @param stage JavaFX stage hosting the interaction
+     * @param pane JavaFX container responsible for the controls
+     * @param tree layout tree owning the relevant branch
+     * @param drag controller tracking drag gestures for this window
+     * @param geometry observer responsible for committed window bounds
+     * @param closeHandler event handler coordinating closure of this detached window
+     * @param edgeAreas mapping of docking areas to their edge placement
+     */
     private record FloatingWindow(DockWindowId id, Stage stage, DockPane pane, DockLayoutTree tree,
                                   DockDragController drag, DockWindowGeometry geometry,
                                   javafx.event.EventHandler<javafx.stage.WindowEvent> closeHandler,
                                   Map<DockAreaId, javafx.geometry.Side> edgeAreas) { }
+    /**
+     * Retains a detached dockable's intended destination in the main workspace.
+     *
+     * @param target requested destination for the operation
+     * @param areaId stable identifier of the docking area
+     */
     private record ReturnLocation(DockTarget target, DockAreaId areaId) { }
 
+    /**
+     * Returns the failure outcome for an operation that cannot be applied.
+     *
+     * @param code stable classification of the requested outcome
+     * @param id identifier used to look up this entry
+     * @param message diagnostic text to present to the caller
+     * @return the resulting action result
+     */
     private static ActionResult rejected(DockFailure.Code code, DockableId id, String message) {
         return new ActionResult.Rejected(new DockFailure(code, id, message, null));
     }
 
+    /** Rejects calls from outside the JavaFX application thread. */
     private static void requireFxThread() {
         if (!Platform.isFxApplicationThread()) throw new IllegalStateException("Docking operations require the JavaFX Application Thread");
     }
 
+    /**
+     * Associates a live tab group with its stable identifier and definition.
+     *
+     * @param id identifier used to look up this entry
+     * @param tabs tabs participating in this layout operation
+     * @param definition declared schema or layout settings used to initialize the target
+     */
     record Group(DockGroupId id, TabPane tabs, DockGroupDefinition definition) { }
 }

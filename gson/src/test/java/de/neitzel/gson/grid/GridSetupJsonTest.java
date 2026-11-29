@@ -11,7 +11,15 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.*;
 
+/** Exercises grid setup json through its observable behavior and failure cases. */
 class GridSetupJsonTest {
+    /**
+     * Provides the setup step used by {@code GridSetupJsonTest}.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param page bounded page or all-row selection
+     * @return the setup step used by {@code GridSetupJsonTest}
+     */
     static GridSetup setup(FilterCondition condition, PageRequest page) {
         return new GridSetup(
                 1,
@@ -23,6 +31,7 @@ class GridSetupJsonTest {
                 page);
     }
 
+    /** Checks that round trips every built in and exact typed checklist without runtime state. */
     @Test
     void roundTripsEveryBuiltInAndExactTypedChecklistWithoutRuntimeState() {
         var json = new GridSetupJson();
@@ -54,6 +63,7 @@ class GridSetupJsonTest {
         }
     }
 
+    /** Verifies that the implementation rejects malformed future duplicate and unregistered data. */
     @Test
     void rejectsMalformedFutureDuplicateAndUnregisteredData() {
         var json = new GridSetupJson();
@@ -75,12 +85,24 @@ class GridSetupJsonTest {
                 () -> json.encode(setup(new Custom("x", "secret"), new PageRequest.All())));
     }
 
+    /**
+     * Test data carrying column id, value for {@code GridSetupJsonTest}.
+     *
+     * @param columnId identifier of the column in the query schema
+     * @param value value to read or apply
+     */
     record Custom(String columnId, String value) implements FilterCondition {
+        /**
+         * Supplies the stable identifier used to match this condition to its evaluator or codec.
+         *
+         * @return the stable identifier used to match this condition to its evaluator or codec
+         */
         public String typeId() {
             return "app.custom";
         }
     }
 
+    /** Checks that custom codecs are explicit versioned and identity checked. */
     @Test
     void customCodecsAreExplicitVersionedAndIdentityChecked() {
         var json = new GridSetupJson();
@@ -111,6 +133,7 @@ class GridSetupJsonTest {
                 () -> json.decode(json.encode(saved).replace("\"version\": 3", "\"version\": 4")));
     }
 
+    /** Checks that width intent survives and non finite negative or unknown width fails. */
     @Test
     void widthIntentSurvivesAndNonFiniteNegativeOrUnknownWidthFails() {
         var json = new GridSetupJson();

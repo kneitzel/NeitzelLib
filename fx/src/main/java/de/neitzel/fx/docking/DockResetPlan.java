@@ -7,8 +7,19 @@ import java.util.function.BiFunction;
 
 /** Plans initial destinations using IDs only; live content is untouched until installation. */
 final class DockResetPlan {
+    /** Initializes the dock reset plan. */
     private DockResetPlan() { }
 
+    /**
+     * Stages reset contents and validates their initial placements before applying the reset.
+     *
+     * @param candidate proposed state to validate before committing it
+     * @param contents dockables to prepare or close together
+     * @param initialIntents placements declared before dynamic workspace changes
+     * @param configuredFallback application-supplied destination for content that cannot use its initial placement
+     * @param check validation or consent operation to apply
+     * @return the resulting dock failure
+     */
     static DockFailure prepare(DockLayoutCandidate candidate, List<Dockable> contents,
                                Map<DockableId, DockAreaId> initialIntents, DockTarget configuredFallback,
                                BiFunction<Dockable, ResolvedDockTarget, MoveCheck> check) {

@@ -18,8 +18,11 @@ import javafx.stage.Popup;
 
 /** A free-form field offering case-insensitive prefix matches from an observable list. */
 public final class AutoCompleteTextField extends TextField {
+    /** Constant for row height used by {@code AutoCompleteTextField}. */
     private static final int ROW_HEIGHT = 26;
+    /** Completion choices available to the input control. */
     private final ObservableList<String> suggestions = FXCollections.observableArrayList();
+    /** Observable source of completion candidates. */
     private final ObjectProperty<ObservableList<String>> suggestionsSource =
             new SimpleObjectProperty<>(this, "suggestionsSource") {
                 @Override public void unbind() {
@@ -29,13 +32,20 @@ public final class AutoCompleteTextField extends TextField {
                     }
                 }
             };
+    /** Listener refreshing candidates when the source list changes. */
     private final ListChangeListener<String> contentChanged = change -> updateSuggestions();
+    /** Weak wrapper used while observing the suggestion source. */
     private final WeakListChangeListener<String> weakContentChanged = new WeakListChangeListener<>(contentChanged);
+    /** Current list carrying the completion listener. */
     private ObservableList<String> observedSuggestions;
+    /** List control presenting matching completion candidates. */
     private final ListView<String> choices = new ListView<>();
+    /** Popup owned by the active UI interaction. */
     private final Popup popup = new Popup();
+    /** Guards input and suggestion updates while applying a choice. */
     private boolean accepting;
 
+    /** Creates the auto complete text field with its initial state. */
     public AutoCompleteTextField() {
         popup.setAutoHide(true);
         popup.getContent().add(choices);
@@ -57,15 +67,33 @@ public final class AutoCompleteTextField extends TextField {
         addEventFilter(KeyEvent.KEY_PRESSED, this::handleKey);
     }
 
+    /**
+     * Exposes the list used by the completion popup.
+     *
+     * @return completion choices available to the input control
+     */
     public ObservableList<String> getSuggestions() {
         return suggestions;
     }
 
-    /** Optional live catalogue. Without a source the fixed FXML suggestions are used. */
+    /** Optional live catalogue. Without a source the fixed FXML suggestions are used.
+     * @return observable observable source of completion candidates
+     */
     public ObjectProperty<ObservableList<String>> suggestionsSourceProperty() { return suggestionsSource; }
+    /**
+     * Reads observable source of completion candidates.
+     *
+     * @return observable source of completion candidates
+     */
     public ObservableList<String> getSuggestionsSource() { return suggestionsSource.get(); }
+    /**
+     * Updates observable source of completion candidates.
+     *
+     * @param value value to read or apply
+     */
     public void setSuggestionsSource(ObservableList<String> value) { suggestionsSource.set(value); }
 
+    /** Updates observation when the completion list changes. */
     private void observeSuggestions() {
         var source = getSuggestionsSource();
         var next = getScene() == null ? null : source == null ? suggestions : source;
@@ -76,6 +104,11 @@ public final class AutoCompleteTextField extends TextField {
         updateSuggestions();
     }
 
+    /**
+     * Handles keyboard navigation and acceptance while choosing a suggestion.
+     *
+     * @param event input or lifecycle event delivered to the handler
+     */
     private void handleKey(KeyEvent event) {
         var selection = choices.getSelectionModel();
         if (event.getCode() == KeyCode.DOWN || event.getCode() == KeyCode.UP && popup.isShowing()) {
@@ -100,6 +133,7 @@ public final class AutoCompleteTextField extends TextField {
         }
     }
 
+    /** Recomputes the candidates displayed for the current input text. */
     private void updateSuggestions() {
         if (observedSuggestions == null || accepting || !isFocused() || isDisabled() || getScene() == null
                 || getScene().getWindow() == null || !getScene().getWindow().isShowing()) return;
@@ -119,6 +153,11 @@ public final class AutoCompleteTextField extends TextField {
         if (!popup.isShowing()) popup.show(this, bounds.getMinX(), bounds.getMaxY());
     }
 
+    /**
+     * Writes the chosen suggestion into the text field and closes the popup.
+     *
+     * @param value value to read or apply
+     */
     private void accept(String value) {
         accepting = true;
         try {

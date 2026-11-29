@@ -15,11 +15,22 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore floating roots through its observable behavior and failure cases. */
 class RestoreFloatingRootsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that accepted floating side roots keep their placement and committed extent across repeated startup.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void acceptedFloatingSideRootsKeepTheirPlacementAndCommittedExtentAcrossRepeatedStartup() throws Exception {
         FxThread.onFx(() -> {
             List<Window> existing = List.copyOf(Window.getWindows());
@@ -63,6 +74,11 @@ class RestoreFloatingRootsTest {
         });
     }
 
+    /**
+     * Checks that a restored side root cannot resize an adjacent group awaiting consent.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void aRestoredSideRootCannotResizeAnAdjacentGroupAwaitingConsent() throws Exception {
         FxThread.onFx(() -> {
             List<Window> existing = List.copyOf(Window.getWindows());
@@ -104,9 +120,21 @@ class RestoreFloatingRootsTest {
         });
     }
 
+    /**
+     * Provides the load step used by {@code RestoreFloatingRootsTest}.
+     *
+     * @param id identifier used to look up this entry
+     * @return the load step used by {@code RestoreFloatingRootsTest}
+     */
     private static DockableResolution load(DockableId id) {
         return new DockableResolution.Available(new Dockable(id, new TextArea("loaded " + id.value())));
     }
+    /**
+     * Provides the attach step used by {@code RestoreFloatingRootsTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @return the attach step used by {@code RestoreFloatingRootsTest}
+     */
     private static DockingManager attach(Stage stage) {
         DockPane pane = new DockPane(); pane.getInitialLayout().setCenter(new DockGroupDefinition("initial"));
         stage.setScene(new Scene(pane, 800, 600)); return DockingManager.attach(stage, pane, new DockingOptions());

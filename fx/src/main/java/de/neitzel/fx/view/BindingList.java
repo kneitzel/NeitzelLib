@@ -39,6 +39,7 @@ public class BindingList {
      * @param controller the Controller for this View, or {@code null} when the document names none
      * @param root       the scene-graph root of this View
      * @param context    the container that creates a named Converter
+     * @param lifetime scope owning listeners and resources for the view
      */
     void apply(Map<String, Object> namespace, Object viewModel, Object controller, Parent root,
                ViewInstances context, ViewLifetime lifetime) {

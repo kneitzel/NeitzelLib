@@ -30,6 +30,7 @@ final class DirectBindingApplier {
      * @param viewModel the ViewModel for this View
      * @param binding   the declaration
      * @param context   the container that creates a named Converter
+     * @param lifetime scope owning listeners and resources for the view
      */
     static void apply(Map<String, Object> namespace, Object viewModel, DirectBinding binding,
                       ViewInstances context, ViewLifetime lifetime) {
@@ -79,7 +80,14 @@ final class DirectBindingApplier {
         }
     }
 
-    /** Connects a named observable to the View when its accessor exposes no writable property. */
+    /** Connects a named observable to the View when its accessor exposes no writable property.
+     * @param namespace namespace qualifying the stable identifier
+     * @param control target control identifier or node used by the binding
+     * @param resolved target obtained after resolving the caller's declaration
+     * @param binding declaration connecting a view endpoint and its model
+     * @param context context in which the operation resolves its inputs
+     * @param lifetime scope owning listeners and resources for the view
+     */
     private static void alignReadOnly(Map<String, Object> namespace, Property<?> control, Resolved resolved,
                                       DirectBinding binding, ViewInstances context, ViewLifetime lifetime) {
         if (!"view".equals(binding.getDirection())) {
@@ -102,6 +110,7 @@ final class DirectBindingApplier {
      * @param controlProperty the control property
      * @param attribute       the Attribute
      * @param direction       {@code view}, {@code model}, or {@code both}
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static void alignPlain(Property<?> controlProperty, Property<?> attribute, String direction, ViewLifetime lifetime) {
         switch (direction) {
@@ -201,6 +210,7 @@ final class DirectBindingApplier {
      * @param control   the control named by the binding
      * @param viewModel the ViewModel for this View
      * @param binding   the declaration
+     * @param lifetime scope owning listeners and resources for the view
      */
     private static void selectComponentViewModel(Object control, Object viewModel, DirectBinding binding, ViewLifetime lifetime) {
         if (!"model".equals(binding.getProperty())) {
@@ -307,6 +317,14 @@ final class DirectBindingApplier {
     /**
      * Aligns a converted Attribute. Failures are recorded on {@code owner} with {@code sourceName},
      * which is the last name of the Path.
+     * @param controlProperty JavaFX property name selected on the target control
+     * @param source source of the values used by the operation
+     * @param converter converter bridging model and view values
+     * @param owner object responsible for the target's lifecycle
+     * @param sourceName model property selected as the binding source
+     * @param towardView whether this conversion direction is active
+     * @param towardModel whether this conversion direction is active
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignConverted(Property<?> controlProperty, ObservableValue<?> source, Converter converter,
@@ -446,6 +464,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the complex Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignBothComplex(Property<?> controlProperty, Property<?> attribute, ViewLifetime lifetime) {
@@ -471,6 +490,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the complex Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignTowardViewComplex(Property<?> controlProperty, Property<?> attribute, ViewLifetime lifetime) {
@@ -485,6 +505,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the complex Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignTowardModelComplex(Property<?> controlProperty, Property<?> attribute, ViewLifetime lifetime) {
@@ -517,6 +538,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property, such as {@code items}
      * @param values          the list the ViewModel and the Model share
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void assignList(Property<?> controlProperty, ObservableList<?> values, ViewLifetime lifetime) {
@@ -533,6 +555,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignBoth(Property<?> controlProperty, Property<?> attribute, ViewLifetime lifetime) {
@@ -547,6 +570,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignTowardView(Property<?> controlProperty, ObservableValue<?> attribute,
@@ -570,6 +594,7 @@ final class DirectBindingApplier {
      *
      * @param controlProperty the control property
      * @param attribute       the Attribute
+     * @param lifetime scope owning listeners and resources for the view
      */
     @SuppressWarnings("unchecked")
     private static void alignTowardModel(Property<?> controlProperty, Property<?> attribute, ViewLifetime lifetime) {

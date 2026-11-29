@@ -10,11 +10,20 @@ import java.util.ResourceBundle;
 
 /** Captures application wording and keeps presentation separate from diagnostic failures. */
 final class DockMessages {
+    /** Settings to use when no explicit override is present. */
     private final ResourceBundle defaults = ResourceBundle.getBundle("de.neitzel.fx.docking.Docking", Locale.ROOT);
+    /** Application-supplied docking message replacements. */
     private final Map<String, String> overrides;
+    /** Language and region used for message lookup. */
     private final Locale locale;
+    /** Tracks live localized docking messages. */
     private final Messages live;
 
+    /**
+     * Creates the dock messages with resources supplied to or owned by the operation.
+     *
+     * @param resources resources supplied to or owned by the operation
+     */
     DockMessages(ResourceBundle resources) {
         Map<String, String> captured = new HashMap<>();
         live = resources instanceof Messages messages ? messages : null;
@@ -27,20 +36,45 @@ final class DockMessages {
         locale = resources == null || resources.getLocale() == null ? Locale.ROOT : resources.getLocale();
     }
 
+    /**
+     * Registers alternative text for a docking message.
+     *
+     * @param key stable key identifying the entry
+     * @return the resulting string
+     */
     private String override(String key) {
         return live != null && live.defines(key) ? live.text(key) : overrides.get(key);
     }
 
+    /**
+     * Resolves docking feedback from its message key and formatting arguments.
+     *
+     * @param key stable key identifying the entry
+     * @return docking feedback from its message key and formatting arguments
+     */
     String text(String key) {
         String wording = override(key);
         if (wording != null) return wording;
         return defaults.containsKey(key) ? defaults.getString(key) : defaults.getString("dock.failure.generic");
     }
 
+    /**
+     * Resolves docking feedback from its message key and formatting arguments.
+     *
+     * @param key stable key identifying the entry
+     * @param values values retained for the current comparison or presentation
+     * @return docking feedback from its message key and formatting arguments
+     */
     String format(String key, Object... values) {
         return new MessageFormat(text(key), live == null ? locale : live.getLocale()).format(values);
     }
 
+    /**
+     * Resolves user-facing feedback for a docking failure.
+     *
+     * @param failure exception explaining the unsuccessful operation
+     * @return user-facing feedback for a docking failure
+     */
     String failure(DockFailure failure) {
         Objects.requireNonNull(failure, "failure");
         String codeKey = "dock.failure." + failure.code().name();

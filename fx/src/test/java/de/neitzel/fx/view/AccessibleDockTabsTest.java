@@ -23,12 +23,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Observes the public accessibility attributes and visible presentation of actual tab headers. */
 class AccessibleDockTabsTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that an icon only tab keeps its accessible name when bound renamed floated and returned.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void anIconOnlyTabKeepsItsAccessibleNameWhenBoundRenamedFloatedAndReturned() throws Exception {
         FxThread.onFx(() -> {
@@ -63,6 +73,11 @@ class AccessibleDockTabsTest {
         });
     }
 
+    /**
+     * Checks that the close buttons accessible action name uses the captured application bundle.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void theCloseButtonsAccessibleActionNameUsesTheCapturedApplicationBundle() throws Exception {
         FxThread.onFx(() -> {
             var existing = List.copyOf(Window.getWindows());
@@ -96,6 +111,14 @@ class AccessibleDockTabsTest {
         });
     }
 
+    /**
+     * Checks the accessible tab caption and its visible presentation.
+     *
+     * @param dockable content registered with the docking workspace
+     * @param icon graphic representing the action or content
+     * @param name name used to resolve the requested entry
+     * @param iconOnly whether the header is expected to omit its visible text
+     */
     private static void assertPresentation(Dockable dockable, Node icon, String name, boolean iconOnly) {
         var root = dockable.getContent().getScene().getRoot();
         root.applyCss();

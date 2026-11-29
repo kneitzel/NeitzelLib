@@ -14,34 +14,55 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * @param <T> row model type
  */
 public final class DataGridSelection<K, T> implements AutoCloseable {
+    /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection = new ReadOnlyObjectWrapper<>();
+    /** Grid whose query or presentation is being exercised. */
     private DataGrid<K, T> grid;
 
+    /**
+     * Creates the data grid selection with grid whose query or presentation is being exercised, source of the values used by the operation.
+     *
+     * @param grid grid whose query or presentation is being exercised
+     * @param source source of the values used by the operation
+     */
     DataGridSelection(DataGrid<K, T> grid, ReadOnlyObjectProperty<GridSelection<K, T>> source) {
         this.grid = grid;
         selection.bind(source);
     }
 
-    /** Returns one read-only observable containing the selected keys and available elements. */
+    /** Returns one read-only observable containing the selected keys and available elements.
+     * @return observable grid selection observed by the fixture controller
+     */
     public ReadOnlyObjectProperty<GridSelection<K, T>> selectionProperty() {
         return selection.getReadOnlyProperty();
     }
 
-    /** Returns the current snapshot, or the last snapshot when the adapter is closed. */
+    /** Returns the current snapshot, or the last snapshot when the adapter is closed.
+     * @return grid selection observed by the fixture controller
+     */
     public GridSelection<K, T> getSelection() {
         return selection.get();
     }
 
-    /** Replaces the selection with one key, or clears it for a null key. */
+    /** Replaces the selection with one key, or clears it for a null key.
+     * @param key stable key identifying the entry
+     */
     public void select(K key) {
         requireOpen().select(key);
     }
 
-    /** Restores the selection by key, respecting the grid's current selection mode. */
+    /** Restores the selection by key, respecting the grid's current selection mode.
+     * @param keys stable row identities to select or examine
+     */
     public void selectKeys(Collection<? extends K> keys) {
         requireOpen().selectKeys(keys);
     }
 
+    /**
+     * Rejects access after the owner has been closed.
+     *
+     * @return the resulting data grid
+     */
     private DataGrid<K, T> requireOpen() {
         if (grid == null) throw new IllegalStateException("Selection adapter is closed");
         return grid;

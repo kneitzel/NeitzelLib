@@ -15,10 +15,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Application shutdown asks all windows before a snapshot or any removal. */
 class ShutdownDockingTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that late veto leaves every window open and skips the shutdown snapshot.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void lateVetoLeavesEveryWindowOpenAndSkipsTheShutdownSnapshot() throws Exception {
         FxThread.onFx(() -> {
             DockPane pane = new DockPane();
@@ -76,6 +86,11 @@ class ShutdownDockingTest {
             } finally { floated.hide(); stage.hide(); }
         });
     }
+    /**
+     * Verifies that the implementation asynchronous shutdown save keeps every content open then closes on the fx thread.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void asynchronousShutdownSaveKeepsEveryContentOpenThenClosesOnTheFxThread() throws Exception {
         var save = new CompletableFuture<ShutdownDecision>();
         var fixture = new java.util.concurrent.atomic.AtomicReference<ShutdownFixture>();
@@ -142,6 +157,11 @@ class ShutdownDockingTest {
         }
     }
 
+    /**
+     * Checks that manager only close releases the same pane for a new working overlay manager.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void managerOnlyCloseReleasesTheSamePaneForANewWorkingOverlayManager() throws Exception {
         FxThread.onFx(() -> {
             List<ShutdownReason> reasons = new ArrayList<>();
@@ -182,6 +202,12 @@ class ShutdownDockingTest {
         });
     }
 
+    /**
+     * Checks that main close control honors the captured ownership mode and waits for consent.
+     *
+     * @param mode policy controlling behavior for this request
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(MainWindowCloseMode.class)
     void mainCloseControlHonorsTheCapturedOwnershipModeAndWaitsForConsent(MainWindowCloseMode mode) throws Exception {
@@ -227,6 +253,12 @@ class ShutdownDockingTest {
         });
     }
 
+    /**
+     * Checks that canceled or failed shutdown save leaves the manager operational.
+     *
+     * @param fault failure mode selected for the scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"cancel", "throw", "failed"})
     void canceledOrFailedShutdownSaveLeavesTheManagerOperational(String fault) throws Exception {
@@ -263,6 +295,11 @@ class ShutdownDockingTest {
         });
     }
 
+    /**
+     * Checks that shutdown cleanup failures still release every dockable and the manager.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void shutdownCleanupFailuresStillReleaseEveryDockableAndTheManager() throws Exception {
         FxThread.onFx(() -> {
             ShutdownFixture f = shutdownFixture(new DockingOptions());
@@ -287,11 +324,24 @@ class ShutdownDockingTest {
         });
     }
 
+    /**
+     * Provides the group step used by {@code ShutdownDockingTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param area docking region associated with the operation
+     * @return the group step used by {@code ShutdownDockingTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager, String area) {
         return manager.layout().windows().getFirst().areas().stream().filter(value -> value.id().value().equals(area))
                 .findFirst().orElseThrow().groups().getFirst();
     }
 
+    /**
+     * Builds a workspace with observable close and save decisions.
+     *
+     * @param options options controlling how the operation runs
+     * @return a workspace with observable close and save decisions
+     */
     private static ShutdownFixture shutdownFixture(DockingOptions options) {
         List<javafx.stage.Window> existing = List.copyOf(javafx.stage.Window.getWindows());
         DockPane pane = new DockPane();
@@ -312,8 +362,20 @@ class ShutdownDockingTest {
         return new ShutdownFixture(main, (Stage) notes.getContent().getScene().getWindow(), pane, manager, notes, project, existing);
     }
 
+    /**
+     * Test data carrying main, floating, pane, manager, notes, project, existing for {@code ShutdownDockingTest}.
+     *
+     * @param main primary workspace window
+     * @param floating detached window or content under test
+     * @param pane JavaFX container responsible for the controls
+     * @param manager manager that owns the target workspace
+     * @param notes editor receiving the scenario's text or focus
+     * @param project example project dockable or its source state
+     * @param existing object already present before the requested change
+     */
     private record ShutdownFixture(Stage main, Stage floating, DockPane pane, DockingManager manager,
                                    Dockable notes, Dockable project, List<javafx.stage.Window> existing) {
+        /** Provides the close step used by {@code ShutdownDockingTest}. */
         void close() {
             List.copyOf(javafx.stage.Window.getWindows()).stream().filter(window -> !existing.contains(window))
                     .forEach(javafx.stage.Window::hide);

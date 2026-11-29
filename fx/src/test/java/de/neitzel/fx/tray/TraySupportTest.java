@@ -12,7 +12,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises tray support through its observable behavior and failure cases. */
 class TraySupportTest {
+    /**
+     * Checks that close open quit and unavailable tray keep the window recoverable.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void closeOpenQuitAndUnavailableTrayKeepTheWindowRecoverable() throws Exception {
         CountDownLatch started=new CountDownLatch(1);
         try { Platform.startup(started::countDown); } catch(IllegalStateException alreadyStarted) { started.countDown(); }

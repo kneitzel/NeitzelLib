@@ -16,11 +16,22 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises restore floating geometry through its observable behavior and failure cases. */
 class RestoreFloatingGeometryTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start(); FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that new and restored hosts wait for main and offscreen frames fit the current display.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test void newAndRestoredHostsWaitForMainAndOffscreenFramesFitTheCurrentDisplay() throws Exception {
         FxThread.onFx(() -> {
             List<Window> existing = List.copyOf(Window.getWindows());
@@ -60,6 +71,12 @@ class RestoreFloatingGeometryTest {
         });
     }
 
+    /**
+     * Provides the attach step used by {@code RestoreFloatingGeometryTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @return the attach step used by {@code RestoreFloatingGeometryTest}
+     */
     private static DockingManager attach(Stage stage) {
         DockPane pane = new DockPane(); pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
         stage.setScene(new Scene(pane, 700, 500)); return DockingManager.attach(stage, pane, new DockingOptions());

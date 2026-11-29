@@ -8,9 +8,14 @@ import javafx.scene.shape.SVGPath;
 
 /** A button graphic that follows the control's text color and exposes a tooltip and accessible name. */
 public final class ActionIcon {
+    /** Initializes the action icon. */
     private ActionIcon() {}
 
-    /** Installs an outlined icon drawn on a 16 by 16 coordinate grid. */
+    /** Installs an outlined icon drawn on a 16 by 16 coordinate grid.
+     * @param button action control receiving the requested presentation
+     * @param description accessible text identifying the action
+     * @param path location or hierarchy used to identify the target
+     */
     public static void install(ButtonBase button, String description, String path) {
         var icon = new SVGPath();
         icon.setContent(path);

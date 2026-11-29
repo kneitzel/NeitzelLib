@@ -19,9 +19,17 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Exercises reference workspace through its observable behavior and failure cases. */
 class ReferenceWorkspaceTest {
+    /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 
+    /**
+     * Checks that java and fxml workspaces retain editor and local bars across float return and reset.
+     *
+     * @param fxml resource describing the view to load
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void javaAndFxmlWorkspacesRetainEditorAndLocalBarsAcrossFloatReturnAndReset(boolean fxml) throws Exception {
         onFx(() -> {
@@ -52,6 +60,11 @@ class ReferenceWorkspaceTest {
             } finally { Window.getWindows().stream().filter(w -> !existing.contains(w)).toList().forEach(Window::hide); }
         });
     }
+    /**
+     * Exercises save retry, cancellation and workspace replacement while checking the restored document text.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.api.Test
     void saveRetryCancelAndRepeatedReplaceProtectTextThenRestoreFromTheRealFile() throws Exception {
         AtomicReference<Stage> stageRef = new AtomicReference<>();
@@ -97,6 +110,11 @@ class ReferenceWorkspaceTest {
         }
     }
 
+    /**
+     * Checks pre-show restoration of a floating editor and reports missing content when the workspace is replaced.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.api.Test
     void savedFloatingMvvmEditorRestoresBeforeShowAndMissingReadmeIsReportedOnReplacement() throws Exception {
         WorkspaceStore store = new WorkspaceStore(directory.resolve("mvvm.json"));
@@ -152,6 +170,11 @@ class ReferenceWorkspaceTest {
         }); }
     }
 
+    /**
+     * Checks that opening the default workspace preserves a visible diagnostic for the rejected snapshot.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.api.Test
     void rejectedSnapshotLeavesAVisibleDiagnosticWhenTheInitialWorkspaceIsOpened() throws Exception {
         onFx(() -> {
@@ -169,7 +192,19 @@ class ReferenceWorkspaceTest {
         });
     }
 
+    /**
+     * Locates the text displayed by the fixture for comparison.
+     *
+     * @param root top-level object from which traversal begins
+     * @return the text displayed by the fixture for comparison
+     */
     private static String label(Parent root) { return ((javafx.scene.control.Label) root.lookup("#workspaceStatus")).getText(); }
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void awaitFx(java.util.function.BooleanSupplier condition) throws Exception {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < end) {
@@ -181,7 +216,20 @@ class ReferenceWorkspaceTest {
         fail("Application did not complete its asynchronous operation");
     }
 
+    /**
+     * Provides the button step used by {@code ReferenceWorkspaceTest}.
+     *
+     * @param root top-level object from which traversal begins
+     * @param id identifier used to look up this entry
+     * @return the button step used by {@code ReferenceWorkspaceTest}
+     */
     static Button button(Parent root, String id) { return (Button) root.lookup("#" + id); }
+    /**
+     * Dispatches work to the JavaFX application thread.
+     *
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void onFx(FxAction action) throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         try { Platform.startup(started::countDown); } catch (IllegalStateException running) { started.countDown(); }
@@ -191,5 +239,12 @@ class ReferenceWorkspaceTest {
         assertTrue(done.await(20, TimeUnit.SECONDS));
         if (failure.get() != null) fail("Reference workspace failed", failure.get());
     }
-    @FunctionalInterface interface FxAction { void run() throws Exception; }
+    /** Supplies the fx action fixture for {@code ReferenceWorkspaceTest}. */
+    @FunctionalInterface interface FxAction {
+        /**
+         * Runs the fixture operation on the JavaFX application thread.
+         *
+         * @throws Exception if a fixture action fails or its result cannot be obtained
+         */
+        void run() throws Exception; }
 }

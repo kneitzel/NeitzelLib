@@ -4,19 +4,46 @@ import java.sql.*;
 
 /** Explicit dialect boundary; only H2 is qualified by this delivery. */
 public interface JdbcDialect {
+    /**
+     * Identifies the adapter's filter execution semantics.
+     *
+     * @return the adapter's filter execution semantics
+     */
     String executionId();
 
+    /**
+     * Establishes the database snapshot shared by the count and page reads.
+     *
+     * @param connection open JDBC connection used for this operation
+     * @param timeoutSeconds maximum wait in seconds
+     * @throws SQLException if the database rejects the query or JDBC resource access fails
+     */
     void beginSnapshot(Connection connection, int timeoutSeconds) throws SQLException;
 
+    /**
+     * Builds the dialect-specific clause for a bounded result page.
+     *
+     * @return the dialect-specific clause for a bounded result page
+     */
     String paging();
 
+    /**
+     * Executes the supplied SQL work under the dialect's transaction semantics.
+     *
+     * @param statement prepared statement used for this page read
+     * @param timeoutSeconds maximum wait in seconds
+     * @return the resulting result set
+     * @throws SQLException if the database rejects the query or JDBC resource access fails
+     */
     private static ResultSet execute(PreparedStatement statement, int timeoutSeconds)
             throws SQLException {
         statement.setQueryTimeout(timeoutSeconds);
         return statement.executeQuery();
     }
 
-    /** H2 default binary/Java-string collation and its vendor snapshot isolation level. */
+    /** H2 default binary/Java-string collation and its vendor snapshot isolation level.
+     * @return the resulting jdbc dialect
+     */
     static JdbcDialect h2() {
         return new JdbcDialect() {
             public String executionId() {

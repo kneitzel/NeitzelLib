@@ -19,23 +19,69 @@ import java.util.*;
  * FXML controller for literal text, exact numeric, missing/present and explicit membership drafts.
  */
 public final class BuiltInFilterEditor implements FilterEditor {
-    @FXML private ComboBox<String> mode, operator;
-    @FXML private TextField operand, upper, search;
+    /** FXML-injected {@code ComboBox} for policy controlling behavior for this request. */
+    @FXML private ComboBox<String> mode;
+    /** FXML-injected {@code ComboBox} for comparison applied to the configured operands. */
+    @FXML private ComboBox<String> operator;
+    /** FXML-injected {@code TextField} for value against which a candidate is compared. */
+    @FXML private TextField operand;
+    /** FXML-injected {@code TextField} for upper operand of the numeric range. */
+    @FXML private TextField upper;
+    /** FXML-injected {@code TextField} for search text applied to candidate values. */
+    @FXML private TextField search;
+    /** FXML-injected {@code CheckBox} for whether matching distinguishes uppercase and lowercase characters. */
     @FXML private CheckBox caseSensitive;
-    @FXML private VBox comparison, checklistPane, candidates;
-    @FXML private Label scope, validation, lookupMessage, selectionSummary;
-    @FXML private Button selectShown, clearShown, more, retry;
+    /** FXML-injected {@code VBox} for comparison. */
+    @FXML private VBox comparison;
+    /** FXML-injected {@code VBox} for checklist pane. */
+    @FXML private VBox checklistPane;
+    /** FXML-injected {@code VBox} for candidate values available for selection. */
+    @FXML private VBox candidates;
+    /** FXML-injected {@code Label} for extent of the data covered by this request. */
+    @FXML private Label scope;
+    /** FXML-injected {@code Label} for Feedback describing an invalid editor draft. */
+    @FXML private Label validation;
+    /** FXML-injected {@code Label} for lookup message. */
+    @FXML private Label lookupMessage;
+    /** FXML-injected {@code Label} for selection summary. */
+    @FXML private Label selectionSummary;
+    /** FXML-injected {@code Button} for select shown. */
+    @FXML private Button selectShown;
+    /** FXML-injected {@code Button} for clear shown. */
+    @FXML private Button clearShown;
+    /** FXML-injected {@code Button} for more. */
+    @FXML private Button more;
+    /** FXML-injected {@code Button} for retry. */
+    @FXML private Button retry;
     /** Catalog used for labels, validation and candidate lookup feedback. */
     private Messages messages;
+    /** Presentation node or object associated with the model. */
     private Parent view;
+    /** Context in which the operation resolves its inputs. */
     private FilterEditorContext context;
+    /** Diagnostic text to present to the caller. */
     private final ReadOnlyStringWrapper message = new ReadOnlyStringWrapper("");
+    /** Current choice or set of choices. */
     private final Set<FilterValue> selected = new LinkedHashSet<>();
-    private boolean missing, closed, configuring, numeric, available;
+    /** Whether the condition matches absent column values. */
+    private boolean missing;
+    /** Set after the owner releases its resources. */
+    private boolean closed;
+    /** Configuring shared by {@code configure()} and {@code changed()}. */
+    private boolean configuring;
+    /** Numeric shared by {@code configure()} and {@code draft()}. */
+    private boolean numeric;
+    /** Whether the requested observation is supported. */
+    private boolean available;
+    /** Serial distinguishing the current operation from superseded work. */
     private long generation;
+    /** Zero-based position of the first requested entry. */
     private int offset;
+    /** Candidate context shared by {@code configure()} and {@code lookup()}. */
     private FilterCandidates.Context candidateContext;
+    /** Session shared by {@code configure()} and {@code lookup()}. */
     private FilterCandidates.Session session;
+    /** Shown shared by {@code selectShown()} and {@code render()}. */
     private final List<FilterCandidates.Candidate> shown = new ArrayList<>();
 
     /**
@@ -171,6 +217,12 @@ public final class BuiltInFilterEditor implements FilterEditor {
         if (available) lookup(false);
     }
 
+    /**
+     * Formats a typed candidate value for display in the checklist.
+     *
+     * @param value value to read or apply
+     * @return the resulting string
+     */
     private String format(BigDecimal value) {
         return value.toPlainString()
                 .replace(
@@ -272,6 +324,11 @@ public final class BuiltInFilterEditor implements FilterEditor {
         }
     }
 
+    /**
+     * Applies the choice to the candidates currently shown in the checklist.
+     *
+     * @param select whether the shown choices should become selected
+     */
     private void selectShown(boolean select) {
         for (var value : shown) {
             if (value.value() == null) missing = select;
@@ -282,6 +339,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
         changed();
     }
 
+    /** Updates the editor controls to reflect the current draft. */
     private void render() {
         candidates.getChildren().clear();
         for (var value : shown) {
@@ -360,23 +418,40 @@ public final class BuiltInFilterEditor implements FilterEditor {
         }
     }
 
+    /**
+     * Exposes presentation node or object associated with the model.
+     *
+     * @return presentation node or object associated with the model
+     */
     public Parent view() {
         return view;
     }
 
+    /**
+     * Exposes validation message for JavaFX observation and binding.
+     *
+     * @return observable validation message
+     */
     public ReadOnlyStringProperty validationMessageProperty() {
         return message.getReadOnlyProperty();
     }
 
+    /**
+     * Checks whether a child chooser is open inside the filter editor.
+     *
+     * @return whether a child chooser is open inside the filter editor
+     */
     public boolean nestedPopupShowing() {
         return mode.isShowing() || operator.isShowing();
     }
 
+    /** Dismisses the editor's active child chooser. */
     public void closeNestedPopup() {
         mode.hide();
         operator.hide();
     }
 
+    /** Releases the resources owned by {@code BuiltInFilterEditor}. */
     public void close() {
         if (closed) return;
         closed = true;

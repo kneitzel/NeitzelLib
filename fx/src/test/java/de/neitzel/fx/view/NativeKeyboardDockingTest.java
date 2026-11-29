@@ -24,13 +24,24 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Native keyboard delivery through the actual popup; requires the exclusive desktop slot. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeKeyboardTest", matches = "true")
 class NativeKeyboardDockingTest {
+    /** Keys used by {@code shiftF10FloatAndReturnAllowImmediateTypingAtTheOriginalCaret()}. */
     private static final int[] KEYS = {KeyEvent.VK_DOWN, KeyEvent.VK_ENTER, KeyEvent.VK_1, KeyEvent.VK_2};
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Uses Shift-F10 to float and return a tab and verifies that typing resumes at the original caret.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @RepeatedTest(3) @Timeout(25)
     void shiftF10FloatAndReturnAllowImmediateTypingAtTheOriginalCaret() throws Exception {
         Robot robot = new Robot();
@@ -72,6 +83,14 @@ class NativeKeyboardDockingTest {
         }
     }
 
+    /**
+     * Opens the selected tab's move menu using keyboard events.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param fixture test state shared by the steps of this scenario
+     * @param action operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void openMenuByNativeKeyboard(Robot robot, Fixture fixture, String action) throws Exception {
         AtomicReference<TabPane> selectedTabs = new AtomicReference<>();
         AtomicReference<ContextMenu> menu = new AtomicReference<>();
@@ -111,12 +130,27 @@ class NativeKeyboardDockingTest {
         press(robot, KeyEvent.VK_ENTER);
     }
 
+    /**
+     * Runs the action while the expected fixture owns native focus.
+     *
+     * @param menu menu presenting the target actions
+     * @return the resulting string
+     */
     private static String focusedAction(ContextMenu menu) {
         return menu.getSkin().getNode().lookupAll(".menu-item:focused").stream()
                 .map(node -> (String) node.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT))
                 .findFirst().orElse(null);
     }
 
+    /**
+     * Sends input without explicitly restoring focus to the editor.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param fixture test state shared by the steps of this scenario
+     * @param key stable key identifying the entry
+     * @param expected outcome expected from the exercised behavior
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void typeWithoutFocusRepair(Robot robot, Fixture fixture, int key, String expected) throws Exception {
         await(() -> fixture.editor.getScene().getWindow().isFocused()
                 && fixture.editor.getScene().getFocusOwner() == fixture.editor,
@@ -131,10 +165,23 @@ class NativeKeyboardDockingTest {
         assertEquals(expected, actual.get(), "Native typing continues at the transferred editor caret");
     }
 
+    /**
+     * Provides the press step used by {@code NativeKeyboardDockingTest}.
+     *
+     * @param robot input driver used to reproduce the interaction
+     * @param key stable key identifying the entry
+     */
     private static void press(Robot robot, int key) {
         try { robot.keyPress(key); } finally { robot.keyRelease(key); }
     }
 
+    /**
+     * Waits until the fixture reaches the expected observable state or times out.
+     *
+     * @param condition predicate checked against each candidate value
+     * @param failure exception explaining the unsuccessful operation
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void await(BooleanSupplier condition, String failure) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         AtomicReference<Boolean> ready = new AtomicReference<>(false);
@@ -145,6 +192,15 @@ class NativeKeyboardDockingTest {
         assertTrue(ready.get(), failure);
     }
 
+    /**
+     * Test data carrying main, editor, manager, notes, keyboard for {@code NativeKeyboardDockingTest}.
+     *
+     * @param main primary workspace window
+     * @param editor editor receiving the draft, action or focus
+     * @param manager manager that owns the target workspace
+     * @param notes editor receiving the scenario's text or focus
+     * @param keyboard native input driver focused on the fixture
+     */
     private record Fixture(Stage main, TextArea editor, DockingManager manager, Dockable notes,
                            javafx.scene.robot.Robot keyboard) { }
 }

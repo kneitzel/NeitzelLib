@@ -4,8 +4,17 @@ import java.util.*;
 
 /** Resolves declarative services without constructing providers or Models. */
 public final class ViewModelDefaults {
+    /** Initializes the view model defaults. */
     private ViewModelDefaults() {}
 
+    /**
+     * Finds the applicable default view model for the requested model type.
+     *
+     * @param model application object represented by the view or result row
+     * @param explicit explicitly requested view-model class, when present
+     * @param loader loader responsible for resolving this view or type
+     * @return the applicable default view model for the requested model type
+     */
     public static Class<?> select(Class<?> model, Class<?> explicit, ClassLoader loader) {
         var entries = new HashMap<Class<?>, ViewModelRegistration>();
         var origins = new HashMap<Class<?>, String>();

@@ -19,12 +19,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Whole-window consent is observed only through the manager and real JavaFX content. */
 class CloseFloatingWindowTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Checks that early veto still asks every tab and duplicate window and tab requests join.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void earlyVetoStillAsksEveryTabAndDuplicateWindowAndTabRequestsJoin() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -78,6 +88,11 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Verifies that the implementation unanimous window close removes all content in one publication before every cleanup.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void unanimousWindowCloseRemovesAllContentInOnePublicationBeforeEveryCleanup() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -128,6 +143,12 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Checks that failed checks still ask later tabs and do not undo completed saves.
+     *
+     * @param failureKind injected close-check failure variant
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(ints = {0, 1, 2, 3})
     void failedChecksStillAskLaterTabsAndDoNotUndoCompletedSaves(int failureKind) throws Exception {
@@ -181,6 +202,11 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Checks that window close event is consumed and independent requests continue after a veto.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void windowCloseEventIsConsumedAndIndependentRequestsContinueAfterAVeto() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -244,6 +270,11 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Checks that pending window protects every group but allows unrelated main window during cleanup.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void pendingWindowProtectsEveryGroupButAllowsUnrelatedMainWindowDuringCleanup() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -285,6 +316,11 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Checks that retired floating stage no longer intercepts an application close request.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void retiredFloatingStageNoLongerInterceptsAnApplicationCloseRequest() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -311,6 +347,11 @@ class CloseFloatingWindowTest {
         }
     }
 
+    /**
+     * Provides the window step used by {@code CloseFloatingWindowTest}.
+     *
+     * @return the window step used by {@code CloseFloatingWindowTest}
+     */
     private static Fixture window() {
         DockPane pane = new DockPane();
         pane.getInitialLayout().setCenter(new DockGroupDefinition("editors"));
@@ -328,6 +369,12 @@ class CloseFloatingWindowTest {
         return new Fixture(main, (Stage) first.getContent().getScene().getWindow(), manager, floating.id(), first, second);
     }
 
+    /**
+     * Hides the test stage to reproduce the floating-window lifecycle.
+     *
+     * @param fixture test state shared by the steps of this scenario
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     private static void hide(Fixture fixture) throws Exception {
         if (fixture != null) FxThread.onFx(() -> {
             fixture.floating.hide();
@@ -335,6 +382,16 @@ class CloseFloatingWindowTest {
         });
     }
 
+    /**
+     * Test data carrying main, floating, manager, window id, first, second for {@code CloseFloatingWindowTest}.
+     *
+     * @param main primary workspace window
+     * @param floating detached window or content under test
+     * @param manager manager that owns the target workspace
+     * @param windowId stable identifier of the managed window
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     */
     private record Fixture(Stage main, Stage floating, DockingManager manager, DockWindowId windowId,
                            Dockable first, Dockable second) { }
 }

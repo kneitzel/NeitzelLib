@@ -2,7 +2,16 @@ package de.neitzel.grid;
 
 import java.util.*;
 
-/** Plain versioned setup. No selection, credentials, page index, drafts, or approval tokens. */
+/** Plain versioned setup. No selection, credentials, page index, drafts, or approval tokens.
+ * @param formatVersion revision of the persisted encoding
+ * @param definitionId identifier of the grid definition used to interpret the saved state
+ * @param definitionVersion version of the grid schema used to migrate stored settings
+ * @param columns column definitions in their declared order
+ * @param sort ordered keys determining result ordering
+ * @param filters column conditions combined in the query
+ * @param page bounded page or all-row selection
+ * @param grouping ordered group definitions and expansion state
+ */
 public record GridSetup(
         int formatVersion,
         String definitionId,
@@ -12,7 +21,15 @@ public record GridSetup(
         List<FilterCondition> filters,
         PageRequest page,
         GroupingSetup grouping) {
-    /** Source/binary-compatible constructor for version-one clients. */
+    /** Source/binary-compatible constructor for version-one clients.
+     * @param formatVersion revision of the persisted encoding
+     * @param definitionId identifier of the grid definition used to interpret the saved state
+     * @param definitionVersion version of the grid schema used to migrate stored settings
+     * @param columns column definitions in their declared order
+     * @param sort ordered keys determining result ordering
+     * @param filters column conditions combined in the query
+     * @param page bounded page or all-row selection
+     */
     public GridSetup(
             int formatVersion,
             String definitionId,
@@ -24,12 +41,29 @@ public record GridSetup(
         this(formatVersion, definitionId, definitionVersion, columns, sort, filters, page, null);
     }
 
+    /**
+     * Stores one column's identity, persisted type and chosen width.
+     *
+     * @param id identifier used to look up this entry
+     * @param type kind of value expected by the caller
+     * @param width extent in logical pixels
+     */
     public record ColumnState(String id, String type, ColumnWidth width) {
-        /** Older callers must supply a definition type before persistence/restoration. */
+        /** Older callers must supply a definition type before persistence/restoration.
+         * @param id identifier used to look up this entry
+         * @param width extent in logical pixels
+         */
         public ColumnState(String id, ColumnWidth width) {
             this(id, "unspecified", width);
         }
 
+        /**
+         * Initializes {@code ColumnState} for {@code GridSetup}.
+         *
+         * @param id identifier used to look up this entry
+         * @param type kind of value expected by the caller
+         * @param width extent in logical pixels
+         */
         public ColumnState {
             Checks.id(id);
             Checks.id(type);
@@ -37,6 +71,18 @@ public record GridSetup(
         }
     }
 
+    /**
+     * Creates the grid setup with revision of the persisted encoding, identifier of the grid definition used to interpret the saved state.
+     *
+     * @param formatVersion revision of the persisted encoding
+     * @param definitionId identifier of the grid definition used to interpret the saved state
+     * @param definitionVersion version of the grid schema used to migrate stored settings
+     * @param columns column definitions in their declared order
+     * @param sort ordered keys determining result ordering
+     * @param filters column conditions combined in the query
+     * @param page bounded page or all-row selection
+     * @param grouping ordered group definitions and expansion state
+     */
     public GridSetup {
         if (formatVersion <= 0 || definitionVersion <= 0)
             throw new IllegalArgumentException("Invalid version");

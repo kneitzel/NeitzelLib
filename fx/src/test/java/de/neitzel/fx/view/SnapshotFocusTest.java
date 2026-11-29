@@ -22,11 +22,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Focus between already-selected visible contents must update saved active identity too. */
 class SnapshotFocusTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Verifies that the implementation focus between selected groups updates the snapshot without changing its geometry.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void focusBetweenSelectedGroupsUpdatesTheSnapshotWithoutChangingItsGeometry() throws Exception {
         AtomicReference<Fixture> fixture = new AtomicReference<>();
@@ -67,5 +77,13 @@ class SnapshotFocusTest {
         } finally { FxThread.onFx(() -> fixture.get().stage().hide()); }
     }
 
+    /**
+     * Test data carrying stage, manager, first, second for {@code SnapshotFocusTest}.
+     *
+     * @param stage JavaFX stage hosting the interaction
+     * @param manager manager that owns the target workspace
+     * @param first one of the two ordered children or operands
+     * @param second one of the two ordered children or operands
+     */
     private record Fixture(Stage stage, DockingManager manager, Dockable first, Dockable second) { }
 }

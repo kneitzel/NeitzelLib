@@ -26,10 +26,14 @@ import java.util.concurrent.CompletionStage;
 
 /** Two editors make early/late vetoes and independent window requests visible. */
 public final class FloatingCloseDockingApp extends Application {
+    /** Operation retained until its decision or result becomes available. */
     private final SimpleObjectProperty<PendingAnswer> pending = new SimpleObjectProperty<>();
+    /** Records example operations and decisions for display. */
     private final TextArea history = new TextArea();
+    /** Displays the close decision currently awaiting a response. */
     private final Label question = new Label("Close Editors to ask First and Second in order.");
 
+    /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
         DockPane pane = new DockPane();
@@ -76,6 +80,12 @@ public final class FloatingCloseDockingApp extends Application {
         });
     }
 
+    /**
+     * Creates the editor content used by this example.
+     *
+     * @param title human-readable label displayed for the content
+     * @return the editor content used by this example
+     */
     private Dockable editor(String title) {
         TextArea content = new TextArea(title + " unsaved text");
         Dockable editor = new Dockable(new DockableId(title.toLowerCase(java.util.Locale.ROOT)), content);
@@ -91,6 +101,11 @@ public final class FloatingCloseDockingApp extends Application {
         return editor;
     }
 
+    /**
+     * Completes the outstanding example close prompt with the selected response.
+     *
+     * @param consent response used to continue or veto the pending action
+     */
     private void answer(CloseConsent consent) {
         PendingAnswer current = pending.get();
         if (current == null) return;
@@ -104,10 +119,28 @@ public final class FloatingCloseDockingApp extends Application {
         current.answer.complete(consent);
     }
 
+    /**
+     * Displays the outcome of the example's latest docking action.
+     *
+     * @param label display text corresponding to the stored value
+     * @param result outcome produced by the operation
+     */
     private void report(String label, CompletionStage<CloseResult> result) {
         result.thenAccept(outcome -> log(label + ": " + outcome));
     }
 
+    /**
+     * Adds a diagnostic message to the example's visible activity log.
+     *
+     * @param message diagnostic text to present to the caller
+     */
     private void log(String message) { history.appendText(message + "\n"); }
+    /**
+     * Keeps a close prompt and its asynchronous answer together.
+     *
+     * @param title human-readable label displayed for the content
+     * @param content user interface content associated with the dockable
+     * @param answer completion carrying the pending close decision
+     */
     private record PendingAnswer(String title, TextArea content, CompletableFuture<CloseConsent> answer) { }
 }

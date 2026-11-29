@@ -21,11 +21,19 @@ import java.util.concurrent.atomic.*;
 
 import javax.imageio.ImageIO;
 
+/** Exercises theme gallery through its observable behavior and failure cases. */
 class ThemeGalleryTest {
+    /** Uncaught shared by {@code captureFxErrors()} and {@code verifyFxErrors()}. */
     private static final java.util.Queue<Throwable> uncaught =
             new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Uncaught-exception handler restored when the fixture finishes. */
     private static Thread.UncaughtExceptionHandler previousHandler;
 
+    /**
+     * Prepares fresh state for each scenario.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeEach
     void captureFxErrors() throws Exception {
         fx(
@@ -36,6 +44,11 @@ class ThemeGalleryTest {
                 });
     }
 
+    /**
+     * Releases the state created by the preceding test.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @AfterEach
     void verifyFxErrors() throws Exception {
         fx(() -> Thread.currentThread().setUncaughtExceptionHandler(previousHandler));
@@ -44,6 +57,11 @@ class ThemeGalleryTest {
         assertTrue(errors.isEmpty(), "Uncaught FX errors: " + errors);
     }
 
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void start() throws Exception {
         CountDownLatch ready = new CountDownLatch(1);
@@ -56,27 +74,58 @@ class ThemeGalleryTest {
         fx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Runs the fixture operation on the JavaFX application thread.
+     *
+     * @param code stable classification of the requested outcome
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     static void fx(Runnable code) throws Exception {
         var task = new FutureTask<Void>(code, null);
         Platform.runLater(task);
         task.get(15, TimeUnit.SECONDS);
     }
 
+    /**
+     * Computes relative luminance from the sampled color channels.
+     *
+     * @param c c
+     * @return relative luminance from the sampled color channels
+     */
     static double luminance(Color c) {
         return .2126 * linear(c.getRed())
                 + .7152 * linear(c.getGreen())
                 + .0722 * linear(c.getBlue());
     }
 
+    /**
+     * Converts a color channel to linear intensity.
+     *
+     * @param c vertical coordinate for the requested point
+     * @return the resulting double
+     */
     static double linear(double c) {
         return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
     }
 
+    /**
+     * Computes the contrast ratio of the sampled colors.
+     *
+     * @param a a
+     * @param b b
+     * @return the contrast ratio of the sampled colors
+     */
     static double contrast(Color a, Color b) {
         double x = luminance(a), y = luminance(b);
         return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
     }
 
+    /**
+     * Reads the rendered background color for contrast measurements.
+     *
+     * @param node scene-graph node participating in the operation
+     * @return the rendered background color for contrast measurements
+     */
     static Color background(Node node) {
         for (Node current = node; current != null; current = current.getParent())
             if (current instanceof Region r && r.getBackground() != null)
@@ -87,6 +136,16 @@ class ThemeGalleryTest {
         throw new AssertionError("No opaque resolved background for " + node);
     }
 
+    /**
+     * Measures the theme gallery's rendered colors for contrast assertions.
+     *
+     * @param theme stylesheet descriptor to apply to the view
+     * @param name name used to resolve the requested entry
+     * @param foreground paint used for the foreground contrast measurement
+     * @param node scene-graph node participating in the operation
+     * @param target requested destination for the operation
+     * @param report destination for the measured contrast diagnostics
+     */
     static void measure(
             String theme,
             String name,
@@ -110,6 +169,11 @@ class ThemeGalleryTest {
         assertTrue(ratio >= target, theme + " " + name + " contrast " + ratio + " < " + target);
     }
 
+    /**
+     * Checks that resolved state contrast stable geometry and theme switching preserve grid state.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void resolvedStateContrastStableGeometryAndThemeSwitchingPreserveGridState() throws Exception {
         var ref = new AtomicReference<ThemeGallery>();
@@ -291,6 +355,11 @@ class ThemeGalleryTest {
         }
     }
 
+    /**
+     * Checks that popup dialog and floating window resolved text meet theme targets.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @Test
     void popupDialogAndFloatingWindowResolvedTextMeetThemeTargets() throws Exception {
         List<String> report = new ArrayList<>();
@@ -407,6 +476,12 @@ class ThemeGalleryTest {
         Files.write(output.resolve("window-contrast.txt"), report);
     }
 
+    /**
+     * Captures the current state for use independently of later changes.
+     *
+     * @param root top-level object from which traversal begins
+     * @param name name used to resolve the requested entry
+     */
     static void snapshot(Parent root, String name) {
         try {
             Path output = Path.of("target/theme-gallery");

@@ -8,13 +8,27 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** Exercises grouping through its observable behavior and failure cases. */
 class GroupingTest {
+    /**
+     * Test data carrying type, status for {@code GroupingTest}.
+     *
+     * @param type kind of value expected by the caller
+     * @param status observable outcome displayed for this operation
+     */
     record Item(String type, String status) {}
 
+    /**
+     * Provides the path step used by {@code GroupingTest}.
+     *
+     * @param value value to read or apply
+     * @return the path step used by {@code GroupingTest}
+     */
     static GroupPath path(String value) {
         return new GroupPath(List.of(new GroupPath.Segment("type", new FilterValue.Text(value))));
     }
 
+    /** Checks that snapshot separates exact identity and labels from ordering and retains leaf source order. */
     @Test
     void snapshotSeparatesExactIdentityAndLabelsFromOrderingAndRetainsLeafSourceOrder() {
         AtomicInteger calls = new AtomicInteger();
@@ -46,6 +60,7 @@ class GroupingTest {
         assertEquals(List.of(1, 2, 3, 4, 5), rows.stream().map(GridRow::key).toList());
     }
 
+    /** Checks that decimal scale does not create different groups and wrong types fail before publication. */
     @Test
     void decimalScaleDoesNotCreateDifferentGroupsAndWrongTypesFailBeforePublication() {
         var mapping =
@@ -75,6 +90,7 @@ class GroupingTest {
                 () -> GroupProjection.capture(List.of(new GridRow<>(1, "x")), List.of(invalid)));
     }
 
+    /** Checks that expansion preserves current choices and bounds only inactive history. */
     @Test
     void expansionPreservesCurrentChoicesAndBoundsOnlyInactiveHistory() {
         var expansion = new GroupExpansion(true, 1);
@@ -94,6 +110,7 @@ class GroupingTest {
         assertTrue(expansion.expanded(path("B")));
     }
 
+    /** Checks that nested counts and paths do not conflate equal labels or parent collapse. */
     @Test
     void nestedCountsAndPathsDoNotConflateEqualLabelsOrParentCollapse() {
         var cols =

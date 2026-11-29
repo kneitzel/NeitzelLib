@@ -26,6 +26,7 @@ class OpenAtAGivenWidthTest {
 
     /**
      * Starts the JavaFX toolkit once for this class.
+     * @throws InterruptedException if the waiting thread is interrupted
      */
     @BeforeAll
     static void startJavaFx() throws InterruptedException {
@@ -34,6 +35,7 @@ class OpenAtAGivenWidthTest {
 
     /**
      * Named widths are kept, including after a drag and a change of the Table's width.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aColumnOpensAtItsWidth() throws Exception {
@@ -57,6 +59,7 @@ class OpenAtAGivenWidthTest {
 
     /**
      * A Column with no width takes what the named widths leave of the Table.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aColumnWithoutAWidthTakesTheRemainingShare() throws Exception {
@@ -69,6 +72,7 @@ class OpenAtAGivenWidthTest {
 
     /**
      * A starting width narrower than the header text opens wide enough to show that text.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aNarrowWidthOpensAtTheHeaderText() throws Exception {
@@ -83,6 +87,7 @@ class OpenAtAGivenWidthTest {
 
     /**
      * A width that is not positive fails the load.
+     * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     @Test
     void aWidthThatIsNotPositiveFailsToLoad() throws Exception {

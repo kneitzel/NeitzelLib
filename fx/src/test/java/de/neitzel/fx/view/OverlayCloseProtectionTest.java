@@ -34,17 +34,34 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** An expanded empty destination must not bypass another overlay's pending-close protection. */
 class OverlayCloseProtectionTest {
+    /**
+     * Starts the JavaFX toolkit before exercising the fixture.
+     *
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @BeforeAll
     static void startJavaFx() throws Exception {
         FxThread.start();
         FxThread.onFx(() -> Platform.setImplicitExit(false));
     }
 
+    /**
+     * Exercises guarded layout operations and observes the resulting empty group.
+     *
+     * @return the resulting stream
+     */
     static Stream<Arguments> operationsAndEmptyPresentation() {
         return Stream.of(false, true).flatMap(release -> Stream.of("check", "move", "open")
                 .map(operation -> Arguments.of(release, operation)));
     }
 
+    /**
+     * Checks that an expanded empty overlay cannot hide a group awaiting close consent.
+     *
+     * @param releaseEmptySpace whether an empty group releases its layout allocation
+     * @param operation operation to execute when the caller is ready
+     * @throws Exception if a fixture action fails or its result cannot be obtained
+     */
     @ParameterizedTest(name = "release empty space={0}, operation={1}")
     @MethodSource("operationsAndEmptyPresentation")
     void anExpandedEmptyOverlayCannotHideAGroupAwaitingCloseConsent(boolean releaseEmptySpace,
@@ -111,6 +128,13 @@ class OverlayCloseProtectionTest {
         });
     }
 
+    /**
+     * Locates the overlay group used by the close-guard scenario.
+     *
+     * @param id identifier used to look up this entry
+     * @param side edge determining placement or geometry
+     * @return the overlay group used by the close-guard scenario
+     */
     private static DockGroupDefinition overlay(String id, Side side) {
         DockGroupDefinition definition = new DockGroupDefinition(id);
         definition.setMode(DockGroupMode.OVERLAY);
@@ -120,6 +144,13 @@ class OverlayCloseProtectionTest {
         return definition;
     }
 
+    /**
+     * Provides the group step used by {@code OverlayCloseProtectionTest}.
+     *
+     * @param manager manager that owns the target workspace
+     * @param name name used to resolve the requested entry
+     * @return the group step used by {@code OverlayCloseProtectionTest}
+     */
     private static DockLayoutView.Group group(DockingManager manager, String name) {
         return manager.layout().windows().getFirst().areas().stream()
                 .filter(area -> area.id().value().equals(name)).findFirst().orElseThrow().groups().getFirst();

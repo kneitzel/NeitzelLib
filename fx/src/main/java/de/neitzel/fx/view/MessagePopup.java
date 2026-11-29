@@ -39,6 +39,12 @@ public final class MessagePopup {
         viewModel.whenMessageAdded(message -> show(message, owner));
     }
 
+    /**
+     * Displays the message near the requested JavaFX owner.
+     *
+     * @param message diagnostic text to present to the caller
+     * @param owner object responsible for the target's lifecycle
+     */
     private static void show(Message message, javafx.stage.Window owner) {
         Dialog<Void> dialog = new Dialog<>();
         if (owner != null) dialog.initOwner(owner);

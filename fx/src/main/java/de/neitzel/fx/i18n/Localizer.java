@@ -14,25 +14,71 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Application-wide language selection and ordered property catalog sources. */
 public final class Localizer {
+    /**
+     * Locates a message catalog relative to its anchor class and package root.
+     *
+     * @param anchor reference point used for lookup or placement
+     * @param name name used to resolve the requested entry
+     * @param packageRoot root package used to locate related message catalogs
+     */
     public record Catalog(Class<?> anchor, String name, String packageRoot) {
+        /**
+         * Initializes {@code Catalog} for {@code Localizer}.
+         *
+         * @param anchor reference point used for lookup or placement
+         * @param name name used to resolve the requested entry
+         * @param packageRoot root package used to locate related message catalogs
+         */
         public Catalog {
             Objects.requireNonNull(anchor);
             Objects.requireNonNull(packageRoot);
             if (!name.matches("[\\w.-]+")) throw new IllegalArgumentException("Invalid catalog name: " + name);
         }
 
+        /**
+         * Initializes {@code Catalog} for {@code Localizer}.
+         *
+         * @param anchor reference point used for lookup or placement
+         * @param name name used to resolve the requested entry
+         */
         public Catalog(Class<?> anchor, String name) {
             this(anchor, name, anchor.getPackageName());
         }
     }
 
+    /**
+     * Identifies related resource catalogs used during message lookup.
+     *
+     * @param anchor reference point used for lookup or placement
+     * @param path location or hierarchy used to identify the target
+     * @param siblingOf resource URL used to find sibling language catalogs
+     */
     record Family(Class<?> anchor, String path, URL siblingOf) {}
+    /**
+     * Identifies a missing message by view context, locale and key.
+     *
+     * @param context context in which the operation resolves its inputs
+     * @param locale language and region used for message lookup
+     * @param key stable key identifying the entry
+     */
     private record Missing(List<Family> context, Locale locale, String key) {}
+    /** Whether the condition matches absent column values. */
     private final Set<Missing> missing = ConcurrentHashMap.newKeySet();
+    /** Language and region used for message lookup. */
     private final ReadOnlyObjectWrapper<Locale> locale;
+    /** Value used when the preferred choice is unavailable. */
     final Locale fallback;
+    /** Catalogs used by {@code forView()}. */
     private final List<Catalog> catalogs;
 
+    /**
+     * Creates the localizer with starting value before interaction or restore, value used when the preferred choice is unavailable.
+     *
+     * @param initial starting value before interaction or restore
+     * @param fallback value used when the preferred choice is unavailable
+     * @param application application associated with the operation
+     * @param libraries additional catalogs to include in the fallback chain
+     */
     public Localizer(Locale initial, Locale fallback, Catalog application, Catalog... libraries) {
         this.locale = new ReadOnlyObjectWrapper<>(initial == null ? Locale.getDefault(Locale.Category.DISPLAY) : initial);
         this.fallback = Objects.requireNonNull(fallback);
@@ -42,16 +88,41 @@ public final class Localizer {
         this.catalogs = List.copyOf(sources);
     }
 
+    /**
+     * Reads language and region used for message lookup.
+     *
+     * @return language and region used for message lookup
+     */
     public Locale getLocale() { return locale.get(); }
+    /**
+     * Exposes language and region used for message lookup for JavaFX observation and binding.
+     *
+     * @return observable language and region used for message lookup
+     */
     public ReadOnlyObjectProperty<Locale> localeProperty() { return locale.getReadOnlyProperty(); }
 
-    /** Set on the JavaFX thread when controls observe this property. */
+    /** Set on the JavaFX thread when controls observe this property.
+     * @param value value to read or apply
+     */
     public void setLocale(Locale value) {
         if (!getLocale().equals(Objects.requireNonNull(value))) locale.set(value);
     }
 
+    /**
+     * Resolves message catalogs relative to the defining class.
+     *
+     * @param type kind of value expected by the caller
+     * @return message catalogs relative to the defining class
+     */
     public Messages forClass(Class<?> type) { return forView(null, type); }
 
+    /**
+     * Resolves message catalogs for a view and its package hierarchy.
+     *
+     * @param fxml resource describing the view to load
+     * @param controller controller receiving the interaction or owning the target surface
+     * @return message catalogs for a view and its package hierarchy
+     */
     public Messages forView(URL fxml, Class<?> controller) {
         var families = new LinkedHashSet<Family>();
         Class<?> anchor = controller == null ? catalogs.getFirst().anchor() : controller;
@@ -81,6 +152,14 @@ public final class Localizer {
         return new Messages(this, List.copyOf(families));
     }
 
+    /**
+     * Registers further package catalogs for message lookup.
+     *
+     * @param result outcome produced by the operation
+     * @param anchor reference point used for lookup or placement
+     * @param path location or hierarchy used to identify the target
+     * @param root top-level object from which traversal begins
+     */
     private static void addPackages(Set<Family> result, Class<?> anchor, String path, String root) {
         String boundary = "/" + root.replace('.', '/');
         while (path.length() > 1) {
@@ -90,6 +169,13 @@ public final class Localizer {
         }
     }
 
+    /**
+     * Reports a missing translation in its view and locale context.
+     *
+     * @param context context in which the operation resolves its inputs
+     * @param language locale or language metadata used for resource lookup
+     * @param key stable key identifying the entry
+     */
     void reportMissing(List<Family> context, Locale language, String key) {
         if (missing.add(new Missing(context, language, key))) {
             System.getLogger(Localizer.class.getName()).log(System.Logger.Level.WARNING,

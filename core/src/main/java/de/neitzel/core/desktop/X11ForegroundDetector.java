@@ -11,26 +11,114 @@ import java.util.List;
 
 /** EWMH on a private X connection. Never selected merely because XWayland exports DISPLAY. */
 final class X11ForegroundDetector implements ForegroundDetector {
-    interface XErrorHandler extends Callback { int invoke(Pointer display, Pointer event); }
+    /** Receives protocol errors raised during an X11 observation. */
+    interface XErrorHandler extends Callback {
+        /**
+         * Receives an Xlib error from the active native query.
+         *
+         * @param display native connection to the X display
+         * @param event input or lifecycle event delivered to the handler
+         * @return the resulting int
+         */
+        int invoke(Pointer display, Pointer event); }
+    /** JNA mapping for querying the active X11 display, its root window and window properties. */
     interface X11 extends Library {
+        /**
+         * Opens a client connection to the named X11 display.
+         *
+         * @param name name used to resolve the requested entry
+         * @return the resulting pointer
+         */
         Pointer XOpenDisplay(String name);
+        /**
+         * Releases the connection to the X server.
+         *
+         * @param display native connection to the X display
+         * @return the resulting int
+         */
         int XCloseDisplay(Pointer display);
+        /**
+         * Reads the root window of the default X screen.
+         *
+         * @param display native connection to the X display
+         * @return the root window of the default X screen
+         */
         NativeLong XDefaultRootWindow(Pointer display);
+        /**
+         * Looks up an X11 property atom by name.
+         *
+         * @param display native connection to the X display
+         * @param name name used to resolve the requested entry
+         * @param onlyIfExists whether lookup must return an existing atom without creating one
+         * @return the resulting native long
+         */
         NativeLong XInternAtom(Pointer display, String name, boolean onlyIfExists);
+        /**
+         * Reads property metadata and data from an X11 window.
+         *
+         * @param display native connection to the X display
+         * @param window window associated with the operation
+         * @param property named attribute or observable endpoint used in the operation
+         * @param offset zero-based position of the first requested entry
+         * @param length maximum number of elements to read
+         * @param delete whether to remove the property after reading it
+         * @param type kind of value expected by the caller
+         * @param actualType receives the type atom returned by Xlib
+         * @param format representation of the encoded data
+         * @param count number of matching or collected entries
+         * @param remaining receives the number of unread bytes reported by Xlib
+         * @param data source content used to construct the result
+         * @return observable x get window
+         */
         int XGetWindowProperty(Pointer display, NativeLong window, NativeLong property, NativeLong offset,
                 NativeLong length, boolean delete, NativeLong type, NativeLongByReference actualType,
                 IntByReference format, NativeLongByReference count, NativeLongByReference remaining, PointerByReference data);
+        /**
+         * Releases memory allocated by Xlib.
+         *
+         * @param value value to read or apply
+         * @return the resulting int
+         */
         int XFree(Pointer value);
+        /**
+         * Installs an Xlib error callback and returns the previous handler.
+         *
+         * @param handler callback invoked when the event occurs
+         * @return the resulting pointer
+         */
         Pointer XSetErrorHandler(XErrorHandler handler);
     }
+    /** Xlib bindings used by this display connection. */
     private final X11 x = Native.load("X11", X11.class);
+    /** Name of the X11 display selected from the environment. */
     private final String displayName;
+    /** Native connection to the selected X display. */
     private Pointer display;
+    /** Error lock used by {@code connected()}. */
     private static final Object ERROR_LOCK = new Object();
 
+    /**
+     * Creates the x11 foreground detector with X11 display to open for observation.
+     *
+     * @param displayName X11 display to open for observation
+     */
     X11ForegroundDetector(String displayName) { this.displayName = displayName; }
 
+    /**
+     * Native X11 property payload decoded according to its format.
+     *
+     * @param format representation of the encoded data
+     * @param bytes encoded content read from native memory or storage
+     * @param numbers numeric words returned by an X11 property query
+     */
     private record Property(int format, byte[] bytes, long[] numbers) { }
+    /**
+     * Reads an atom's property from the specified X window.
+     *
+     * @param window window associated with the operation
+     * @param name name used to resolve the requested entry
+     * @return an atom's property from the specified X window
+     */
     private Property property(long window, String name) {
         NativeLong atom = x.XInternAtom(display, name, true);
         if (atom.longValue() == 0) return null;
@@ -52,15 +140,36 @@ final class X11ForegroundDetector implements ForegroundDetector {
             return null;
         } finally { x.XFree(bytes); }
     }
+    /**
+     * Decodes text from the native X11 window property.
+     *
+     * @param window window associated with the operation
+     * @param name name used to resolve the requested entry
+     * @param encoding character encoding used for the supplied bytes
+     * @return the resulting string
+     */
     private String text(long window, String name, java.nio.charset.Charset encoding) {
         Property value = property(window, name);
         if (value == null || value.bytes == null) return null;
         int size = value.bytes.length; while (size > 0 && value.bytes[size - 1] == 0) size--;
         return new String(value.bytes, 0, size, encoding);
     }
+    /**
+     * Decodes the numeric values of an X11 window property.
+     *
+     * @param window window associated with the operation
+     * @param name name used to resolve the requested entry
+     * @return the resulting long[]
+     */
     private long[] numbers(long window, String name) {
         Property value = property(window, name); return value == null || value.numbers == null ? new long[0] : value.numbers;
     }
+    /**
+     * Builds a desktop observation from an X11 window and its owning application.
+     *
+     * @param id identifier used to look up this entry
+     * @return a desktop observation from an X11 window and its owning application
+     */
     private Window window(long id) {
         if (id == 0) return null;
         String wmClass = text(id, "WM_CLASS", StandardCharsets.ISO_8859_1);
@@ -74,6 +183,14 @@ final class X11ForegroundDetector implements ForegroundDetector {
         if (title == null) title = text(id, "WM_NAME", StandardCharsets.ISO_8859_1);
         return new Window("x11:" + Long.toUnsignedString(id), app, title);
     }
+    /**
+     * Runs a native observation with a connection to the X display.
+     *
+     * @param <T> element type handled by this operation
+     * @param operation operation to execute when the caller is ready
+     * @param unavailable outcome to use if native observation cannot complete
+     * @return the resulting t
+     */
     private <T> T connected(java.util.function.Supplier<T> operation, T unavailable) {
         synchronized (ERROR_LOCK) {
             display = x.XOpenDisplay(displayName);
@@ -95,6 +212,11 @@ final class X11ForegroundDetector implements ForegroundDetector {
             }
         }
     }
+    /**
+     * Captures the current state for use independently of later changes.
+     *
+     * @return the current state for use independently of later changes
+     */
     public Snapshot snapshot() {
         return connected(() -> {
             long root = x.XDefaultRootWindow(display).longValue();
@@ -104,6 +226,11 @@ final class X11ForegroundDetector implements ForegroundDetector {
             return new Snapshot(window == null ? null : window.application(), window, true, "");
         }, new Snapshot(null, null, false, "Cannot connect to the X11 display."));
     }
+    /**
+     * Enumerates applications and windows together so callers can present a manual selection.
+     *
+     * @return the resulting inventory
+     */
     public Inventory inventory() {
         return connected(() -> {
             long root = x.XDefaultRootWindow(display).longValue();
