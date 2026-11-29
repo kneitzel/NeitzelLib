@@ -147,6 +147,20 @@ class StalwartDirectoryTest {
         assertNull(failure.getCause().getCause());
     }
 
+    @Test void readsOnlyTheSelectedPublicZoneAndPreservesAbsentOrEmptySuggestions() {
+        var row = fixture.getAsJsonArray("x:Domain").get(0).getAsJsonObject();
+        var id = row.get("id").getAsString();
+        var zone = "example.test. IN MX 10 mx.example.test.";
+        row.addProperty("dnsZoneFile", zone);
+        assertEquals(zone, directory.domainZone(id).result().toCompletableFuture().join().objects().get(id).zoneFile());
+        assertEquals(List.of("id", "name", "dnsZoneFile"), projections.getLast().asList().stream().map(com.google.gson.JsonElement::getAsString).toList());
+        row.addProperty("dnsZoneFile", "");
+        assertEquals("", directory.domainZone(id).result().toCompletableFuture().join().objects().get(id).zoneFile());
+        row.remove("dnsZoneFile");
+        assertNull(directory.domainZone(id).result().toCompletableFuture().join().objects().get(id).zoneFile());
+        assertEquals(List.of("absent"), directory.domainZone("absent").result().toCompletableFuture().join().notFound());
+    }
+
     @Test void readsDirectoryAndPreservesTypedLinksAcrossDomains() {
         var domainIds = directory.domains().query(new JmapQuery(10)).result().toCompletableFuture().join().ids();
         var domains = directory.domains().get(domainIds).result().toCompletableFuture().join().objects();

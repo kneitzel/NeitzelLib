@@ -31,6 +31,14 @@ final class DirectoryFields {
                 aliases(new DirectoryReference("x:MailingList", id), row, activation));
     }
 
+    /** Reads only the three public fields of the Stalwart 1.2.1 domain zone view.
+     * @param row projected registry object
+     * @return generated DNS proposal bound to its owning domain
+     */
+    static DomainZone zone(Map<String, Object> row) {
+        return new DomainZone(text(row, "id"), text(row, "name"), text(row, "dnsZoneFile"));
+    }
+
     static DkimSignature dkim(Map<String, Object> row) {
         return new DkimSignature(text(row, "id"), text(row, "@type"), domainRef(row), text(row, "selector"),
                 text(row, "stage"), time(row, "createdAt"), time(row, "nextTransitionAt"));

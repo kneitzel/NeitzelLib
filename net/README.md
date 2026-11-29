@@ -366,3 +366,9 @@ attachment without buffering it, pass its blob ID and a sink to
 stream is valid for the duration of the callback. Run the MIME/attachment
 example with `./mvnw -pl net -Dtest=MailArchiveTest test`.
 [RFC 8621](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.8)
+
+For Stalwart 1.2.1, `StalwartDirectory.domainZone(domainId)` reads the
+server-generated public zone proposal (registry `x:Domain/get`, permission
+`sysDomainGet`). Its `DomainZone.zoneFile()` retains the original zone text.
+An omitted property is null. A confirmed empty string is preserved. Ordinary
+domain listings use their existing lightweight projection.
