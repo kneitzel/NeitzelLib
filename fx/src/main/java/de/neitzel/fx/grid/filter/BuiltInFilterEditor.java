@@ -212,6 +212,12 @@ public final class BuiltInFilterEditor implements FilterEditor {
         return value;
     }
 
+    /**
+     * Translates the selected mode and entered values into a source-independent condition.
+     * @return proposed filter, or null when the user selects the clear action
+     * @throws IllegalStateException if the editor has already closed
+     * @throws IllegalArgumentException if the draft cannot be used with the configured column
+     */
     public FilterCondition draft() {
         if (closed) throw new IllegalStateException("Editor closed");
         return switch (mode.getValue()) {

@@ -21,6 +21,8 @@ import java.util.function.*;
  * No query runs until load/refresh or an explicit query change, allowing configuration before first
  * load. The application owns the source and executor. Closing releases only this grid's requests
  * and rows.
+ * @param <K> stable row key type
+ * @param <T> row model type
  */
 @DefaultProperty("columns")
 public final class DataGrid<K, T> extends VBox implements AutoCloseable {
@@ -31,13 +33,20 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private GridCoordinator<K, T> coordinator;
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
             new ReadOnlyObjectWrapper<>();
+    /** Announces the current query state, page and visible result count. */
     private final Label status = new Label(messages.text("idle"));
-    private final Button first = pagingButton("first", "M0 0 H2 V14 H0 Z M4 7 L16 0 V14 Z"),
-            previous = pagingButton("previous", "M2 7 L14 0 V14 Z"),
-            next = pagingButton("next", "M2 0 L14 7 L2 14 Z"),
-            last = pagingButton("last", "M0 0 L12 7 L0 14 Z M14 0 H16 V14 H14 Z"),
-            retry = actionButton("retry", "M2 8 A6 6 0 1 1 5 13 M2 3 V8 H7"),
-            refresh = actionButton("refresh", "M14 7 A6 6 0 1 0 13 11 M14 2 V7 H9");
+    /** Navigates to the first result page. */
+    private final Button first = pagingButton("first", "M0 0 H2 V14 H0 Z M4 7 L16 0 V14 Z");
+    /** Navigates to the preceding result page. */
+    private final Button previous = pagingButton("previous", "M2 7 L14 0 V14 Z");
+    /** Navigates to the next available result page. */
+    private final Button next = pagingButton("next", "M2 0 L14 7 L2 14 Z");
+    /** Navigates to the last page when the total size is known. */
+    private final Button last = pagingButton("last", "M0 0 L12 7 L0 14 Z M14 0 H16 V14 H14 Z");
+    /** Retries a failed request. */
+    private final Button retry = actionButton("retry", "M2 8 A6 6 0 1 1 5 13 M2 3 V8 H7");
+    /** Reloads the current page with its applied query. */
+    private final Button refresh = actionButton("refresh", "M14 7 A6 6 0 1 0 13 11 M14 2 V7 H9");
     private final ComboBox<String> pageSize = new ComboBox<>();
     private GridQuery initial;
     private List<ResultColumn> columnDefinitions;
@@ -62,6 +71,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final HBox filterSummary = new HBox(8);
     private final Label activeFilters = new Label();
     private final Label interactionStatus = new Label();
+    /** Opens layout and filter actions, including any attached persistence commands. */
     private final MenuButton setupMenu = new MenuButton();
     private final MenuButton columnMenu = new MenuButton();
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
