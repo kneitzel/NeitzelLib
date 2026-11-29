@@ -22,6 +22,8 @@ public final class JmapDeltaSync {
     private final String capability;
     private final String type;
     private final JmapReader reader;
+    private final Set<String> recognized;
+    private final List<String> using;
 
     /**
      * Selects a single JMAP data type and account.
@@ -38,7 +40,28 @@ public final class JmapDeltaSync {
             String accountId,
             String capability,
             String type) {
-        this.reader = new JmapReader(client, session, accountId, capability, type);
+        this(client,session,accountId,capability,type,List.of());
+    }
+
+    /**
+     * Selects additional data capabilities that can affect collection membership. RFC 9425
+     * filters Quota objects and types by the capabilities requested in wire using.
+     * @param client authenticated transport
+     * @param session discovered Session (RFC 8620 §2)
+     * @param accountId selected wire accountId
+     * @param capability main capability for this collection
+     * @param type wire object type
+     * @param recognized additional data capability URIs understood by the client
+     * @throws IllegalArgumentException if the account or required capabilities are unavailable
+     */
+    public JmapDeltaSync(JmapClient client, JmapSession session, String accountId, String capability,
+                         String type, List<String> recognized) {
+        this.reader = new JmapReader(client, session, accountId, capability, type, recognized);
+        var extra = new LinkedHashSet<>(recognized);
+        extra.remove(capability);
+        this.recognized = Set.copyOf(extra);
+        extra.add(capability);
+        this.using = List.copyOf(extra);
         this.client = client;
         this.session = session;
         this.accountId = accountId;
@@ -256,16 +279,16 @@ public final class JmapDeltaSync {
 
     // Some standard data types provide Get and Changes without defining Query.
     private JmapDeltaCheckpoint reloadUsingGet() throws Exception {
-        var args = check(invoke("get", Map.of("properties", List.of("id"))), "get");
-        require(args.get("list") instanceof List<?>, "Missing full Get result");
-        var ids = new ArrayList<String>();
-        for (var entry : (List<?>) args.get("list")) {
-            if (!(entry instanceof Map<?, ?> record))
-                throw new IOException("Invalid full Get record");
-            ids.add(string(record.get("id")));
+        var read = reader.getAll(List.of("id"));
+        try {
+            var result = read.result().toCompletableFuture().get();
+            require(result.status() == JmapReadResult.Status.COMPLETE && result.state() != null,
+                    "Incomplete unrestricted Get during JMAP reconciliation");
+            return snapshot(null, result.state(), result.ids(), result.ids(), true);
+        } catch (InterruptedException stopped) {
+            read.cancel();
+            throw stopped;
         }
-        require(ids(args.get("notFound")).isEmpty(), "Incomplete full Get");
-        return snapshot(null, string(args.get("state")), ids, ids, true);
     }
 
     private String collectionState() throws Exception {
@@ -292,6 +315,7 @@ public final class JmapDeltaSync {
                 && session.username().equals(checkpoint.username())
                 && accountId.equals(checkpoint.accountId())
                 && capability.equals(checkpoint.capability())
+                && recognized.equals(checkpoint.recognizedCapabilities())
                 && type.equals(checkpoint.objectType())
                 && Objects.equals(query, checkpoint.query());
     }
@@ -312,7 +336,7 @@ public final class JmapDeltaSync {
                 state,
                 ids,
                 updated,
-                full);
+                full, recognized);
     }
 
     private JmapInvocation invoke(String method, Map<String, ?> arguments) throws Exception {
@@ -323,7 +347,7 @@ public final class JmapDeltaSync {
                 await(
                         client.execute(
                                 session,
-                                new JmapRequest(List.of(capability), List.of(call), null)));
+                                new JmapRequest(using, List.of(call), null)));
         return response.methodResponses().stream()
                 .filter(r -> r.callId().equals("sync"))
                 .findFirst()

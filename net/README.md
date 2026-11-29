@@ -223,3 +223,26 @@ reconciles from the last accepted state. Stalwart registry types use a fresh
 read. The callback runs off the UI thread and can use `updated()` to refresh
 projected records. A query checkpoint stores ordered membership and does not
 track updates that leave the query's ordered membership unchanged.
+
+### Quota
+
+`de.neitzel.net.jmap.quota` implements Standard JMAP Quota (RFC 9425).
+Pass the data capabilities that the caller understands. The server uses them to
+filter quota objects and their `types` array. For instance, a mail client can
+read usage and distinguish an absent warning limit from a zero threshold:
+
+```java
+var quotas = new QuotaAccount(client, session, accountId, List.of(MailAccount.CAPABILITY));
+var result = quotas.get(null).join();
+if (result.outcome().status() == JmapReadResult.Status.COMPLETE) {
+    for (var quota : result.quotas().values()) {
+        System.out.printf("%s: %d / %d %s%n", quota.name(), quota.used(), quota.hardLimit(), quota.resourceType());
+    }
+}
+```
+
+`query` accepts the standard name, scope, resourceType and type filters.
+`synchronization().query(...)` follows Quota/queryChanges; a different set of
+recognized data capabilities forces a fresh query. From the repository root,
+`./mvnw -pl net -Dtest=QuotaAccountTest test` runs a standalone loopback example
+with two quota resources and no vendor credentials. [RFC 9425](https://www.rfc-editor.org/rfc/rfc9425.html)

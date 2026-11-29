@@ -8,7 +8,6 @@ import de.neitzel.net.jmap.JmapSession;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,7 +28,7 @@ public final class JmapReader {
     private final JmapClient client;
     private final JmapSession session;
     private final String accountId;
-    private final String capability;
+    private final List<String> using;
     private final String objectType;
 
     /**
@@ -43,13 +42,32 @@ public final class JmapReader {
      * @throws NullPointerException for a null argument
      */
     public JmapReader(JmapClient client, JmapSession session, String accountId, String capability, String objectType) {
+        this(client, session, accountId, capability, objectType, List.of());
+    }
+
+    /**
+     * Selects a Standard JMAP object and additional account capabilities for wire
+     * {@code using}. For example, Quota/get returns only data types recognized by the client (RFC 9425 §4.1).
+     * @param client transport kept open throughout reads
+     * @param session authenticated Session (RFC 8620 §2)
+     * @param accountId selected wire accountId
+     * @param capability required object capability URI
+     * @param objectType wire collection name
+     * @param recognized additional account capability URIs to include on each call
+     * @throws IllegalArgumentException for unavailable capabilities, account or blank type
+     */
+    public JmapReader(JmapClient client, JmapSession session, String accountId, String capability, String objectType,
+                      List<String> recognized) {
         this.client = Objects.requireNonNull(client);
         this.session = Objects.requireNonNull(session);
         this.accountId = Objects.requireNonNull(accountId);
-        this.capability = Objects.requireNonNull(capability);
+        var capabilities = new LinkedHashSet<String>();
+        capabilities.add(Objects.requireNonNull(capability));
+        capabilities.addAll(List.copyOf(recognized));
+        using = List.copyOf(capabilities);
         this.objectType = Objects.requireNonNull(objectType);
         var account = session.accounts().get(accountId);
-        if (account == null || !account.capabilities().containsKey(capability)) {
+        if (account == null || !account.capabilities().keySet().containsAll(using)) {
             throw new IllegalArgumentException("Account or capability unavailable");
         }
         if (objectType.isBlank()) throw new IllegalArgumentException("Empty JMAP object type");
@@ -155,6 +173,30 @@ public final class JmapReader {
         });
     }
 
+    /**
+     * Requests all records of types supporting unrestricted Standard JMAP Get (RFC 8620 §5.1).
+     * Omits wire ids, equivalent to null. A type can reject all-record reads.
+     * @param properties projected wire fields or null for all properties
+     * @return cancellable representation of the projected records, state and any method error
+     */
+    public JmapRead getAll(List<String> properties) {
+        var projection = properties == null ? null : List.copyOf(properties);
+        return new JmapRead(read -> {
+            var args = new LinkedHashMap<String, Object>();
+            if (projection != null) args.put("properties", projection);
+            var pages = new Pages();
+            try {
+                var response = invoke(read, request("get", args));
+                var stopped = pages.inspect(response, "state");
+                if (stopped != null) return pages.finish(stopped);
+                pages.acceptObjects(response.arguments(), null, projection);
+                return pages.finish(Status.COMPLETE);
+            } catch (CancellationException cancelled) {
+                return pages.finish(Status.CANCELLED);
+            }
+        });
+    }
+
     private int getLimit() {
         Object value = session.capabilities().get(JmapSession.CORE).get("maxObjectsInGet");
         if (value == null) return Integer.MAX_VALUE;
@@ -195,7 +237,7 @@ public final class JmapReader {
     private JmapRequest request(String suffix, Map<String, Object> args) {
         args.put("accountId", accountId);
         var call = new JmapInvocation(objectType + "/" + suffix, args, "read");
-        return new JmapRequest(List.of(capability), List.of(call), null);
+        return new JmapRequest(using, List.of(call), null);
     }
 
     private JmapInvocation invoke(JmapRead read, JmapRequest envelope) throws IOException {
@@ -256,7 +298,7 @@ public final class JmapReader {
 
         void acceptObjects(Map<String, Object> args, List<String> batch, List<String> projection) throws IOException {
             if (!(args.get("list") instanceof List<?> list)) throw new IOException("Missing JMAP Get list");
-            var found = new HashMap<String, Map<String, Object>>();
+            var found = new LinkedHashMap<String, Map<String, Object>>();
             for (Object item : list) {
                 if (!(item instanceof Map<?, ?> row) || !(row.get("id") instanceof String id)) {
                     throw new IOException("Invalid JMAP Get record");
@@ -273,6 +315,7 @@ public final class JmapReader {
             }
             var missing = args.get("notFound") == null ? List.<String>of() : strings(args.get("notFound"));
             var absent = new HashSet<>(missing);
+            if (batch == null) batch = List.copyOf(found.keySet());
             var expected = new HashSet<>(batch);
             if (absent.size() != missing.size() || !expected.containsAll(absent) || !expected.containsAll(found.keySet())
                     || found.size() + absent.size() != batch.size() || !java.util.Collections.disjoint(absent, found.keySet())) {

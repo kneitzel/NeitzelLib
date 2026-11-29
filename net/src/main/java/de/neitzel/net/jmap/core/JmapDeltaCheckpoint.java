@@ -20,6 +20,7 @@ import java.util.*;
  * @param ids ordered current object IDs
  * @param updated surviving created or updated IDs, query additions, or all IDs on full refresh
  * @param fullRefresh whether this checkpoint came from a full reconciliation
+ * @param recognizedCapabilities extra data capabilities participating in wire using
  */
 public record JmapDeltaCheckpoint(
         URI endpoint,
@@ -31,7 +32,7 @@ public record JmapDeltaCheckpoint(
         String state,
         List<String> ids,
         List<String> updated,
-        boolean fullRefresh) {
+        boolean fullRefresh, Set<String> recognizedCapabilities) {
     /**
      * Builds an immutable snapshot for durable consumer storage.
      * @param endpoint the Session apiUrl for the source server
@@ -44,10 +45,12 @@ public record JmapDeltaCheckpoint(
      * @param ids ordered current object IDs
      * @param updated surviving created or updated IDs, query additions, or all IDs on full refresh
      * @param fullRefresh whether this checkpoint came from a full reconciliation
+     * @param recognizedCapabilities additional data capabilities in the wire request
      * @throws NullPointerException for missing mandatory scope or ID values
      * @throws IllegalArgumentException for duplicate IDs or invalid query values
      */
     public JmapDeltaCheckpoint {
+        recognizedCapabilities = Set.copyOf(recognizedCapabilities);
         Objects.requireNonNull(endpoint);
         Objects.requireNonNull(username);
         Objects.requireNonNull(accountId);
@@ -59,6 +62,30 @@ public record JmapDeltaCheckpoint(
         if (new HashSet<>(ids).size() != ids.size())
             throw new IllegalArgumentException("Duplicate checkpoint IDs");
     }
+
+    /**
+     * Restores a Standard JMAP checkpoint created without additional data capabilities (RFC 8620 §§5.2, 5.6).
+     * @param endpoint Session API URL
+     * @param username authenticated identity
+     * @param accountId selected account
+     * @param capability object capability
+     * @param objectType wire object type
+     * @param query immutable query scope or null for the collection
+     * @param state last accepted state
+     * @param ids ordered index
+     * @param updated surviving records to fetch
+     * @param fullRefresh whether the full index was rebuilt
+     */
+    public JmapDeltaCheckpoint(URI endpoint, String username, String accountId, String capability, String objectType,
+            Map<String,Object> query, String state, List<String> ids, List<String> updated, boolean fullRefresh) {
+        this(endpoint, username, accountId, capability, objectType, query, state, ids, updated, fullRefresh, Set.of());
+    }
+
+    /**
+     * Identifies extra capability URIs that affect the visibility of records, such as Quota.types (RFC 9425).
+     * @return immutable set of additional data capabilities used to construct this index
+     */
+    public Set<String> recognizedCapabilities() { return recognizedCapabilities; }
 
     /**
      * Returns the Session apiUrl for the source server for this Standard JMAP Core checkpoint (RFC 8620 §§5.2, 5.6).
