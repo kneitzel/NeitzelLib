@@ -198,6 +198,7 @@ final class BlobTransfer {
 
     /**
      * Streams a blob to temporary storage and asks the publication handle to replace its destination.
+     * A failed final move completes the publication future exceptionally.
      * @param publication handle arbitrating replacement and cancellation
      * @param session discovered endpoints, accounts and capabilities
      * @param accountId session-local identifier of the selected account
@@ -205,7 +206,7 @@ final class BlobTransfer {
      * @param type requested response media type
      * @param name filename substituted into the download URL
      * @param target destination file to publish after the complete response
-     * @throws IOException if receiving or publishing the downloaded file fails
+     * @throws IOException if the HTTP transfer, temporary file I/O or cleanup fails
      * @throws InterruptedException if the worker is interrupted
      */
     void download(BlobPublication publication, JmapSession session, String accountId, String blobId,
