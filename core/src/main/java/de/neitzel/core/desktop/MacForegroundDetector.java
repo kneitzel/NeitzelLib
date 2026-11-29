@@ -38,8 +38,8 @@ final class MacForegroundDetector implements ForegroundDetector {
          *
          * @param value Core Foundation string to copy into the caller's buffer
          * @param buffer destination receiving the native character data
-         * @param size number of entries or dimensions requested by the caller
-         * @param encoding character encoding used for the supplied bytes
+         * @param size capacity of the destination buffer in bytes, including room for the terminating zero
+         * @param encoding character encoding to use for the output bytes
          * @return native success flag indicating whether the buffer contains the complete string
          */
         byte CFStringGetCString(Pointer value, byte[] buffer, long size, int encoding);
@@ -60,7 +60,7 @@ final class MacForegroundDetector implements ForegroundDetector {
         /**
          * Identifies Core Foundation string values during native type checks.
          *
-         * @return Core Foundation string values during native type checks
+         * @return native type identifier shared by Core Foundation strings
          */
         long CFStringGetTypeID();
         /**
@@ -97,24 +97,24 @@ final class MacForegroundDetector implements ForegroundDetector {
          * Creates an Accessibility application handle for a process identifier.
          *
          * @param pid operating-system process identifier at observation time
-         * @return an Accessibility application handle for a process identifier
+         * @return an owned application {@code AXUIElementRef} that the caller must release
          */
         Pointer AXUIElementCreateApplication(int pid);
         /**
          * Bounds how long an Accessibility request to the target may block.
          *
-         * @param value accessibility element to query or configure
-         * @param timeout maximum wait before abandoning the operation
+         * @param value JNA pointer to the {@code AXUIElementRef} whose messaging timeout is being set
+         * @param timeout messaging timeout in seconds
          * @return Accessibility error code, zero on success
          */
         int AXUIElementSetMessagingTimeout(Pointer value, float timeout);
         /**
          * Reads a native Accessibility attribute and transfers ownership of the returned object.
          *
-         * @param value accessibility element to query or configure
-         * @param attribute property key to read from the model or native element
-         * @param result outcome produced by the operation
-         * @return a native Accessibility attribute and transfers ownership of the returned object
+         * @param value JNA pointer to the {@code AXUIElementRef} to query
+         * @param attribute Core Foundation string naming the requested Accessibility attribute
+         * @param result output pointer receiving an owned attribute value on success
+         * @return Accessibility error code, zero on success
          */
         int AXUIElementCopyAttributeValue(Pointer value, Pointer attribute, PointerByReference result);
     }
@@ -136,26 +136,26 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Dispatches an Objective-C message to a native receiver.
      *
-     * @param target requested destination for the operation
-     * @param method method selected for the reflected invocation
-     * @param args arguments passed by the launcher
+     * @param target Objective-C object or class receiving the message
+     * @param method Objective-C selector name to dispatch
+     * @param args native message arguments following the receiver and selector
      * @return native result of dispatching the selector
      */
     private Pointer send(Pointer target, String method, Object... args) { return message.invokePointer(arguments(target, method, args)); }
     /**
      * Converts an Objective-C numeric result to its Java representation.
      *
-     * @param target requested destination for the operation
-     * @param method method selected for the reflected invocation
+     * @param target Objective-C object or class receiving the message
+     * @param method Objective-C selector name to dispatch
      * @return numeric return value of the native message
      */
     private long number(Pointer target, String method) { return message.invokeLong(arguments(target, method)); }
     /**
      * Prepares native message arguments for the Objective-C runtime.
      *
-     * @param target requested destination for the operation
-     * @param method method selected for the reflected invocation
-     * @param args arguments passed by the launcher
+     * @param target Objective-C object or class receiving the message
+     * @param method Objective-C selector name to dispatch
+     * @param args native message arguments following the receiver and selector
      * @return native call arguments starting with the receiver and selector
      */
     private Object[] arguments(Pointer target, String method, Object... args) {
@@ -165,7 +165,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * Converts the native string result for use in an observation.
      *
      * @param value native string object whose UTF-8 representation is requested
-     * @return decoded Java text from the native value
+     * @return decoded text, or null if the object or its UTF-8 representation is unavailable
      */
     private String string(Pointer value) {
         if (value == null) return null;
@@ -186,8 +186,8 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Converts a running application into a stable identity and transient process details.
      *
-     * @param app application name used by this operation
-     * @return application identity built from the observed native process
+     * @param app JNA pointer to the observed {@code NSRunningApplication}, or null
+     * @return observed application identity, or null if the process has no usable bundle identifier
      */
     private Application application(Pointer app) {
         if (app == null) return null;
@@ -199,9 +199,9 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Reads a named Accessibility attribute from a native element.
      *
-     * @param element native or view element whose attribute is read
-     * @param name accessibility attribute name, such as AXTitle
-     * @return a named Accessibility attribute from a native element
+     * @param element JNA pointer to the {@code AXUIElementRef} whose attribute is requested
+     * @param name Accessibility attribute name, such as {@code AXTitle}
+     * @return owned Core Foundation reference to release after use, or null if the request fails
      */
     private Pointer attribute(Pointer element, String name) {
         Pointer key = cf.CFStringCreateWithCString(null, name, UTF8);
@@ -213,8 +213,9 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Reads the accessible title of a native window.
      *
-     * @param element native or view element whose attribute is read
-     * @return the accessible title of a native window
+     * @param element JNA pointer to the native window’s {@code AXUIElementRef}
+     * @return decoded window title, or null when the attribute is unavailable, is not a string,
+     *         or cannot be copied into the UTF-8 buffer
      */
     private String title(Pointer element) {
         Pointer value = attribute(element, "AXTitle");
@@ -228,8 +229,8 @@ final class MacForegroundDetector implements ForegroundDetector {
     /**
      * Looks up the focused window through the application's Accessibility element.
      *
-     * @param app application name used by this operation
-     * @return focused window observation when available
+     * @param app observed application whose process identifier selects the Accessibility element
+     * @return focused window, or null if the application, permission or focused window is unavailable
      */
     private Window focusedWindow(Application app) {
         if (app == null || ax.AXIsProcessTrusted() == 0) return null;
@@ -244,9 +245,9 @@ final class MacForegroundDetector implements ForegroundDetector {
     }
 
     /**
-     * Captures the current state for use independently of later changes.
+     * Observes the frontmost AppKit application and queries its focused Accessibility window.
      *
-     * @return the current state for use independently of later changes
+     * @return application and window observations with a diagnostic when window details are unavailable
      */
     public Snapshot snapshot() {
         Pointer pool = pool();
