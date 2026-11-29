@@ -32,7 +32,12 @@ From the NeitzelLib root with JDK 25:
 
 The first command installs the checkout’s Maven artifacts; the second runs only the application module. Do not combine `javafx:run` with `-am`, since the parent has no JavaFX launcher. See the [quick start](../fx/docs/quick-start.md) for test reports.
 
-The packaged alternative, after `package` or `install`, is:
+Build the native PersonDesk application on the target operating system with
+`./mvnw -pl fx-example -am clean package`. The image in `fx-example/target/app/`
+includes its own Java runtime. Start `PersonDesk.app` on macOS,
+`PersonDesk/bin/PersonDesk` on Linux, or `PersonDesk/PersonDesk.exe` on Windows.
+
+The same build also produces a runnable JAR:
 
 ```bash
 java -jar fx-example/target/fx-example-1.0.8-SNAPSHOT.jar

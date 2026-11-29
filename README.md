@@ -71,7 +71,7 @@ Standalone package scanner and type-based container. See [injection/README.md](i
 
 ### fx-example
 
-Person desk that shows how to use FX with `fx-injection`. Build with `./mvnw -pl fx-example -am install`, then run `./mvnw -f fx-example/pom.xml javafx:run`. See [fx-example/README.md](fx-example/README.md).
+Person desk that shows how to use FX with `fx-injection`. Build the native PersonDesk app image in `fx-example/target/app/` with `./mvnw -pl fx-example -am package`. See [fx-example/README.md](fx-example/README.md).
 
 ### gson
 
