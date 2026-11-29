@@ -114,19 +114,41 @@ final class BlobTransfer {
         return value.getAsString();
     }
 
-    private HttpRequest downloadRequest(JmapSession session,String accountId,String blobId,String type,String name) {
+    /**
+     * Expands the session template and delegates credential selection to the origin-aware request builder.
+     * @param session discovered session
+     * @param accountId account that owns the blob
+     * @param blobId server-assigned blob ID
+     * @param type requested media type
+     * @param name suggested download filename
+     * @return GET request scoped to the expanded download origin
+     */
+    private HttpRequest downloadRequest(JmapSession session, String accountId, String blobId, String type, String name) {
         account(session, accountId);
         URI uri = expand(session.downloadUrl(), Map.of("accountId", accountId, "blobId", blobId,
                 "type", type, "name", name));
         return request.apply(uri).GET().build();
     }
 
-    <T> T read(JmapSession session,String accountId,String blobId,String type,String name,JmapBlobReader<T> consume)
+    /**
+     * Owns the HTTP response stream and closes it on return, HTTP failure or consumer failure.
+     * @param session discovered session
+     * @param accountId owning account
+     * @param blobId server-assigned blob ID
+     * @param type requested media type
+     * @param name suggested filename
+     * @param consume callback with access to the open response body
+     * @param <T> materialized callback result
+     * @return callback result
+     * @throws IOException when transport, HTTP status or consumption fails
+     * @throws InterruptedException if the transfer is interrupted
+     */
+    <T> T read(JmapSession session, String accountId, String blobId, String type, String name, JmapBlobReader<T> consume)
             throws IOException, InterruptedException {
-        var request = downloadRequest(session,accountId,blobId,type,name);
-        var response=http.send(request,HttpResponse.BodyHandlers.ofInputStream());
-        try(var input=response.body()) {
-            if(response.statusCode()!=200)throw new JmapHttpException(response.statusCode());
+        var request = downloadRequest(session, accountId, blobId, type, name);
+        var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        try (var input = response.body()) {
+            if (response.statusCode() != 200) throw new JmapHttpException(response.statusCode());
             return consume.read(input);
         }
     }

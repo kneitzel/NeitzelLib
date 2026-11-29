@@ -20,6 +20,12 @@ public final class EmailImportResult {
     private final Map<String, Object> details;
     private final String state;
 
+    /**
+     * Takes an immutable snapshot of the correlated import response.
+     * @param status outcome established from the response
+     * @param details created object, error fields or empty map for an unknown outcome
+     * @param state server's new Email state, or null when absent
+     */
     EmailImportResult(Status status, Map<String, ?> details, String state) {
         this.status = status;
         this.details = new JmapInvocation("Email/import", details, "result").arguments();
