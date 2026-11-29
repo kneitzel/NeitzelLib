@@ -2,23 +2,23 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.neitzel.fx.grid.filter.BuiltInFilterEditor" spacing="8" prefWidth="330" styleClass="filter-editor">
-    <Label text="Filter mode" labelFor="$mode"/>
+    <Label text="%filterMode" labelFor="$mode"/>
     <ComboBox fx:id="mode" maxWidth="Infinity"/>
     <VBox fx:id="comparison" spacing="8">
-        <Label text="Comparison" labelFor="$operator"/>
+        <Label text="%comparison" labelFor="$operator"/>
         <ComboBox fx:id="operator" maxWidth="Infinity"/>
-        <TextField fx:id="operand" promptText="Value" accessibleText="Filter value"/>
-        <TextField fx:id="upper" promptText="Inclusive upper value" accessibleText="Inclusive upper value"/>
-        <CheckBox fx:id="caseSensitive" text="Case sensitive"/>
+        <TextField fx:id="operand" promptText="%value" accessibleText="%filterValue"/>
+        <TextField fx:id="upper" promptText="%upper" accessibleText="%upper"/>
+        <CheckBox fx:id="caseSensitive" text="%caseSensitive"/>
     </VBox>
     <VBox fx:id="checklistPane" spacing="8">
         <Label fx:id="scope" wrapText="true"/>
-        <TextField fx:id="search" promptText="Search candidates" accessibleText="Search candidates"/>
-        <HBox spacing="8"><Button fx:id="selectShown" text="Select all shown"/><Button fx:id="clearShown" text="Uncheck shown"/></HBox>
+        <TextField fx:id="search" promptText="%searchCandidates" accessibleText="%searchCandidates"/>
+        <HBox spacing="8"><Button fx:id="selectShown" text="%selectShown"/><Button fx:id="clearShown" text="%clearShown"/></HBox>
         <ScrollPane fitToWidth="true" prefViewportHeight="140"><content><VBox fx:id="candidates" spacing="4"/></content></ScrollPane>
         <Label fx:id="selectionSummary" wrapText="true"/>
         <Label fx:id="lookupMessage" wrapText="true"/>
-        <HBox spacing="8"><Button fx:id="more" text="More"/><Button fx:id="retry" text="Retry lookup"/></HBox>
+        <HBox spacing="8"><Button fx:id="more" text="%more"/><Button fx:id="retry" text="%retryLookup"/></HBox>
     </VBox>
     <Label fx:id="validation" wrapText="true" styleClass="filter-validation"/>
 </VBox>

@@ -2,6 +2,7 @@ package de.neitzel.fx.view;
 
 import de.neitzel.fx.grid.filter.*;
 import de.neitzel.grid.*;
+import de.neitzel.fx.i18n.Messages;
 
 import javafx.application.Platform;
 import javafx.beans.DefaultProperty;
@@ -20,21 +21,32 @@ import java.util.function.*;
  * No query runs until load/refresh or an explicit query change, allowing configuration before first
  * load. The application owns the source and executor. Closing releases only this grid's requests
  * and rows.
+ * @param <K> stable row key type
+ * @param <T> row model type
  */
 @DefaultProperty("columns")
 public final class DataGrid<K, T> extends VBox implements AutoCloseable {
+    /** Labels, accessible names and status messages local to this grid. */
+    private final Messages messages = DataGridMessages.forLocale(Locale.ENGLISH);
     private final Table table = new Table();
     private TableResults<K, T> renderer;
     private GridCoordinator<K, T> coordinator;
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
             new ReadOnlyObjectWrapper<>();
-    private final Label status = new Label("Not loaded");
-    private final Button first = pagingButton("First page", "M0 0 H2 V14 H0 Z M4 7 L16 0 V14 Z"),
-            previous = pagingButton("Previous page", "M2 7 L14 0 V14 Z"),
-            next = pagingButton("Next page", "M2 0 L14 7 L2 14 Z"),
-            last = pagingButton("Last page", "M0 0 L12 7 L0 14 Z M14 0 H16 V14 H14 Z"),
-            retry = actionButton("Retry", "M2 8 A6 6 0 1 1 5 13 M2 3 V8 H7"),
-            refresh = actionButton("Refresh", "M14 7 A6 6 0 1 0 13 11 M14 2 V7 H9");
+    /** Announces the current query state, page and visible result count. */
+    private final Label status = new Label(messages.text("idle"));
+    /** Navigates to the first result page. */
+    private final Button first = pagingButton("first", "M0 0 H2 V14 H0 Z M4 7 L16 0 V14 Z");
+    /** Navigates to the preceding result page. */
+    private final Button previous = pagingButton("previous", "M2 7 L14 0 V14 Z");
+    /** Navigates to the next available result page. */
+    private final Button next = pagingButton("next", "M2 0 L14 7 L2 14 Z");
+    /** Navigates to the last page when the total size is known. */
+    private final Button last = pagingButton("last", "M0 0 L12 7 L0 14 Z M14 0 H16 V14 H14 Z");
+    /** Retries a failed request. */
+    private final Button retry = actionButton("retry", "M2 8 A6 6 0 1 1 5 13 M2 3 V8 H7");
+    /** Reloads the current page with its applied query. */
+    private final Button refresh = actionButton("refresh", "M14 7 A6 6 0 1 0 13 11 M14 2 V7 H9");
     private final ComboBox<String> pageSize = new ComboBox<>();
     private GridQuery initial;
     private List<ResultColumn> columnDefinitions;
@@ -43,7 +55,8 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final ReadOnlyObjectWrapper<List<String>> restorationAdjustments =
             new ReadOnlyObjectWrapper<>(List.of());
     private final Map<String, FilterColumn> filterColumns = new LinkedHashMap<>();
-    private FilterEditors filterEditors = FilterEditors.builtIns();
+    /** Built-in or application-provided registry used when opening a column filter. */
+    private FilterEditors filterEditors = FilterEditors.builtIns(Set.of(), messages);
     private FilterColumn.Checklist defaultChecklist = FilterColumn.Checklist.DISABLED;
     private FilterPopup.Options filterPopupOptions = FilterPopup.Options.defaults();
     private FilterPopup filterPopup;
@@ -58,7 +71,8 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final HBox filterSummary = new HBox(8);
     private final Label activeFilters = new Label();
     private final Label interactionStatus = new Label();
-    private final MenuButton setupMenu = new MenuButton("Grid setup");
+    /** Opens layout and filter actions, including any attached persistence commands. */
+    private final MenuButton setupMenu = new MenuButton();
     private final MenuButton columnMenu = new MenuButton();
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
     private final ReadOnlyLongWrapper committedRevision = new ReadOnlyLongWrapper();
@@ -70,13 +84,26 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private GridPersistenceAttachment<K, T> attachment;
     private GridColumnSettings<K, T> columnSettings;
 
-    private static Button actionButton(String description, String path) {
+    /**
+     * Creates a named, outlined action button using a grid message key.
+     * @param key message key for tooltip and accessible name
+     * @param path SVG icon path
+     * @return localized action button
+     */
+    private Button actionButton(String key, String path) {
         var button = new Button();
-        de.neitzel.fx.control.ActionIcon.install(button, description, path);
+        de.neitzel.fx.control.ActionIcon.install(button, messages.text(key), path);
+        bindIcon(button, key);
         return button;
     }
 
-    private static Button pagingButton(String name, String path) {
+    /**
+     * Creates a filled paging icon with a localized tooltip and accessible name.
+     * @param key message key for the paging direction
+     * @param path SVG icon path
+     * @return localized page navigation button
+     */
+    private Button pagingButton(String key, String path) {
         var button = new Button();
         var icon = new SVGPath();
         icon.setContent(path);
@@ -88,8 +115,8 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         graphic.setMouseTransparent(true);
         button.setGraphic(graphic);
         button.setMinSize(36, 30);
-        button.setAccessibleText(name);
-        button.setTooltip(new Tooltip(name));
+        button.setTooltip(new Tooltip());
+        bindIcon(button, key);
         return button;
     }
 
@@ -120,6 +147,44 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         });
         setSpacing(8);
         getChildren().addAll(declaration.preview(), status);
+    }
+
+    /**
+     * Selects the language for grid controls, status and subsequently opened dialogs.
+     * The default is English. Application-provided column headings and values retain their own language.
+     * Switching the locale preserves the query, page and selection.
+     * @param locale requested display locale
+     */
+    public void setLocale(Locale locale) {
+        requireFx();
+        if (closed) throw new IllegalStateException("Grid is closed");
+        messages.localizer().setLocale(Objects.requireNonNull(locale));
+        if (renderer == null) {
+            status.setText(messages.text("idle"));
+        } else {
+            renderer.setMessages(messages);
+            drawGroupingBar();
+            updateControls(coordinator.state());
+        }
+    }
+
+    /**
+     * Reads the current display locale.
+     * @return locale selected for grid controls
+     */
+    public Locale getLocale() {
+        return messages.getLocale();
+    }
+
+    /**
+     * Binds the tooltip and accessible name of an icon to the current display language.
+     * @param button already initialized icon button
+     * @param key message key for its description
+     */
+    private void bindIcon(ButtonBase button, String key) {
+        var description = messages.observable(key);
+        button.accessibleTextProperty().bind(description);
+        button.getTooltip().textProperty().bind(description);
     }
 
     public ObservableList<DataGridColumn> getColumns() {
@@ -268,6 +333,12 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         initialize(columns, rowFactory, source);
     }
 
+    /**
+     * Connects the result renderer, source and localized controls before the first request.
+     * @param columns ordered display columns
+     * @param rowFactory creates the view for one model
+     * @param source query source for this grid
+     */
     void initialize(
             List<ResultColumn> columns,
             Function<T, ResultRow> rowFactory,
@@ -283,9 +354,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                         new PageRequest.Paged(
                                 0, Math.min(50, source.capabilities().maximumPageSize())));
         renderer = table.openResults(columns, rowFactory, columnMenu);
+        renderer.setMessages(messages);
         columnMenu.getStyleClass().add("data-grid-column-menu");
-        columnMenu.setAccessibleText("Column visibility");
-        columnMenu.setTooltip(new Tooltip("Column visibility"));
+        columnMenu.setTooltip(new Tooltip());
+        bindIcon(columnMenu, "columns");
         columnMenu.setOnShowing(event -> updateColumnMenu());
         renderer.setHeaderMenuFactory(this::headerMenu);
         renderer.setSelectionMode(getSelectionMode());
@@ -319,12 +391,14 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         pageSize.setOnAction(e -> {
             if (updating || pageSize.getValue() == null) return;
             setPageRequest(
-                    pageSize.getValue().equals("All")
+                    pageSize.getValue().equals(messages.text("all"))
                             ? new PageRequest.All()
                             : new PageRequest.Paged(0, Integer.parseInt(pageSize.getValue())));
         });
         status.setWrapText(true);
         status.getStyleClass().add("data-grid-status");
+        Label rowLabel = new Label();
+        rowLabel.textProperty().bind(messages.observable("rows"));
         HBox controls =
                 new HBox(
                         8,
@@ -332,7 +406,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                         previous,
                         next,
                         last,
-                        new Label("Rows"),
+                        rowLabel,
                         pageSize,
                         refresh,
                         retry);
@@ -340,30 +414,35 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         renderer.setOnLayoutCommitted(this::layoutCommitted);
         renderer.setOnInteractionMessage(interactionStatus::setText);
         groupingBar.getStyleClass().add("data-grid-grouping");
-        groupingBar.setAccessibleText("Grouping columns");
+        groupingBar.accessibleTextProperty().bind(messages.observable("grouping"));
         groupingBar.setFocusTraversable(true);
         groupingBar.setVisible(false);
         groupingBar.setManaged(false);
         renderer.gestures().groupTarget(groupingBar);
-        MenuItem columnsItem = new MenuItem("Column settings…");
+        MenuItem columnsItem = new MenuItem();
+        columnsItem.textProperty().bind(messages.observable("settings"));
         columnsItem.setOnAction(e -> {
             if (columnSettings != null) columnSettings.close();
-            columnSettings = new GridColumnSettings<>(this, renderer);
+            columnSettings = new GridColumnSettings<>(this, renderer, messages);
             columnSettings.show();
         });
-        MenuItem resetExpansion = new MenuItem("Reset expansion");
+        MenuItem resetExpansion = new MenuItem();
+        resetExpansion.textProperty().bind(messages.observable("resetExpansion"));
         resetExpansion.setOnAction(e -> resetExpansion());
-        MenuItem clearFilters = new MenuItem("Clear filters");
+        MenuItem clearFilters = new MenuItem();
+        clearFilters.textProperty().bind(messages.observable("clearFilters"));
         clearFilters.setOnAction(e -> setFilters(List.of()));
         setupMenu.getItems().addAll(columnsItem, resetExpansion, clearFilters);
         controls.getChildren().add(setupMenu);
         interactionStatus.setWrapText(true);
         interactionStatus.getStyleClass().add("data-grid-interaction-status");
-        de.neitzel.fx.control.ActionIcon.install(setupMenu, "Grid setup",
+        de.neitzel.fx.control.ActionIcon.install(setupMenu, messages.text("setup"),
                 "M2 4 H14 M2 8 H14 M2 12 H14 M5 2 V6 M11 6 V10 M7 10 V14");
+        bindIcon(setupMenu, "setup");
+        setupMenu.textProperty().bind(messages.observable("setup"));
         var css = DataGrid.class.getResource("data-grid.css");
         if (css != null) getStylesheets().add(css.toExternalForm());
-        Button clearActiveFilters = actionButton("Clear filters",
+        Button clearActiveFilters = actionButton("clearFilters",
                 "M1 2 H15 L9 8 V14 L6 12 V8 Z M11 10 L15 14 M15 10 L11 14");
         clearActiveFilters.setOnAction(e -> setFilters(List.of()));
         filterSummary.getChildren().addAll(activeFilters, clearActiveFilters);
@@ -476,19 +555,25 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }).toList());
     }
 
+    /**
+     * Creates actions available for the current column state.
+     * @param id stable column identifier
+     * @param cell header cell anchoring the filter popup
+     * @return localized column menu
+     */
     private ContextMenu headerMenu(String id, HBox cell) {
         var menu = new ContextMenu(
-                menuItem("Sort ascending", () -> setSort(new SortKey(id, SortKey.Direction.ASCENDING))),
-                menuItem("Sort descending", () -> setSort(new SortKey(id, SortKey.Direction.DESCENDING))));
+                menuItem(messages.text("ascending"), () -> setSort(new SortKey(id, SortKey.Direction.ASCENDING))),
+                menuItem(messages.text("descending"), () -> setSort(new SortKey(id, SortKey.Direction.DESCENDING))));
         if (query().sort().stream().anyMatch(key -> key.columnId().equals(id)))
-            menu.getItems().add(menuItem("Clear sort", () -> setSort(null)));
+            menu.getItems().add(menuItem(messages.text("clearSort"), () -> setSort(null)));
         if (filterColumns.containsKey(id)) {
             var filterButton = cell.lookup(".filter-button");
-            menu.getItems().add(menuItem("Filter…", () -> openFilter(id, filterButton)));
+            menu.getItems().add(menuItem(messages.text("filterMenu"), () -> openFilter(id, filterButton)));
         }
         if (renderer.canGroup(id)) {
             boolean grouped = renderer.groupingColumns().contains(id);
-            menu.getItems().add(menuItem(grouped ? "Remove grouping" : "Group by column", () -> {
+            menu.getItems().add(menuItem(grouped ? messages.text("ungroup") : messages.text("group"), () -> {
                 var nextGroups = new ArrayList<>(renderer.groupingColumns());
                 if (grouped) nextGroups.remove(id);
                 else if (!nextGroups.contains(id)) nextGroups.add(id);
@@ -496,9 +581,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             }));
         }
         menu.getItems().addAll(
-                menuItem("Reset column width", () -> setColumnWidth(id, new ColumnWidth.Default())),
+                menuItem(messages.text("resetWidth"), () -> setColumnWidth(id, new ColumnWidth.Default())),
                 new SeparatorMenuItem(),
-                menuItem("Hide column", () -> setColumnVisible(id, false)));
+                menuItem(messages.text("hideColumn"), () -> setColumnVisible(id, false)));
         return menu;
     }
 
@@ -709,6 +794,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         renderer.setFilterActions(filterColumns.keySet(), this::openFilter);
     }
 
+    /**
+     * Opens a draft editor for the selected column and commits through the coordinator.
+     * @param column column identifier
+     * @param opener attached control that anchors the popup
+     */
     private void openFilter(String column, javafx.scene.Node opener) {
         check();
         if (filterPopup != null && filterPopup.isOpen()) {
@@ -740,6 +830,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                             opener,
                             editor,
                             filterPopupOptions,
+                            messages,
                             condition -> {
                                 registration.validate(condition);
                                 if (condition != null) {
@@ -767,7 +858,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             filterPopup.show();
         } catch (RuntimeException error) {
             if (editor != null) editor.close();
-            status.setText("Cannot open filter: " + error.getMessage());
+            status.setText(messages.text("openFilterError", error.getMessage()));
         }
     }
 
@@ -911,6 +1002,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
+    /**
+     * Renders current query progress, paging actions and active filters.
+     * @param s latest coordinator state
+     */
     private void updateControls(GridCoordinator.State<K, T> s) {
         GridQuery requested = s.requested() == null ? initial : s.requested();
         boolean ready = s.phase() == GridCoordinator.Phase.READY;
@@ -931,11 +1026,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             if (requested.page() instanceof PageRequest.Paged p
                     && !sizes.contains(Integer.toString(p.pageSize())))
                 sizes.add(Integer.toString(p.pageSize()));
-            if (coordinator.capabilities().all()) sizes.add("All");
+            if (coordinator.capabilities().all()) sizes.add(messages.text("all"));
             pageSize.getItems().setAll(sizes);
             pageSize.setValue(
                     requested.page() instanceof PageRequest.All
-                            ? "All"
+                            ? messages.text("all")
                             : Integer.toString(((PageRequest.Paged) requested.page()).pageSize()));
         } finally {
             updating = false;
@@ -943,47 +1038,22 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         String shown =
                 s.result() == null
                         ? ""
-                        : " Displayed "
-                                + pageLabel(s.displayed().page())
-                                + " ("
-                                + s.result().rows().size()
-                                + " rows).";
+                        : " " + messages.text("displayed", pageLabel(s.displayed().page()), s.result().rows().size());
         String message =
                 switch (s.phase()) {
-                    case IDLE -> "Not loaded";
-                    case GUARD ->
-                            "Waiting for edit approval. Requested "
-                                    + pageLabel(requested.page())
-                                    + "."
-                                    + shown;
-                    case LOADING ->
-                            "Loading "
-                                    + pageLabel(requested.page())
-                                    + ". Previous rows are outdated."
-                                    + shown;
-                    case CONFIRMATION ->
-                            "Waiting for permission to load all matching rows." + shown;
-                    case ERROR ->
-                            "Query failed: "
-                                    + String.valueOf(s.error().getMessage())
-                                    + ". Retry is available; previous rows are outdated."
-                                    + shown;
-                    case CLOSED -> "Closed";
+                    case IDLE -> messages.text("idle");
+                    case GUARD -> messages.text("guard", pageLabel(requested.page())) + shown;
+                    case LOADING -> messages.text("loading", pageLabel(requested.page())) + shown;
+                    case CONFIRMATION -> messages.text("confirmation") + shown;
+                    case ERROR -> messages.text("error", s.error().getMessage()) + shown;
+                    case CLOSED -> messages.text("closed");
                     case READY -> {
-                        if (empty) yield "No results";
-                        if (s.result().total().isPresent()) {
-                            long total = s.result().total().getAsLong();
-                            yield requested.page() instanceof PageRequest.Paged p
-                                    ? "Page "
-                                            + (p.pageIndex() + 1)
-                                            + " of "
-                                            + (total == 0 ? 0 : 1 + (total - 1) / p.pageSize())
-                                            + " — "
-                                            + total
-                                            + " matching rows"
-                                    : "All " + total + " matching rows";
-                        }
-                        yield pageLabel(requested.page()) + " — total unknown";
+                        if (empty) yield messages.text("empty");
+                        if (s.result().total().isEmpty()) yield messages.text("unknownTotal", pageLabel(requested.page()));
+                        long total = s.result().total().getAsLong();
+                        yield requested.page() instanceof PageRequest.Paged p
+                                ? messages.text("pages", p.pageIndex() + 1, Math.ceilDiv(total, p.pageSize()), total)
+                                : messages.text("allResults", total);
                     }
                 };
         List<String> filtered =
@@ -997,36 +1067,44 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                                                 .orElseThrow()
                                                 .header())
                                 .toList();
-        activeFilters.setText("Active filters: " + String.join(", ", filtered));
+        activeFilters.setText(messages.text("filters", String.join(", ", filtered)));
         filterSummary.setVisible(!filtered.isEmpty());
         filterSummary.setManaged(!filtered.isEmpty());
         status.setText(
                 message
                         + (renderer.groupingEnabled() && !renderer.groupingColumns().isEmpty()
                                 ? (requested.page() instanceof PageRequest.All
-                                        ? " · Grouping loaded result"
-                                        : " · Grouping current page")
+                                        ? " · " + messages.text("groupResult")
+                                        : " · " + messages.text("groupPage"))
                                 : ""));
     }
 
-    private static String pageLabel(PageRequest page) {
-        return page instanceof PageRequest.Paged p ? "page " + (p.pageIndex() + 1) : "all rows";
+    /**
+     * Formats the requested page for status messages.
+     * @param page page request
+     * @return localized page description
+     */
+    private String pageLabel(PageRequest page) {
+        return page instanceof PageRequest.Paged p ? messages.text("page", p.pageIndex() + 1) : messages.text("allRows");
     }
 
+    /**
+     * Requests consent to show all matching rows for a query.
+     * @param query pending unpaged query
+     * @param count estimated matching row count
+     * @return completion indicating whether the user accepted
+     */
     private CompletionStage<Boolean> confirmAll(GridQuery query, long count) {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
-        ButtonType proceed = new ButtonType("Continue", ButtonBar.ButtonData.OK_DONE);
+        ButtonType proceed = new ButtonType(messages.text("proceed"), ButtonBar.ButtonData.OK_DONE);
         Alert alert =
                 new Alert(
                         Alert.AlertType.CONFIRMATION,
-                        "Load all "
-                                + count
-                                + " matching rows? This may use substantial memory and reduce"
-                                + " responsiveness.",
+                        messages.text("confirmText", count),
                         proceed,
-                        ButtonType.CANCEL);
-        alert.setTitle("Load all rows");
-        alert.setHeaderText("Paging will be disabled");
+                        new ButtonType(messages.text("cancel"), ButtonBar.ButtonData.CANCEL_CLOSE));
+        alert.setTitle(messages.text("confirmTitle"));
+        alert.setHeaderText(messages.text("confirmHeader"));
         if (getScene() != null && getScene().getWindow() != null)
             alert.initOwner(getScene().getWindow());
         pendingAlert = alert;
@@ -1177,6 +1255,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         committedRevision.set(committedRevision.get() + 1);
     }
 
+    /**
+     * Rebuilds localized group chips while retaining focus on the active grouping control.
+     */
     private void drawGroupingBar() {
         groupingBar.setVisible(renderer.groupingEnabled());
         groupingBar.setManaged(renderer.groupingEnabled());
@@ -1185,7 +1266,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         if (renderer.groupingColumns().isEmpty())
             groupingBar
                     .getChildren()
-                    .add(new Label("Drag a column here to group the current page"));
+                    .add(new Label(messages.text("groupHelp")));
         for (String id : renderer.groupingColumns()) {
             String label =
                     columnDefinitions.stream()
@@ -1195,7 +1276,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                             .header();
             Label text = new Label(label);
             Button remove = new Button("×");
-            remove.setAccessibleText("Remove grouping by " + label);
+            remove.setAccessibleText(messages.text("removeGroup", label));
             remove.setOnAction(e ->
                     setGroupingColumns(
                             renderer.groupingColumns().stream()
@@ -1206,7 +1287,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             HBox chip = new HBox(6, text, remove);
             chip.getStyleClass().add("grouping-chip");
             chip.setAccessibleText(
-                    "Grouping level " + (groupingBar.getChildren().size() + 1) + ": " + label);
+                    messages.text("groupLevel", groupingBar.getChildren().size() + 1, label));
             chip.setFocusTraversable(true);
             renderer.gestures().chip(chip, id);
             groupingBar.getChildren().add(chip);

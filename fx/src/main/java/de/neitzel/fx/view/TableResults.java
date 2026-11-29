@@ -1,6 +1,8 @@
 package de.neitzel.fx.view;
 
 import de.neitzel.grid.*;
+import de.neitzel.fx.grid.filter.DataGridMessages;
+import de.neitzel.fx.i18n.Messages;
 
 import javafx.application.Platform;
 import javafx.beans.property.*;
@@ -211,12 +213,18 @@ public final class TableResults<K, T> implements AutoCloseable {
     }
 
     /**
-     * Published filter state; updates existing header controls without recreating an open editor.
+     * Updates existing header controls without recreating an open editor.
+     * @param ids columns with active filters
      */
     public void setFilteredColumns(Set<String> ids) {
         checkOpen();
         if (filteredColumns.equals(ids)) return;
         filteredColumns = Set.copyOf(ids);
+        refreshFilterLabels();
+    }
+
+    /** Updates accessible descriptions of filter buttons without detaching any open editor. */
+    private void refreshFilterLabels() {
         for (Node cell : header.getChildren())
             if (cell instanceof HBox box)
                 for (Node child : box.getChildren())
@@ -225,6 +233,23 @@ public final class TableResults<K, T> implements AutoCloseable {
                         markFilter(button, (String) cell.getUserData());
     }
 
+    /** Language used for interaction controls owned by the renderer. */
+    private Messages messages = DataGridMessages.forLocale(Locale.ENGLISH);
+
+    /**
+     * Refreshes translated header actions while retaining rows and selection.
+     * @param messages catalog selected by the enclosing grid
+     */
+    void setMessages(Messages messages) {
+        this.messages = messages;
+        setSortKeys(sortKeys);
+        refreshFilterLabels();
+    }
+
+    /**
+     * Updates displayed sort indicators and their accessible labels.
+     * @param keys current ordering, empty or a single column
+     */
     public void setSortKeys(List<SortKey> keys) {
         checkOpen();
         if (keys.size() > 1 || keys.stream().anyMatch(k -> !definitions.containsKey(k.columnId())))
@@ -234,7 +259,7 @@ public final class TableResults<K, T> implements AutoCloseable {
             HBox cell = (HBox) node;
             Label label = (Label) cell.getChildren().getFirst();
             label.setText(headerText((String) cell.getUserData()));
-            label.setAccessibleText("Sort " + headerText((String) cell.getUserData()));
+            label.setAccessibleText(messages.text("sortColumn", headerText((String) cell.getUserData())));
         }
     }
 
@@ -251,15 +276,20 @@ public final class TableResults<K, T> implements AutoCloseable {
                         .orElse("");
     }
 
+    /**
+     * Refreshes the accessible description and visual marker for a filter.
+     * @param button filter action attached to the header
+     * @param id column identifier
+     */
     private void markFilter(Button button, String id) {
         boolean active = filteredColumns.contains(id);
         button.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("filtered"), active);
         button.setText(active ? "•" : "");
         button.setAccessibleText(
-                "Filter " + definitions.get(id).header() + (active ? " (active)" : ""));
+                messages.text(active ? "filterActive" : "filterColumn", definitions.get(id).header()));
         button.setTooltip(
                 new Tooltip(
-                        "Filter " + definitions.get(id).header() + (active ? " — active" : "")));
+                        messages.text(active ? "filterActiveTip" : "filterColumn", definitions.get(id).header())));
     }
 
     /** Retains an off-page key while exposing no loaded selected element. */
@@ -512,6 +542,12 @@ public final class TableResults<K, T> implements AutoCloseable {
         header.getChildren().setAll(cells);
     }
 
+    /**
+     * Builds header cells for the visible columns in their current order.
+     * @param ordering ordered visible column IDs
+     * @param sizes width settings by column ID
+     * @return localized, interactive header cells
+     */
     private List<Node> headerNodes(List<String> ordering, Map<String, ColumnWidth> sizes) {
         List<Node> nodes = new ArrayList<>();
         for (String id : ordering) {
@@ -524,7 +560,7 @@ public final class TableResults<K, T> implements AutoCloseable {
             label.setMaxWidth(Double.MAX_VALUE);
             label.setFocusTraversable(true);
             label.setAccessibleRole(javafx.scene.AccessibleRole.BUTTON);
-            label.setAccessibleText("Sort " + definitions.get(id).header());
+            label.setAccessibleText(messages.text("sortColumn", headerText(id)));
             label.setOnKeyPressed(event -> {
                 if (event.getCode() == javafx.scene.input.KeyCode.ENTER
                         || event.getCode() == javafx.scene.input.KeyCode.SPACE) {
@@ -538,8 +574,6 @@ public final class TableResults<K, T> implements AutoCloseable {
                 icon.getStyleClass().add("filter-icon");
                 Button button = new Button("", icon);
                 button.getStyleClass().add("filter-button");
-                button.setAccessibleText("Filter " + definitions.get(id).header());
-                button.setTooltip(new Tooltip("Filter " + definitions.get(id).header()));
                 markFilter(button, id);
                 button.setOnAction(e -> filterRequest.accept(id, button));
                 button.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);

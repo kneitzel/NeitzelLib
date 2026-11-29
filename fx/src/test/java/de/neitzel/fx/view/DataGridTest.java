@@ -61,6 +61,56 @@ class DataGridTest {
                 source);
     }
 
+    /**
+     * Switches the locale of a loaded control while preserving row identity and request state.
+     * Also checks the empty-result status after applying a filter.
+     * @throws Exception if FX-thread execution or delivery of a query result fails
+     */
+    @Test
+    void localeSwitchUpdatesPagingAndHeaderActionsWithoutReloadingTheSelection() throws Exception {
+        var ref = new AtomicReference<DataGrid<Long, Item>>();
+        fx(() -> {
+            var grid = grid(List.of(new Item(1, "Alpha")), new AtomicInteger());
+            ref.set(grid);
+            var root = new javafx.scene.layout.StackPane(grid);
+            new javafx.scene.Scene(root, 800, 400);
+            root.applyCss();
+            root.layout();
+            grid.configureFilter("text", de.neitzel.fx.grid.filter.FilterColumn.text());
+            grid.load();
+        });
+        drain();
+        try {
+            fx(() -> {
+                var grid = ref.get();
+                grid.applyCss();
+                grid.layout();
+                grid.select(1L);
+                var current = grid.stateProperty().get();
+                grid.setLocale(Locale.GERMAN);
+                assertSame(current, grid.stateProperty().get());
+                assertEquals("Alpha", grid.selectedElementProperty().get().text());
+                assertEquals("Seite 1 von 1 — 1 passende Zeile",
+                        ((Label) grid.lookup(".data-grid-status")).getText());
+                assertEquals("Text sortieren", grid.lookup(".column-header").getAccessibleText());
+                assertEquals("Text filtern", grid.lookup(".filter-button").getAccessibleText());
+                assertTrue(grid.lookupAll(".button").stream()
+                        .anyMatch(node -> "Nächste Seite".equals(node.getAccessibleText())));
+                grid.setFilters(List.of(new TextFilter("text", TextFilter.Operator.EQUALS, "absent", false)));
+            });
+            drain();
+            fx(() -> {
+                var grid = ref.get();
+                assertEquals("Keine Ergebnisse", ((Label) grid.lookup(".data-grid-status")).getText());
+                grid.setLocale(Locale.ENGLISH);
+                assertEquals("No results", ((Label) grid.lookup(".data-grid-status")).getText());
+                assertEquals("Filter Text (active)", grid.lookup(".filter-button").getAccessibleText());
+            });
+        } finally {
+            fx(() -> ref.get().close());
+        }
+    }
+
     @Test
     void viewportUsesAvailableHeightAndGrowsWithGrid() throws Exception {
         fx(() -> {

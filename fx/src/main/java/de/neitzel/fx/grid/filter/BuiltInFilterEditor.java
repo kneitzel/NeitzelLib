@@ -1,6 +1,7 @@
 package de.neitzel.fx.grid.filter;
 
 import de.neitzel.grid.*;
+import de.neitzel.fx.i18n.Messages;
 
 import javafx.application.Platform;
 import javafx.beans.property.*;
@@ -24,6 +25,8 @@ public final class BuiltInFilterEditor implements FilterEditor {
     @FXML private VBox comparison, checklistPane, candidates;
     @FXML private Label scope, validation, lookupMessage, selectionSummary;
     @FXML private Button selectShown, clearShown, more, retry;
+    /** Catalog used for labels, validation and candidate lookup feedback. */
+    private Messages messages;
     private Parent view;
     private FilterEditorContext context;
     private final ReadOnlyStringWrapper message = new ReadOnlyStringWrapper("");
@@ -35,14 +38,30 @@ public final class BuiltInFilterEditor implements FilterEditor {
     private FilterCandidates.Session session;
     private final List<FilterCandidates.Candidate> shown = new ArrayList<>();
 
+    /**
+     * Opens a built-in editor using the default English labels.
+     * @param context column configuration and committed condition
+     * @return editor with an initialized FXML view
+     */
     public static BuiltInFilterEditor load(FilterEditorContext context) {
+        return load(context, DataGridMessages.forLocale(Locale.ENGLISH));
+    }
+
+    /**
+     * Opens an editor using the grid's current display language.
+     * @param context column configuration and committed condition
+     * @param messages catalog for FXML labels and validation
+     * @return initialized filter editor
+     */
+    static BuiltInFilterEditor load(FilterEditorContext context, Messages messages) {
         try {
             var loader =
                     new FXMLLoader(
-                            BuiltInFilterEditor.class.getResource("BuiltInFilterEditor.fxml"));
+                            BuiltInFilterEditor.class.getResource("BuiltInFilterEditor.fxml"), messages);
             Parent root = loader.load();
             BuiltInFilterEditor editor = loader.getController();
             editor.view = root;
+            editor.messages = messages;
             try {
                 editor.configure(context);
             } catch (RuntimeException error) {
@@ -55,6 +74,10 @@ public final class BuiltInFilterEditor implements FilterEditor {
         }
     }
 
+    /**
+     * Populates the editor and connects draft changes after restoring its initial values.
+     * @param context column configuration and committed filter
+     */
     private void configure(FilterEditorContext context) {
         this.context = context;
         configuring = true;
@@ -63,6 +86,23 @@ public final class BuiltInFilterEditor implements FilterEditor {
         if (numeric)
             for (var op : NumericFilter.Operator.values()) operator.getItems().add(op.name());
         else for (var op : TextFilter.Operator.values()) operator.getItems().add(op.name());
+        mode.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(String value) {
+                if (value == null) return "";
+                return messages.text(switch (value) {
+                    case "Clear filter" -> "clearFilter";
+                    case "Comparison" -> "comparison";
+                    default -> "mode." + value;
+                });
+            }
+            @Override public String fromString(String value) { throw new UnsupportedOperationException(); }
+        });
+        operator.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null ? "" : messages.text("op." + value);
+            }
+            @Override public String fromString(String value) { throw new UnsupportedOperationException(); }
+        });
         operator.setValue("EQUALS");
         mode.setValue("Comparison");
         caseSensitive.setSelected(context.configuration().caseSensitive());
@@ -80,18 +120,16 @@ public final class BuiltInFilterEditor implements FilterEditor {
             scope.setText(
                     available
                             ? (requestedScope == FilterCandidates.Scope.CURRENT_PAGE
-                                    ? "Current page only — captured when opened"
-                                    : "Source-wide — excluding this column's filter")
-                            : "Checklist unavailable: provider does not support "
-                                    + requestedScope
-                                    + ". Use a comparison or supply a capable provider.");
+                                    ? messages.text("currentPage")
+                                    : messages.text("sourceWide"))
+                            : messages.text("scopeUnavailable", requestedScope));
             // Keep the unavailable mode visible with an explanation, never substitute a scope.
             mode.getItems().add("Checklist");
             if (available) {
                 try {
                     session = context.configuration().candidates().open(candidateContext);
                 } catch (RuntimeException error) {
-                    lookupMessage.setText("Lookup failed: " + error.getMessage());
+                    lookupMessage.setText(messages.text("lookupFailed", error.getMessage()));
                 }
             }
         }
@@ -141,6 +179,12 @@ public final class BuiltInFilterEditor implements FilterEditor {
                                 .getDecimalSeparator());
     }
 
+    /**
+     * Parses one numeric operand against the configured bounds and column locale.
+     * @param text input from the filter field
+     * @return validated decimal value
+     * @throws IllegalArgumentException if the input is invalid or outside the configured domain
+     */
     private BigDecimal number(String text) {
         // Grouping deliberately disallowed: malformed grouping must never be silently ignored.
         var format =
@@ -152,24 +196,28 @@ public final class BuiltInFilterEditor implements FilterEditor {
         Number parsed = format.parse(input, position);
         if (!(parsed instanceof BigDecimal value) || position.getIndex() != input.length())
             throw new IllegalArgumentException(
-                    "Enter a finite number for "
-                            + context.configuration().locale()
-                            + " without grouping separators");
+                    messages.text("numericFormat", context.configuration().locale()));
         var config = context.configuration();
         if (config.integer()) {
             try {
                 value.longValueExact();
             } catch (ArithmeticException error) {
                 throw new IllegalArgumentException(
-                        "Enter a whole number within the signed 64-bit range");
+                        messages.text("whole"));
             }
         }
         if ((config.minimum() != null && value.compareTo(config.minimum()) < 0)
                 || (config.maximum() != null && value.compareTo(config.maximum()) > 0))
-            throw new IllegalArgumentException("Number is outside the configured column range");
+            throw new IllegalArgumentException(messages.text("rangeInvalid"));
         return value;
     }
 
+    /**
+     * Translates the selected mode and entered values into a source-independent condition.
+     * @return proposed filter, or null when the user selects the clear action
+     * @throws IllegalStateException if the editor has already closed
+     * @throws IllegalArgumentException if the draft cannot be used with the configured column
+     */
     public FilterCondition draft() {
         if (closed) throw new IllegalStateException("Editor closed");
         return switch (mode.getValue()) {
@@ -179,7 +227,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
             case "Checklist" -> {
                 if (!available)
                     throw new IllegalArgumentException(
-                            "Checklist scope is unavailable; configure a capable provider");
+                            messages.text("scopeInvalid"));
                 yield new ValueFilter(context.columnId(), selected, missing);
             }
             case "Comparison" ->
@@ -196,10 +244,13 @@ public final class BuiltInFilterEditor implements FilterEditor {
                                     TextFilter.Operator.valueOf(operator.getValue()),
                                     operand.getText(),
                                     caseSensitive.isSelected());
-            default -> throw new IllegalArgumentException("Select a filter mode");
+            default -> throw new IllegalArgumentException(messages.text("chooseMode"));
         };
     }
 
+    /**
+     * Updates mode-dependent controls and reports whether the current draft is valid.
+     */
     private void changed() {
         if (configuring || closed) return;
         boolean comparing = mode.getValue().equals("Comparison"),
@@ -212,10 +263,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
         upper.setVisible(range);
         upper.setManaged(range);
         selectionSummary.setText(
-                selected.size()
-                        + " selected values"
-                        + (missing ? " plus missing" : "")
-                        + " (including values outside this batch)");
+                messages.text("selected", selected.size(), missing ? " " + messages.text("plusMissing") : ""));
         try {
             draft();
             message.set("");
@@ -250,11 +298,15 @@ public final class BuiltInFilterEditor implements FilterEditor {
         }
     }
 
+    /**
+     * Requests candidate values and retains selection when provider lookup fails.
+     * @param append true to request the next batch
+     */
     private void lookup(boolean append) {
         if (closed || !available) return;
         long token = ++generation;
         int requestedOffset = append ? offset : 0;
-        lookupMessage.setText("Loading candidates…");
+        lookupMessage.setText(messages.text("loadingCandidates"));
         more.setDisable(true);
         retry.setDisable(true);
         try {
@@ -271,12 +323,8 @@ public final class BuiltInFilterEditor implements FilterEditor {
                                                 retry.setDisable(false);
                                                 if (error != null || batch == null) {
                                                     lookupMessage.setText(
-                                                            "Lookup failed: "
-                                                                    + (error == null
-                                                                            ? "missing batch"
-                                                                            : error.getMessage())
-                                                                    + ". Selections preserved;"
-                                                                    + " retry available.");
+                                                            messages.text("lookupRetry", error == null
+                                                                    ? messages.text("missingBatch") : error.getMessage()));
                                                     return;
                                                 }
                                                 if (!append) shown.clear();
@@ -300,15 +348,15 @@ public final class BuiltInFilterEditor implements FilterEditor {
                                                                 || batch.candidates().isEmpty());
                                                 lookupMessage.setText(
                                                         batch.hasMore()
-                                                                ? "More candidates available"
-                                                                : "End of candidate results");
+                                                                ? messages.text("moreCandidates")
+                                                                : messages.text("endCandidates"));
                                                 render();
                                                 changed();
                                             }));
         } catch (RuntimeException error) {
             retry.setDisable(false);
             lookupMessage.setText(
-                    "Lookup failed: " + error.getMessage() + ". Selections preserved.");
+                    messages.text("lookupRetry", error.getMessage()));
         }
     }
 

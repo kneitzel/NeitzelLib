@@ -23,6 +23,10 @@ grid.load();
 
 Use `de.neitzel.grid` for shared models/source types and `de.neitzel.fx.view` for DataGrid/result rendering. The application owns the executor and closes the grid when its view is disposed. No query runs in the constructor.
 
+## Display language
+
+Use `grid.setLocale(Locale.GERMAN)` on the JavaFX application thread to select German control labels, paging status, accessible header actions and built-in dialogs. The default and fallback language is English. You can change the language before initialization or on a loaded grid. The current query, selected keys and page are retained. Application-provided column headings and cell contents use the application’s translations. Each numeric filter uses the input locale specified by its `FilterColumn`.
+
 ## Operations
 
 - Vertical separators mark column boundaries in headers and data rows, follow resizing/reordering, and use the active theme border color. Group headings span the columns.
