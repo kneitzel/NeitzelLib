@@ -16,6 +16,7 @@ import java.util.Objects;
  */
 public final class StalwartDirectory {
     private final DirectoryCollection<DirectoryDomain> domains;
+    private final DirectoryCollection<DomainZone> zones;
     private final DirectoryCollection<DirectoryAccount> accounts;
     private final DirectoryCollection<MailingList> lists;
     private final DirectoryCollection<DkimSignature> signatures;
@@ -52,6 +53,8 @@ public final class StalwartDirectory {
         String domainFlag = fields.activation("x:Domain", "isEnabled");
         String aliasFlag = fields.activation("x:EmailAlias", "enabled");
         String cap = StalwartAccessDecision.CAPABILITY;
+        zones = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:Domain"),
+                fields.properties("x:Domain", "id", "name", "dnsZoneFile"), DirectoryFields::zone);
         domains = new DirectoryCollection<>(new JmapReader(client, session, accountId, cap, "x:Domain"),
                 fields.properties("x:Domain", "id", "name", domainFlag, "aliases", "description", "createdAt"),
                 row -> DirectoryFields.domain(row, domainFlag));
@@ -93,4 +96,18 @@ public final class StalwartDirectory {
      * @return DKIM selectors, algorithm discriminators, rotation stage and event times
      */
     public DirectoryCollection<DkimSignature> dkimSignatures() { return signatures; }
+
+    /**
+     * Gets the generated DNS publication proposal for one Stalwart 1.2.1 domain using
+     * {@code x:Domain/get} with {@code urn:stalwart:jmap} and {@code sysDomainGet}.
+     * Normal directory enumeration does not request the generated zone.
+     * @param id selected domain registry ID
+     * @return cancellable projected read with object, missing IDs and method status
+     * @throws NullPointerException if the ID is null
+     * @throws IllegalArgumentException for an invalid Session limit
+     * @see DomainZone
+     */
+    public DirectoryRead<DomainZone> domainZone(String id) {
+        return zones.get(java.util.List.of(id));
+    }
 }
