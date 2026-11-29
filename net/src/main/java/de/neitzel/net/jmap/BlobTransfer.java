@@ -71,7 +71,7 @@ final class BlobTransfer {
                 if (length == null || !length.isNumber()) throw new IOException("Invalid JMAP upload size");
                 var blob = new JmapBlob(string(json, "accountId"), string(json, "blobId"), string(json, "type"),
                         length.getAsBigDecimal().longValueExact());
-                if (!blob.accountId().equals(accountId) || blob.size() != size || !type.equals(blob.type())) {
+                if (!blob.accountId().equals(accountId) || blob.size() != size || !sameType(type, blob.type())) {
                     throw new IOException("JMAP upload metadata does not match request");
                 }
                 return blob;
@@ -81,6 +81,31 @@ final class BlobTransfer {
         } finally {
             release(accountId);
         }
+    }
+
+    private static boolean sameType(String requested, String received) throws IOException {
+        if (requested.equals(received)) return true;
+        try {
+            var left = new javax.mail.internet.ContentType(requested);
+            var right = new javax.mail.internet.ContentType(received);
+            if (!left.getBaseType().equalsIgnoreCase(right.getBaseType())) return false;
+            return parameters(left).equals(parameters(right));
+        } catch (javax.mail.internet.ParseException invalid) {
+            throw new IOException("Invalid JMAP upload media type");
+        }
+    }
+
+    private static Map<String, String> parameters(javax.mail.internet.ContentType type) {
+        var parameters = new HashMap<String, String>();
+        var list = type.getParameterList();
+        if (list != null) {
+            list.getNames().asIterator().forEachRemaining(name -> {
+                var key = name.toLowerCase(java.util.Locale.ROOT);
+                var value = list.get(name);
+                parameters.put(key, key.equals("charset") ? value.toLowerCase(java.util.Locale.ROOT) : value);
+            });
+        }
+        return parameters;
     }
 
     private static String string(JsonObject object, String name) throws IOException {

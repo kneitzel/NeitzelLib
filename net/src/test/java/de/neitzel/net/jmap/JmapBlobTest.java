@@ -112,6 +112,10 @@ class JmapBlobTest {
                 assertInstanceOf(IOException.class, assertThrows(CompletionException.class,
                         () -> client.upload(session(1), "A", "text/plain", source).join()).getCause());
             }
+            body.set("{'accountId':'A','blobId':'B','type':'text/plain; charset=UTF-8','size':1}"
+                    .replace((char) 39, (char) 34));
+            assertEquals("text/plain; charset=UTF-8", client.upload(session(1), "A",
+                    "Text/Plain; Charset=\"utf-8\"", source).join().type());
             status.set(413);
             body.set("x".repeat(100000));
             assertEquals(413, assertInstanceOf(JmapHttpException.class, assertThrows(CompletionException.class,
