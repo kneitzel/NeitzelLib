@@ -25,7 +25,8 @@ public final class JmapSetResult {
     private final Map<String, Map<String, Object>> notUpdated;
     private final Map<String, Map<String, Object>> notDestroyed;
 
-    JmapSetResult(Map<String, Object> wire, Map<String, Object> requested, List<JmapInvocation> methodResponses) {
+    JmapSetResult(Map<String, Object> wire, JmapInvocation call, List<JmapInvocation> methodResponses) {
+        var requested = call.arguments();
         this.methodResponses = List.copyOf(methodResponses);
         accountId = (String) wire.get("accountId");
         oldState = state(wire.get("oldState"));
@@ -41,11 +42,44 @@ public final class JmapSetResult {
         for (var row : created.values()) {
             if (!(row.get("id") instanceof String)) throw new IllegalArgumentException("Missing created ID");
         }
-        validateResolved(updated.keySet(), notUpdated.keySet(), keys(requested.get("update")));
+        var requestedUpdates = new HashSet<String>();
+        for (var id : keys(requested.get("update"))) requestedUpdates.add(resolve((String) id));
+        allowSieveActivationUpdates(call, requestedUpdates);
+        validateResolved(updated.keySet(), notUpdated.keySet(), requestedUpdates);
         validateResolved(destroyed, notDestroyed.keySet(), new HashSet<>(ids(requested.get("destroy"))));
         for (var errors : List.of(notCreated, notUpdated, notDestroyed)) {
             for (var row : errors.values()) {
                 if (!(row.get("type") instanceof String)) throw new IllegalArgumentException("Missing error type");
+            }
+        }
+    }
+
+    /**
+     * Includes the implicit script changes required by Standard JMAP Sieve (RFC 9661 §2.4).
+     * Other object types and ordinary Sieve edits keep strict SetResponse membership checks.
+     *
+     * @param call actual outgoing method and extension arguments
+     * @param expected explicitly requested update IDs, expanded by proven activation side effects
+     */
+    private void allowSieveActivationUpdates(JmapInvocation call, Set<String> expected) {
+        if (!"SieveScript/set".equals(call.name()) || !notCreated.isEmpty()
+                || !notUpdated.isEmpty() || !notDestroyed.isEmpty()) return;
+        String activate = call.arguments().get("onSuccessActivateScript") instanceof String ref ? resolve(ref) : null;
+        if (activate == null && !Boolean.TRUE.equals(call.arguments().get("onSuccessDeactivateScript"))) return;
+        var activated = activate == null ? null : updated.get(activate);
+        boolean mayReportDeactivation = Boolean.TRUE.equals(call.arguments().get("onSuccessDeactivateScript"))
+                || activated != null && Boolean.TRUE.equals(activated.get("isActive"))
+                || created.values().stream().anyMatch(row -> java.util.Objects.equals(activate,row.get("id"))
+                        && Boolean.TRUE.equals(row.get("isActive")));
+        boolean deactivated = false;
+        for (var entry : updated.entrySet()) {
+            if (expected.contains(resolve(entry.getKey()))) continue;
+            Object active = entry.getValue() == null ? null : entry.getValue().get("isActive");
+            if (Boolean.TRUE.equals(active) && entry.getKey().equals(activate)) {
+                expected.add(entry.getKey());
+            } else if (Boolean.FALSE.equals(active) && !deactivated && mayReportDeactivation) {
+                expected.add(entry.getKey());
+                deactivated = true;
             }
         }
     }
@@ -141,6 +175,8 @@ public final class JmapSetResult {
 
     /**
      * Reads Standard JMAP Core wire property {@code updated} (RFC 8620 §5.3).
+     * For Standard SieveScript activation this includes the implicit activation and
+     * deactivation reported by the server (RFC 9661 §2.4).
      * @return server-set fields or null for each successfully updated ID
      */
     public Map<String, Map<String, Object>> updated() { return updated; }
