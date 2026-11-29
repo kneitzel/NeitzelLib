@@ -4,7 +4,9 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
-/** Typed projection of confirmed Standard JMAP Get records, retaining the original partial/missing outcome (RFC 8620 §5.1). */
+/** Typed projection of confirmed Standard JMAP Get records, retaining the original partial/missing outcome (RFC 8620 §5.1).
+ * @param <T> decoded JMAP object type
+ */
 public final class JmapRecords<T> {
     private final Map<String, T> records;
     private final JmapReadResult outcome;

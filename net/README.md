@@ -257,8 +257,13 @@ JmapSession.Account account = session.accounts().get(principalAccountId);
 var sharing = new SharingAccount(client, session, principalAccountId);
 Principal person = sharing.principals(List.of(personId)).join().records().get(personId);
 // DirectoryAccount belongs to the separate Stalwart management API.
-var notes = sharing.notificationChanges().objects(savedState, checkpointStore::commit).join();
-var changes = sharing.notifications(notes.updated()).join();
+sharing.notificationChanges().objects(savedState, page -> {
+    var changes = sharing.notifications(page.updated()).join();
+    // The consumer commits the new state only after applying its verified records.
+    if (changes.outcome().status() != JmapReadResult.Status.COMPLETE)
+        throw new IllegalStateException("Incomplete notification page");
+    checkpointStore.applyAndCommit(page, changes);
+}).join();
 ```
 
 Use `outcome().notFound()` and `outcome().methodError()` to distinguish a
