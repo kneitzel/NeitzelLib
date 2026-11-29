@@ -88,6 +88,9 @@ class DataGridTest {
                 grid.select(1L);
                 var current = grid.stateProperty().get();
                 grid.setLocale(Locale.GERMAN);
+                assertThrows(IllegalArgumentException.class, () -> grid.setGroupingColumns(List.of("unknown")));
+                assertTrue(((Label) grid.lookup(".data-grid-interaction-status")).getText()
+                        .startsWith("Gruppierung lässt sich nicht ändern: "));
                 assertSame(current, grid.stateProperty().get());
                 assertEquals("Alpha", grid.selectedElementProperty().get().text());
                 assertEquals("Seite 1 von 1 — 1 passende Zeile",

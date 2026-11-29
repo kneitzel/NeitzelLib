@@ -1185,6 +1185,11 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         drawGroupingBar();
     }
 
+    /**
+     * Applies the requested hierarchy to the rows currently shown and cancels any pending layout restore.
+     * @param columns column IDs from the outermost to the innermost group, or an empty list for a flat view
+     * @throws RuntimeException if the hierarchy is invalid or a grouping projection fails
+     */
     public void setGroupingColumns(List<String> columns) {
         check();
         closeFilter();
@@ -1192,7 +1197,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         try {
             renderer.setGroupingColumns(columns);
         } catch (RuntimeException failure) {
-            interactionStatus.setText("Cannot change grouping: " + failure.getMessage());
+            interactionStatus.setText(messages.text("groupChangeError", failure.getMessage()));
             throw failure;
         }
     }
@@ -1226,6 +1231,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         renderer.setExpanded(path, expanded);
     }
 
+    /**
+     * Recomputes the current page's groups from the displayed models after their grouping values change.
+     * @throws RuntimeException if a grouping projection fails
+     */
     public void regroup() {
         check();
         coordinator.cancelRestore();
@@ -1233,7 +1242,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
             renderer.regroup();
             interactionStatus.setText("");
         } catch (RuntimeException failure) {
-            interactionStatus.setText("Cannot update grouping: " + failure.getMessage());
+            interactionStatus.setText(messages.text("groupUpdateError", failure.getMessage()));
             throw failure;
         }
     }
