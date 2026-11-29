@@ -68,7 +68,10 @@ for (JmapRequest part : request.partition(session)) {
 
 Planning validates the complete split before the first send. It respects
 the advertised call count and UTF-8 request size, keeping reference chains
-in the same request. The caller executes the parts sequentially and keeps
+in the same request. When a result reference supplies a `#create` or `#emails` map,
+the server determines its creation IDs during execution. The planner keeps all
+potentially overlapping producers and consumers together, including calls that
+reference an initial `createdIds` entry the server could replace. The caller executes the parts sequentially and keeps
 each result before continuing, including any completed writes if a later
 request fails. Each response has its own Session state and optional creation-ID
 map. No completed part is replayed automatically. A structured whole-request

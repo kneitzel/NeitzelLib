@@ -49,7 +49,14 @@ public final class JmapRequest {
      * Plans independently sendable Standard JMAP Core Request envelopes in order
      * (RFC 8620 §§2, 3.3, 3.7). Calls between a reference and its producer stay
      * together. An unknown hash-prefixed value is conservatively treated as a
-     * possible creation reference to an earlier invocation. This Java planning
+     * possible creation reference to an earlier invocation. A result reference supplying
+     * {@code #create} or {@code #emails} determines its creation IDs at execution time.
+     * Its method stays with potential earlier and later creators of the same IDs
+     * and with calls that could consume those IDs, including IDs present in the
+     * initial {@code createdIds} mapping. A method that takes a result reference
+     * can also receive creation-ID references within that resolved argument, so
+     * it stays with possible earlier creators. {@code Core/echo} returns its
+     * arguments verbatim and treats creation-ID strings as literal data. This Java planning
      * operation performs no I/O. Submit the parts in order and retain each
      * result before continuing.
      * @param session Session advertising {@code maxCallsInRequest} and {@code maxSizeRequest}

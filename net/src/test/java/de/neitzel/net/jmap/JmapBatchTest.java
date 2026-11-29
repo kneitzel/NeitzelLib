@@ -129,6 +129,47 @@ class JmapBatchTest {
     }
 
     @Test
+    void dynamicallyResolvedCreationMapsCanOverrideASeed() {
+        var echo = new JmapInvocation("Core/echo", Map.of("obj", Map.of("m", Map.of("name", "New"))), "1");
+        var reference = JmapInvocation.resultReference("1", "Core/echo", "/obj");
+        var child = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("child", Map.of("parentId", "#m"))), "3");
+        var unrelated = new JmapInvocation("Core/echo", Map.of(), "0");
+        URI origin = URI.create("https://example.org");
+        for (var entry : Map.of("Mailbox/set", "#create", "Email/import", "#emails").entrySet()) {
+            var dynamic = new JmapInvocation(entry.getKey(), Map.of(entry.getValue(), reference), "2");
+            var request = new JmapRequest(List.of(), List.of(unrelated, echo, dynamic, child), Map.of("m", "old"));
+            assertThrows(IllegalArgumentException.class, () -> request.partition(session(origin, 2)));
+            assertEquals(List.of(List.of(unrelated), List.of(echo, dynamic, child)),
+                    request.partition(session(origin, 3)).stream().map(JmapRequest::methodCalls).toList());
+        }
+    }
+
+    @Test
+    void dynamicallyResolvedCreationMapsMayRepeatEarlierAndLaterCreationIds() {
+        var first = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("m", Map.of("name", "First"))), "0");
+        var echo = new JmapInvocation("Core/echo", Map.of("obj", Map.of("m", Map.of("name", "New"))), "1");
+        var dynamic = new JmapInvocation("Mailbox/set", Map.of("#create",
+                JmapInvocation.resultReference("1", "Core/echo", "/obj")), "2");
+        var last = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("m", Map.of("name", "Last"))), "3");
+        var limit = session(URI.create("https://example.org"), 2);
+        assertThrows(IllegalArgumentException.class,
+                () -> new JmapRequest(List.of(), List.of(first, echo, dynamic), null).partition(limit));
+        assertThrows(IllegalArgumentException.class,
+                () -> new JmapRequest(List.of(), List.of(echo, dynamic, last), null).partition(limit));
+    }
+
+    @Test
+    void dynamicallySuppliedIdArgumentsCanConsumeAnEarlierCreation() {
+        var create = new JmapInvocation("Mailbox/set", Map.of("create", Map.of("m", Map.of("name", "New"))), "0");
+        var echo = new JmapInvocation("Core/echo", Map.of("ids", List.of("#m")), "1");
+        var use = new JmapInvocation("Mailbox/get", Map.of("#ids",
+                JmapInvocation.resultReference("1", "Core/echo", "/ids")), "2");
+        var request = new JmapRequest(List.of(), List.of(create, echo, use), Map.of("m", "old"));
+        assertThrows(IllegalArgumentException.class,
+                () -> request.partition(session(URI.create("https://example.org"), 2)));
+    }
+
+    @Test
     void echoTreatsNestedHashStringsAndCreateMembersAsPayload() {
         var first = new JmapInvocation("Core/echo", Map.of("create", Map.of("tmp", 42)), "1");
         var second = new JmapInvocation("Core/echo", Map.of("color", "#ff00ff"), "2");

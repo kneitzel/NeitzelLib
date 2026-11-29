@@ -15,21 +15,11 @@ final class BatchPlanner {
         List<JmapInvocation> calls = request.methodCalls();
         int[] firstDependency = new int[calls.size()];
         var producers = new HashMap<String, Integer>();
-        var creations = new HashMap<String, Integer>();
+        var creations = new CreationDependencies(request.createdIds());
         for (int index = 0; index < calls.size(); index++) {
             var call = calls.get(index);
-            int first = index;
             boolean echo = "Core/echo".equals(call.name());
-            if (!echo) {
-                for (var member : List.of("create", "emails")) {
-                    if (call.arguments().get(member) instanceof Map<?, ?> entries) {
-                        for (var id : entries.keySet()) {
-                            Integer earlier = creations.putIfAbsent((String) id, index);
-                            if (earlier != null) first = Math.min(first, earlier);
-                        }
-                    }
-                }
-            }
+            int first = echo ? index : creations.recordProducers(call.arguments(), index);
             for (var argument : call.arguments().entrySet()) {
                 if (argument.getKey().startsWith("#")) {
                     if (!(argument.getValue() instanceof Map<?, ?> reference)
@@ -37,8 +27,10 @@ final class BatchPlanner {
                         throw new IllegalArgumentException("Result reference has no preceding producer");
                     }
                     first = Math.min(first, producers.get(id));
+                    // The server-supplied argument may itself contain creation-ID references.
+                    if (!echo) first = Math.min(first, creations.firstProducer);
                 } else if (!echo) {
-                    first = Math.min(first, earliestCreation(argument.getValue(), index, creations, request.createdIds()));
+                    first = Math.min(first, creations.earliestReference(argument.getValue(), index));
                 }
             }
             firstDependency[index] = first;
@@ -73,22 +65,54 @@ final class BatchPlanner {
         return List.copyOf(parts);
     }
 
-    private static int earliestCreation(Object value, int own, Map<String, Integer> creators, Map<String, String> seeded) {
-        int first = own;
-        if (value instanceof String text && text.startsWith("#")) {
-            String id = text.substring(1);
-            // An earlier method may succeed or fail. Preserve the server's accumulated
-            // creation map even when the caller supplied an initial mapping for this ID.
-            int fallback = seeded != null && seeded.containsKey(id) ? own : 0;
-            first = creators.getOrDefault(id, fallback);
-        } else if (value instanceof Map<?, ?> map) {
-            for (var entry : map.entrySet()) {
-                first = Math.min(first, earliestCreation(entry.getKey(), own, creators, seeded));
-                first = Math.min(first, earliestCreation(entry.getValue(), own, creators, seeded));
-            }
-        } else if (value instanceof List<?> list) {
-            for (var item : list) first = Math.min(first, earliestCreation(item, own, creators, seeded));
+    /** Tracks the first method that could have assigned each creation ID within this envelope. */
+    private static final class CreationDependencies {
+        private final Map<String, String> seeded;
+        private final Map<String, Integer> explicit = new HashMap<>();
+        private int firstProducer = Integer.MAX_VALUE;
+        private int firstDynamic = Integer.MAX_VALUE;
+
+        CreationDependencies(Map<String, String> seeded) {
+            this.seeded = seeded;
         }
-        return first;
+
+        int recordProducers(Map<String, Object> arguments, int index) {
+            int first = index;
+            for (String member : List.of("create", "emails")) {
+                if (arguments.containsKey("#" + member)) {
+                    // Its creation IDs are supplied at execution time and may repeat any earlier ID.
+                    first = Math.min(first, firstProducer);
+                    firstDynamic = Math.min(firstDynamic, index);
+                    firstProducer = Math.min(firstProducer, index);
+                }
+                if (arguments.get(member) instanceof Map<?, ?> entries && !entries.isEmpty()) {
+                    first = Math.min(first, firstDynamic);
+                    firstProducer = Math.min(firstProducer, index);
+                    for (var id : entries.keySet()) {
+                        Integer previous = explicit.putIfAbsent((String) id, index);
+                        if (previous != null) first = Math.min(first, previous);
+                    }
+                }
+            }
+            return first;
+        }
+
+        int earliestReference(Object value, int own) {
+            int first = own;
+            if (value instanceof String text && text.startsWith("#")) {
+                String id = text.substring(1);
+                // Any local producer may supersede the seed, depending on which methods succeed.
+                int fallback = seeded != null && seeded.containsKey(id) ? own : 0;
+                first = Math.min(firstDynamic, explicit.getOrDefault(id, fallback));
+            } else if (value instanceof Map<?, ?> map) {
+                for (var entry : map.entrySet()) {
+                    first = Math.min(first, earliestReference(entry.getKey(), own));
+                    first = Math.min(first, earliestReference(entry.getValue(), own));
+                }
+            } else if (value instanceof List<?> list) {
+                for (var item : list) first = Math.min(first, earliestReference(item, own));
+            }
+            return first;
+        }
     }
 }
