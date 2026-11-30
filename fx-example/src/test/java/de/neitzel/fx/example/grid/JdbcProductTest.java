@@ -19,6 +19,10 @@ import javax.sql.DataSource;
 
 /** Exercises jdbc product through its observable behavior and failure cases. */
 class JdbcProductTest {
+
+    /** Creates the JdbcProductTest fixture. */
+    JdbcProductTest() {}
+
     /** Product data sources owned by the running example. */
     static ProductCatalog catalog;
 

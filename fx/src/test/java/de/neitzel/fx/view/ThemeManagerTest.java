@@ -19,6 +19,10 @@ import java.util.*;
 
 /** Exercises theme manager through its observable behavior and failure cases. */
 class ThemeManagerTest {
+
+    /** Creates the ThemeManagerTest fixture. */
+    ThemeManagerTest() {}
+
     /** JavaFX callback errors collected for the teardown assertion. */
     private static final java.util.Queue<Throwable> uncaught =
             new java.util.concurrent.ConcurrentLinkedQueue<>();

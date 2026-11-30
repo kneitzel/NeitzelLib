@@ -17,6 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore content validation through its observable behavior and failure cases. */
 class RestoreContentValidationTest {
+
+    /** Creates the RestoreContentValidationTest fixture. */
+    RestoreContentValidationTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

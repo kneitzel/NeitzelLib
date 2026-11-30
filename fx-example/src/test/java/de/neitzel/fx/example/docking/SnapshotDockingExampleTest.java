@@ -33,6 +33,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Loads the snapshot application's real FXML before restoring fresh content into an empty manager. */
 class SnapshotDockingExampleTest {
+
+    /** Creates the SnapshotDockingExampleTest fixture. */
+    SnapshotDockingExampleTest() {}
+
     /**
      * Checks that fxml round trip restores nested structure and keeps the overlay collapsed before show.
      *

@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ComponentScannerInjectionPlanTest {
 
+    /** Creates the ComponentScannerInjectionPlanTest fixture. */
+    ComponentScannerInjectionPlanTest() {}
+
     /**
      * Reports an error when a component declares more than one {@code @Inject} constructor.
      */

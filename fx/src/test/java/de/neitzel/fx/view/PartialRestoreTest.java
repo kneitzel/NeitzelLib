@@ -12,6 +12,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises partial restore through its observable behavior and failure cases. */
 class PartialRestoreTest {
+
+    /** Creates the PartialRestoreTest fixture. */
+    PartialRestoreTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

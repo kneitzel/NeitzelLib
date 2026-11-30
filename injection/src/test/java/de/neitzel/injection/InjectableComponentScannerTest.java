@@ -18,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class InjectableComponentScannerTest {
 
+    /** Creates the InjectableComponentScannerTest fixture. */
+    InjectableComponentScannerTest() {}
+
     /**
      * Tests loading of multiple FXMLComponents including sub packages.
      */

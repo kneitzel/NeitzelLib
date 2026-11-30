@@ -26,15 +26,12 @@ public class VisitRow extends HBox {
     private final VisitActions visits;
 
     /**
+     * Returns the model property the table sets.
+     * <p>
      * The visit this row edits. The table sets it once.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 
-    /**
-     * Returns the model property the table sets.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises row selection through its observable behavior and failure cases. */
 class RowSelectionTest {
+
+    /** Creates the RowSelectionTest fixture. */
+    RowSelectionTest() {}
+
     /**
      * Initializes JavaFX for the test class.
      *

@@ -11,6 +11,8 @@ import javafx.beans.property.StringProperty;
 public class BadgeViewModel {
 
     /**
+     * Returns the badge property a binding element addresses by name.
+     * <p>
      * The badge text this view model adds beside the model attributes.
      */
     private final StringProperty badge = new SimpleStringProperty();
@@ -25,11 +27,6 @@ public class BadgeViewModel {
         badge.set("badge-" + person.getName());
     }
 
-    /**
-     * Returns the badge property a binding element addresses by name.
-     *
-     * @return the badge property
-     */
     public StringProperty badgeProperty() {
         return badge;
     }

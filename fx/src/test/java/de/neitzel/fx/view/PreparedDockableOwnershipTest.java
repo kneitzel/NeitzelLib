@@ -12,6 +12,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises prepared dockable ownership through its observable behavior and failure cases. */
 class PreparedDockableOwnershipTest {
+
+    /** Creates the PreparedDockableOwnershipTest fixture. */
+    PreparedDockableOwnershipTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

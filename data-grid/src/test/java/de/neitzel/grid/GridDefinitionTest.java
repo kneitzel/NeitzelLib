@@ -8,6 +8,10 @@ import java.util.*;
 
 /** Exercises grid definition through its observable behavior and failure cases. */
 class GridDefinitionTest {
+
+    /** Creates the GridDefinitionTest fixture. */
+    GridDefinitionTest() {}
+
     /**
      * Builds the column definition used in a grid scenario.
      *

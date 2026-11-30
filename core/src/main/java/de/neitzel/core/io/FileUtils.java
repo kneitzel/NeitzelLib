@@ -1,7 +1,8 @@
 package de.neitzel.core.io;
 
 import de.neitzel.core.util.ArrayUtils;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -22,8 +23,11 @@ import java.util.stream.Collectors;
  * A utility class for file-related operations. This class provides functionalities
  * for handling files and directories in an efficient manner.
  */
-@Slf4j
 public class FileUtils {
+
+    /** File utility diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(FileUtils.class);
+
     /**
      * Defines a standardized timestamp format for debugging purposes, specifically used for naming
      * or identifying files with precise timestamps. The format is "yyyy-MM-dd_HH_mm_ss_SSS", which

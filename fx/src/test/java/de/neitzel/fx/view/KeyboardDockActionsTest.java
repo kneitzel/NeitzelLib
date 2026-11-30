@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Keyboard events enter through focused public controls and invoke the visible menu. */
 class KeyboardDockActionsTest {
+
+    /** Creates the KeyboardDockActionsTest fixture. */
+    KeyboardDockActionsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -22,6 +22,10 @@ import java.util.concurrent.*;
  * input.
  */
 public final class FilterPopupNativeProbe {
+
+    /** Creates the FilterPopupNativeProbe fixture. */
+    public FilterPopupNativeProbe() {}
+
     /** JavaFX stage hosting the interaction. */
     private static Stage stage;
     /** Control from which the filter popup was opened. */

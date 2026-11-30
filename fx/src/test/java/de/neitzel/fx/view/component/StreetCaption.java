@@ -7,6 +7,9 @@ package de.neitzel.fx.view.component;
 
 public class StreetCaption {
 
+    /** Creates the StreetCaption fixture. */
+    public StreetCaption() {}
+
     /**
      * Returns the prefix written on the street label.
      *

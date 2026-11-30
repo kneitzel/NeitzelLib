@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Application and built-in menus share localization while diagnostics retain original data. */
 class DockingLocalizationTest {
+
+    /** Creates the DockingLocalizationTest fixture. */
+    DockingLocalizationTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

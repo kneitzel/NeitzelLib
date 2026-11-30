@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** A split displays two groups while preserving the same live Dockables. */
 class SplitDockGroupsTest {
+
+    /** Creates the SplitDockGroupsTest fixture. */
+    SplitDockGroupsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

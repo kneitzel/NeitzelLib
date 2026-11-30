@@ -17,6 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the example's actual file boundary without JavaFX Nodes or a running toolkit. */
 class WorkspaceStoreTest {
+
+    /** Creates the WorkspaceStoreTest fixture. */
+    WorkspaceStoreTest() {}
+
     /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 

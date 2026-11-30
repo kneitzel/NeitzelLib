@@ -8,6 +8,9 @@ import de.neitzel.fx.view.Converter;
 
 public class CheckedStreetConverter implements Converter {
 
+    /** Creates the CheckedStreetConverter fixture. */
+    public CheckedStreetConverter() {}
+
     /**
      * Shows the street as it is stored.
      *

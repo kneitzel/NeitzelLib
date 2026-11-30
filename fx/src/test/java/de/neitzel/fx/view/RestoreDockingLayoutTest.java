@@ -15,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore docking layout through its observable behavior and failure cases. */
 class RestoreDockingLayoutTest {
+
+    /** Creates the RestoreDockingLayoutTest fixture. */
+    RestoreDockingLayoutTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

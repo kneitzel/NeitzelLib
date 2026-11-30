@@ -9,6 +9,16 @@ import java.util.Objects;
 /** Immutable partial update: null getters mean unspecified, while false is an explicit value. */
 @Value @Builder
 public class DockGroupChanges {
+
+    /**
+     * Starts a partial update with every setting unspecified.
+     *
+     * @return a new builder
+     */
+    public static DockGroupChangesBuilder builder() {
+        return new DockGroupChangesBuilder();
+    }
+
     /**
      * Edge on which tab headers appear.
      * @return edge on which tab headers appear
@@ -67,6 +77,55 @@ public class DockGroupChanges {
 
     /** Builder accepts primitive dimensions/flags and requires non-null enum settings. */
     public static class DockGroupChangesBuilder {
+
+        /** Replacement edge for the tab headers. */
+        private Side tabSide;
+
+        /** Replacement docking mode. */
+        private DockGroupMode mode;
+
+        /** Preferred group width in logical pixels. */
+        private Double preferredWidth;
+
+        /** Preferred group height in logical pixels. */
+        private Double preferredHeight;
+
+        /** Minimum group width in logical pixels. */
+        private Double minimumWidth;
+
+        /** Minimum group height in logical pixels. */
+        private Double minimumHeight;
+
+        /** Whether the group persists across layout changes. */
+        private Boolean persistent;
+
+        /** Whether a group without tabs remains visible. */
+        private Boolean visibleWhenEmpty;
+
+        /** Whether an empty group yields its layout space. */
+        private Boolean releaseSpaceWhenEmpty;
+
+        /** Whether the group can be collapsed. */
+        private Boolean collapsible;
+
+        /** Directions in which the group may be split. */
+        private SplitDirections splitDirections;
+
+        /** Creates a builder with no pending changes. */
+        DockGroupChangesBuilder() {}
+
+        /**
+         * Captures the specified changes for a docking group.
+         *
+         * @return changes with null values for unspecified settings
+         */
+        public DockGroupChanges build() {
+            return new DockGroupChanges(tabSide, mode, preferredWidth, preferredHeight,
+                    minimumWidth, minimumHeight, persistent, visibleWhenEmpty,
+                    releaseSpaceWhenEmpty, collapsible, splitDirections);
+        }
+
+
         /**
          * Records an explicit replacement for this group setting for the next layout update.
          *

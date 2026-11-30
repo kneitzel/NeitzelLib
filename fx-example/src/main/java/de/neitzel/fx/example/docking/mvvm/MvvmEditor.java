@@ -54,7 +54,11 @@ public final class MvvmEditor implements AutoCloseable {
     private String checkpoint;
     /** Prevents releasing the same view resources twice. */
     private boolean released;
-    /** Whether local changes still need to be saved. */
+    /**
+     * Exposes observable changes to the editor's unsaved state.
+     * <p>
+     * Whether local changes still need to be saved.
+     */
     private final ReadOnlyBooleanWrapper dirty = new ReadOnlyBooleanWrapper(this, "dirty");
     /** Listener observing edits to the active document. */
     private final ChangeListener<String> changed = (observable, old, current) -> dirty.set(!java.util.Objects.equals(checkpoint, current));
@@ -87,11 +91,6 @@ public final class MvvmEditor implements AutoCloseable {
         dockable.setOnDiscarded(this::close);
     }
 
-    /**
-     * Exposes observable changes to the editor's unsaved state.
-     *
-     * @return observable whether local changes still need to be saved
-     */
     public ReadOnlyBooleanProperty dirtyProperty() { return dirty.getReadOnlyProperty(); }
 
     /** Records an in-memory checkpoint; this example does not write a file. */

@@ -8,4 +8,7 @@ import de.neitzel.fx.view.ViewModelClass;
 
 @ViewModelClass(TitledViewModel.class)
 public class TitledController {
+
+    /** Creates the TitledController fixture. */
+    public TitledController() {}
 }

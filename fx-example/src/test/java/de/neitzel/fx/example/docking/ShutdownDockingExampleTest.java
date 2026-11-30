@@ -21,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises shutdown docking example through its observable behavior and failure cases. */
 class ShutdownDockingExampleTest {
+
+    /** Creates the ShutdownDockingExampleTest fixture. */
+    ShutdownDockingExampleTest() {}
+
     /**
      * Checks that quit and replace controls preserve editors through veto retry cancel and failure then reattach.
      *

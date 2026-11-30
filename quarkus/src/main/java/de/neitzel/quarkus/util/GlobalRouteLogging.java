@@ -2,14 +2,18 @@ package de.neitzel.quarkus.util;
 
 import io.quarkus.vertx.web.RouteFilter;
 import io.vertx.ext.web.RoutingContext;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A utility class that logs details of all incoming routes within a Quarkus application using Vert.x Web.
  * This logging is performed at the global level, meaning it applies to all routes handled by the application.
  */
-@Slf4j
 public class GlobalRouteLogging {
+
+    /** Diagnostics for route logging registration. */
+    private static final Logger log = LoggerFactory.getLogger(GlobalRouteLogging.class);
+
 
     /**
      * Constructs a new {@code GlobalRouteLogging} instance.

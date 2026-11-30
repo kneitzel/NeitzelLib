@@ -15,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Application shutdown asks all windows before a snapshot or any removal. */
 class ShutdownDockingTest {
+
+    /** Creates the ShutdownDockingTest fixture. */
+    ShutdownDockingTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

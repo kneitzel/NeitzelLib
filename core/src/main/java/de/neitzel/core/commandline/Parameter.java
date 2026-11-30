@@ -1,13 +1,15 @@
 package de.neitzel.core.commandline;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.Singular;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * The `Parameter` class defines a command-line parameter with associated metadata,
@@ -17,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
  * This class is intended to be used as part of a command-line parser, enabling
  * structured handling of arguments provided via the command line.
  */
-@Slf4j
 @Builder
 @Getter
 @Setter
@@ -168,7 +169,6 @@ public class Parameter {
      * @return a list of alias names associated with a parameter
      * @param aliasList a list of alias names associated with a parameter
      */
-    @Singular("alias")
     private List<String> aliasList;
 
     /**
@@ -184,6 +184,120 @@ public class Parameter {
      * command provides usage information for users.
      */
     public Parameter() {
+    }
+
+    /**
+     * Starts a command-line parameter definition with no aliases.
+     *
+     * @return a new parameter builder
+     */
+    public static ParameterBuilder builder() {
+        return new ParameterBuilder();
+    }
+
+    /**
+     * Configures a command-line parameter before registering it with a parser.
+     */
+    public static class ParameterBuilder {
+
+        /** Primary case-insensitive name matched by the parser. */
+        private String name;
+
+        /** Minimum number of values accepted for each occurrence. */
+        private int minNumberValues;
+
+        /** Maximum number of values accepted for each occurrence. */
+        private int maxNumberValues;
+
+        /** Whether the same option may appear more than once. */
+        private boolean multipleEntries;
+
+        /** Summary shown in the usage listing. */
+        private String shortDescription;
+
+        /** Detailed description shown in option help. */
+        private String longDescription;
+
+        /** Handler invoked with the parsed option values. */
+        private Consumer<List<String>> callback;
+
+        /** Whether this option serves as the help command. */
+        private boolean isHelpCommand;
+
+        /** Whether this option receives unmatched positional arguments. */
+        private boolean isDefaultParameter;
+
+
+        /** Alias names accumulated in insertion order. */
+        private ArrayList<String> aliasList;
+
+        /** Creates a builder with the default parameter settings. */
+        ParameterBuilder() {
+        }
+
+        /**
+         * Appends an alternative name for this parameter.
+         *
+         * @param alias alternative command-line name
+         * @return this builder
+         */
+        public ParameterBuilder alias(String alias) {
+            aliasesForUpdate().add(alias);
+            return this;
+        }
+
+        /**
+         * Appends the supplied alternative names in iteration order.
+         *
+         * @param aliasList names to append
+         * @return this builder
+         * @throws NullPointerException if the collection is null
+         */
+        public ParameterBuilder aliasList(Collection<? extends String> aliasList) {
+            Objects.requireNonNull(aliasList, "aliasList cannot be null");
+            aliasesForUpdate().addAll(aliasList);
+            return this;
+        }
+
+        /**
+         * Removes every alias accumulated so far.
+         *
+         * @return this builder
+         */
+        public ParameterBuilder clearAliasList() {
+            if (aliasList != null) {
+                aliasList.clear();
+            }
+            return this;
+        }
+
+        /**
+         * Creates a parameter with the configured settings and an unmodifiable alias snapshot.
+         *
+         * @return a new parameter
+         */
+        public Parameter build() {
+            List<String> aliases = switch (aliasList == null ? 0 : aliasList.size()) {
+                case 0 -> Collections.emptyList();
+                case 1 -> Collections.singletonList(aliasList.getFirst());
+                default -> Collections.unmodifiableList(new ArrayList<>(aliasList));
+            };
+            return new Parameter(name, minNumberValues, maxNumberValues, multipleEntries,
+                    shortDescription, longDescription, callback, isHelpCommand, isDefaultParameter,
+                    aliases);
+        }
+
+        /**
+         * Allocates the alias collection on the first append.
+         *
+         * @return the mutable alias collection
+         */
+        private ArrayList<String> aliasesForUpdate() {
+            if (aliasList == null) {
+                aliasList = new ArrayList<>();
+            }
+            return aliasList;
+        }
     }
 
 }

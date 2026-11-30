@@ -41,6 +41,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Reset returns live contents to the captured initial arrangement through the public API. */
 class ResetDockingLayoutTest {
+
+    /** Creates the ResetDockingLayoutTest fixture. */
+    ResetDockingLayoutTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

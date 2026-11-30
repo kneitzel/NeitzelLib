@@ -9,9 +9,14 @@ import javafx.beans.value.ObservableValue;
 @ViewModelClass(SelectionSummaryController.Summary.class)
 public class SelectionSummaryController {
 
+    /** Creates the SelectionSummaryController fixture. */
+    public SelectionSummaryController() {}
+
     /** Supplies the summary fixture for {@code SelectionSummaryController}. */
     public static class Summary {
-        /** Text describing the selection received by the fixture controller. */
+        /**
+         * Exposes text describing the selection received by the fixture controller for JavaFX observation and binding.
+         */
         private final ObservableValue<String> summary;
 
         /**
@@ -24,11 +29,6 @@ public class SelectionSummaryController {
                     state.selectedKeys() + " · " + state.selectedElements().size() + " visible");
         }
 
-        /**
-         * Exposes text describing the selection received by the fixture controller for JavaFX observation and binding.
-         *
-         * @return observable text describing the selection received by the fixture controller
-         */
         public ObservableValue<String> summaryProperty() {
             return summary;
         }

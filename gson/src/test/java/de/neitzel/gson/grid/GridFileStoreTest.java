@@ -13,6 +13,10 @@ import java.util.concurrent.TimeUnit;
 
 /** Exercises grid file store through its observable behavior and failure cases. */
 class GridFileStoreTest {
+
+    /** Creates the GridFileStoreTest fixture. */
+    GridFileStoreTest() {}
+
     /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 

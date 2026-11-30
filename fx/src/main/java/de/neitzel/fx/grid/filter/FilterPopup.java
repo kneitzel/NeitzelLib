@@ -223,11 +223,6 @@ public final class FilterPopup implements AutoCloseable {
         return popup.isShowing();
     }
 
-    /**
-     * Exposes disposal failure for JavaFX observation and binding.
-     *
-     * @return observable disposal failure
-     */
     public ReadOnlyObjectProperty<RuntimeException> disposalFailureProperty() {
         return disposalFailure.getReadOnlyProperty();
     }

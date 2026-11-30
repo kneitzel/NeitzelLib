@@ -13,6 +13,10 @@ import java.math.BigDecimal;
 
 /** Custom FXML editor emitting the portable numeric condition, executable on both backends. */
 public final class PricePresetEditor implements FilterEditor {
+
+    /** Creates an instance of {@code PricePresetEditor}. */
+    public PricePresetEditor() {}
+
     /** FXML-injected {@code TextField} for Upper bound used by the current operation. */
     @FXML private TextField maximum;
     /** Root node of the owned presentation or layout subtree. */

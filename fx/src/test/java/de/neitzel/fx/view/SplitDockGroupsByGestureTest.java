@@ -50,6 +50,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Split gestures are observed through visible controls and the public layout. */
 class SplitDockGroupsByGestureTest {
+
+    /** Creates the SplitDockGroupsByGestureTest fixture. */
+    SplitDockGroupsByGestureTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

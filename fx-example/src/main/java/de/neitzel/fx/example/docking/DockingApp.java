@@ -27,6 +27,10 @@ import javafx.stage.Stage;
 
 /** A small ordinary JavaFX application with editor and tool tabs, without MVVM. */
 public final class DockingApp extends Application {
+
+    /** Creates an instance of {@code DockingApp}. */
+    public DockingApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws Exception {

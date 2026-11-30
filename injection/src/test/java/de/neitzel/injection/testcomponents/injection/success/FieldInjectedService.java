@@ -8,6 +8,10 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 public class FieldInjectedService {
+
+    /** Creates the FieldInjectedService fixture. */
+    public FieldInjectedService() {}
+
     /**
      * Dependency injected into the field.
      */

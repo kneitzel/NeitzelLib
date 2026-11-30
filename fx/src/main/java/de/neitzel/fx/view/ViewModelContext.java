@@ -11,6 +11,9 @@ import java.util.Map;
  */
 public final class ViewModelContext implements AutoCloseable {
 
+    /** Creates an instance of {@code ViewModelContext}. */
+    public ViewModelContext() {}
+
     /** Context providing the view models used by these views. */
     private final Map<Object, Object> viewModels = new IdentityHashMap<>();
     /** View-scoped lifetimes currently registered with this model context. */

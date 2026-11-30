@@ -20,6 +20,10 @@ import javafx.stage.Stage;
 
 /** Demonstrates live editor transfers between the main window and floating windows. */
 public final class FloatingDockingApp extends Application {
+
+    /** Creates an instance of {@code FloatingDockingApp}. */
+    public FloatingDockingApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {

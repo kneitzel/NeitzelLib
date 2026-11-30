@@ -118,6 +118,10 @@ public class Table extends VBox {
     private final ObservableList<Column> columns = FXCollections.observableArrayList();
 
     /**
+     * Returns the selection property.
+     * <p>
+     * A Direct binding can tie this property to the parent Model's Selection.
+     * <p>
      * The element the user selected, or {@code null}.
      */
     private final ObjectProperty<Object> selection = new SimpleObjectProperty<>(this, "selection");
@@ -346,13 +350,6 @@ public class Table extends VBox {
         return rowClass;
     }
 
-    /**
-     * Returns the selection property.
-     * <p>
-     * A Direct binding can tie this property to the parent Model's Selection.
-     *
-     * @return the selection property
-     */
     public ObjectProperty<Object> selectionProperty() {
         return selection;
     }
@@ -1611,6 +1608,9 @@ public class Table extends VBox {
      * The set of Attribute values a Column is showing.
      */
     private static final class ValueFilter {
+
+        /** Creates an instance of {@code ValueFilter}. */
+        private ValueFilter() {}
 
         /**
          * Whether this Filter is applied. All values checked leaves it inactive.

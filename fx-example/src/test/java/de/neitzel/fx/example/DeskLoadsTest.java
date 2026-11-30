@@ -45,6 +45,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class DeskLoadsTest {
 
+    /** Creates the DeskLoadsTest fixture. */
+    DeskLoadsTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

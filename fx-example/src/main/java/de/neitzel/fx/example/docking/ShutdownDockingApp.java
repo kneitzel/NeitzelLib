@@ -23,6 +23,10 @@ import java.util.concurrent.CompletionStage;
 
 /** A visible save/retry workflow owns storage decisions while the manager owns close ordering. */
 public final class ShutdownDockingApp extends Application {
+
+    /** Creates an instance of {@code ShutdownDockingApp}. */
+    public ShutdownDockingApp() {}
+
     /** Completion used to resolve the outstanding example shutdown decision. */
     private final SimpleObjectProperty<CompletableFuture<ShutdownDecision>> pendingSave = new SimpleObjectProperty<>();
     /** Completion used to resolve the outstanding example shutdown decision. */

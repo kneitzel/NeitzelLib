@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore floating fallback through its observable behavior and failure cases. */
 class RestoreFloatingFallbackTest {
+
+    /** Creates the RestoreFloatingFallbackTest fixture. */
+    RestoreFloatingFallbackTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -18,6 +18,10 @@ import java.io.IOException;
 
 /** An ordinary JavaFX editor demonstrating standalone toolbar and status content. */
 public final class BarsApp extends Application {
+
+    /** Creates an instance of {@code BarsApp}. */
+    public BarsApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws IOException {

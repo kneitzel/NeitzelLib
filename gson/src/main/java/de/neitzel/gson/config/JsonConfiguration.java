@@ -22,6 +22,16 @@ import lombok.RequiredArgsConstructor;
 @Builder(builderClassName = "ConfigurationBuilder")
 @RequiredArgsConstructor
 public class JsonConfiguration {
+
+    /**
+     * Starts a configuration from caller-provided settings and serializer.
+     *
+     * @return a new builder
+     */
+    public static ConfigurationBuilder builder() {
+        return new ConfigurationBuilder();
+    }
+
     /**
      * Application name used to form the hidden settings directory beneath the configured home directory.
      *
@@ -157,6 +167,34 @@ public class JsonConfiguration {
         Files.createDirectories(configPath.getParent());
         try (var writer = Files.newBufferedWriter(configPath)) {
             gson.toJson(settings, writer);
+        }
+    }
+
+    /** Collects inputs for a configuration backed by an existing settings map. */
+    public static class ConfigurationBuilder {
+
+        /** Application name used in the configuration path. */
+        private String appName;
+
+        /** Parent directory of the application settings directory. */
+        private String homeDir;
+
+        /** Mutable map from setting names to JSON-encoded values. */
+        private Map<String, String> settings;
+
+        /** Serializer used for setting values and their containing file. */
+        private Gson gson;
+
+        /** Creates a builder awaiting the application settings and serializer. */
+        ConfigurationBuilder() {}
+
+        /**
+         * Creates a configuration backed by the supplied settings map.
+         *
+         * @return the configured settings store
+         */
+        public JsonConfiguration build() {
+            return new JsonConfiguration(appName, homeDir, settings, gson);
         }
     }
 

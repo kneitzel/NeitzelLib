@@ -8,6 +8,9 @@ import java.util.List;
  */
 public class Host {
 
+    /** Creates the Host fixture. */
+    public Host() {}
+
     /**
      * The visits. After a view loads, this is the list the Table watches.
      */

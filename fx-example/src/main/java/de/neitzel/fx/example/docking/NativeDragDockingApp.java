@@ -28,6 +28,10 @@ import java.util.List;
 
 /** A desktop exercise for live tab transfers, selection preservation and invalid destinations. */
 public final class NativeDragDockingApp extends Application {
+
+    /** Creates an instance of {@code NativeDragDockingApp}. */
+    public NativeDragDockingApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {

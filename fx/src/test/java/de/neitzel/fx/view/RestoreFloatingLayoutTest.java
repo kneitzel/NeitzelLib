@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Multiwindow startup and return through ordinary snapshot/restore APIs. */
 class RestoreFloatingLayoutTest {
+
+    /** Creates the RestoreFloatingLayoutTest fixture. */
+    RestoreFloatingLayoutTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -20,6 +20,10 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises filter editors through its observable behavior and failure cases. */
 class FilterEditorsTest {
+
+    /** Creates the FilterEditorsTest fixture. */
+    FilterEditorsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *
@@ -423,6 +427,10 @@ class FilterEditorsTest {
 
     /** Supplies the custom editor fixture for {@code FilterEditorsTest}. */
     public static final class CustomEditor implements FilterEditor {
+
+        /** Creates the CustomEditor fixture. */
+        public CustomEditor() {}
+
         /** Value to read or apply. */
         @javafx.fxml.FXML private TextField value;
         /** Root node of the owned presentation or layout subtree. */

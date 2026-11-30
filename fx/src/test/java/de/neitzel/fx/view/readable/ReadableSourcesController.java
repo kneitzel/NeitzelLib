@@ -17,6 +17,9 @@ import lombok.Getter;
 @ViewModelClass(ReadableSourcesController.Sources.class)
 public class ReadableSourcesController {
 
+    /** Creates the ReadableSourcesController fixture. */
+    public ReadableSourcesController() {}
+
     /** Sources include a JavaFX binding, a read-only property, and an observable-typed accessor. */
     public static class Sources extends ViewModel {
         /** Explicit expansion decisions indexed by group path. */
@@ -25,12 +28,14 @@ public class ReadableSourcesController {
         /** Observed evaluations of the fixture's readable source. */
         @Getter
         private int evaluations;
-        /** Sample control demonstrating this presentation state in the theme gallery. */
+        /**
+         * Exposes sample control demonstrating this presentation state in the theme gallery for JavaFX observation and binding.
+         */
         private final BooleanBinding disabled = Bindings.createBooleanBinding(() -> {
             evaluations++;
             return choices.isEmpty();
         }, choices);
-        /** Human-readable label displayed for the content. */
+        /** Exposes human-readable label displayed for the content for JavaFX observation and binding. */
         private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper("First");
 
         /**
@@ -42,20 +47,10 @@ public class ReadableSourcesController {
             super(model);
         }
 
-        /**
-         * Exposes sample control demonstrating this presentation state in the theme gallery for JavaFX observation and binding.
-         *
-         * @return observable sample control demonstrating this presentation state in the theme gallery
-         */
         public BooleanBinding disabledProperty() {
             return disabled;
         }
 
-        /**
-         * Exposes human-readable label displayed for the content for JavaFX observation and binding.
-         *
-         * @return observable human-readable label displayed for the content
-         */
         public ReadOnlyStringProperty titleProperty() {
             return title.getReadOnlyProperty();
         }
@@ -82,6 +77,10 @@ public class ReadableSourcesController {
     /** A display-only converter, with an invalid title for testing Message reporting. */
 
     public static class Caption implements Converter {
+
+        /** Creates the Caption fixture. */
+        public Caption() {}
+
         /** {@inheritDoc} */
         @Override
         public Object toControlValue(Object value) {

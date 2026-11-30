@@ -9,6 +9,9 @@ import javafx.scene.control.TextField;
 
 public class WorkingAgeController {
 
+    /** Creates the WorkingAgeController fixture. */
+    public WorkingAgeController() {}
+
     /**
      * The name field a computed binding reads.
      */

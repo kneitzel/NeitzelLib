@@ -24,6 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class OpenAtAGivenWidthTest {
 
+    /** Creates the OpenAtAGivenWidthTest fixture. */
+    OpenAtAGivenWidthTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

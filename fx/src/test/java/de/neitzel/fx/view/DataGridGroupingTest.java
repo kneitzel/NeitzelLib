@@ -21,6 +21,10 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises data grid grouping through its observable behavior and failure cases. */
 class DataGridGroupingTest {
+
+    /** Creates the DataGridGroupingTest fixture. */
+    DataGridGroupingTest() {}
+
     /**
      * Test data carrying id, type, status for {@code DataGridGroupingTest}.
      *

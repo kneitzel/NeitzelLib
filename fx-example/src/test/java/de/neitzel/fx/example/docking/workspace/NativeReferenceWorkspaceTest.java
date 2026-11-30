@@ -41,6 +41,10 @@ import static de.neitzel.fx.example.docking.workspace.ReferenceWorkspaceTest.onF
 /** Actual application controls plus OS input; requires an exclusive interactive desktop. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeWorkspaceTest", matches = "true")
 class NativeReferenceWorkspaceTest {
+
+    /** Creates the NativeReferenceWorkspaceTest fixture. */
+    NativeReferenceWorkspaceTest() {}
+
     /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
     /** Keyboard input used to verify focus survives the native interaction. */

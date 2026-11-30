@@ -11,7 +11,7 @@ import javafx.scene.layout.VBox;
 public final class Card extends VBox implements AutoCloseable {
     /** Scope recording acquisition and release of fixture instances. */
     private final Lifecycle lifecycle;
-    /** Application object represented by the view or result row. */
+    /** Exposes application object represented by the view or result row for JavaFX observation and binding. */
     private final ObjectProperty<Entry> model = new SimpleObjectProperty<>(this, "model");
 
     /**
@@ -25,11 +25,6 @@ public final class Card extends VBox implements AutoCloseable {
         lifecycle.opened(this);
     }
 
-    /**
-     * Exposes application object represented by the view or result row for JavaFX observation and binding.
-     *
-     * @return observable application object represented by the view or result row
-     */
     public ObjectProperty<Entry> modelProperty() { return model; }
 
     /**

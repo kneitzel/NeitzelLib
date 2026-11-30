@@ -28,6 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Overlay dimensions belong to the concrete group, including groups inside nested layouts. */
 class OverlayGroupSizeTest {
+
+    /** Creates the OverlayGroupSizeTest fixture. */
+    OverlayGroupSizeTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

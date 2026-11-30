@@ -13,9 +13,7 @@ import javafx.scene.layout.HBox;
 
 public class VisitRow extends HBox {
 
-    /**
-     * The visit this row shows.
-     */
+    /** The visit this row shows. */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 
     /**
@@ -45,11 +43,6 @@ public class VisitRow extends HBox {
         }
     }
 
-    /**
-     * Returns the model property.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

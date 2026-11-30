@@ -10,8 +10,16 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises grid coordinator through its observable behavior and failure cases. */
 class GridCoordinatorTest {
+
+    /** Creates the GridCoordinatorTest fixture. */
+    GridCoordinatorTest() {}
+
     /** Supplies the source fixture for {@code GridCoordinatorTest}. */
     static class Source implements GridSource<Integer, String> {
+
+        /** Creates the Source fixture. */
+        Source() {}
+
         /** Manually completed source requests used to simulate late results. */
         List<CompletableFuture<PageResult<Integer, String>>> futures = new ArrayList<>();
         /** Counter recording submitted queries. */
@@ -91,6 +99,10 @@ class GridCoordinatorTest {
 
     /** Supplies the harness fixture for {@code GridCoordinatorTest}. */
     static class Harness {
+
+        /** Creates the Harness fixture. */
+        Harness() {}
+
         /** Source of the values used by the operation. */
         Source source = new Source();
         /** Pending callbacks delivered by the test scheduler. */

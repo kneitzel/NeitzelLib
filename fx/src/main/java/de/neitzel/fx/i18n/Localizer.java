@@ -64,7 +64,7 @@ public final class Localizer {
     private record Missing(List<Family> context, Locale locale, String key) {}
     /** Whether the condition matches absent column values. */
     private final Set<Missing> missing = ConcurrentHashMap.newKeySet();
-    /** Language and region used for message lookup. */
+    /** Exposes language and region used for message lookup for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<Locale> locale;
     /** Value used when the preferred choice is unavailable. */
     final Locale fallback;
@@ -94,11 +94,6 @@ public final class Localizer {
      * @return language and region used for message lookup
      */
     public Locale getLocale() { return locale.get(); }
-    /**
-     * Exposes language and region used for message lookup for JavaFX observation and binding.
-     *
-     * @return observable language and region used for message lookup
-     */
     public ReadOnlyObjectProperty<Locale> localeProperty() { return locale.getReadOnlyProperty(); }
 
     /** Set on the JavaFX thread when controls observe this property.

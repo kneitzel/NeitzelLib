@@ -6,6 +6,10 @@ import lombok.Setter;
 /** Initial named destinations surrounding a central group. */
 @Getter @Setter
 public final class DockLayout {
+
+    /** Creates an instance of {@code DockLayout}. */
+    public DockLayout() {}
+
     /**
      * Layout branch assigned to this position of the main docking pane.
      * @return layout branch assigned to this position of the main docking pane

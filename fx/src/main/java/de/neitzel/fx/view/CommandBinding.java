@@ -8,6 +8,9 @@ import lombok.Setter;
 @Setter
 public final class CommandBinding {
 
+    /** Creates an instance of {@code CommandBinding}. */
+    public CommandBinding() {}
+
     /**
      * The target control's {@code fx:id}.
      * @return target control identifier or node used by the binding

@@ -8,6 +8,10 @@ import java.nio.file.Path;
 
 /** Standalone entry point; resources are application-owned and released on shutdown. */
 public final class ProductGridApp extends Application {
+
+    /** Creates an instance of {@code ProductGridApp}. */
+    public ProductGridApp() {}
+
     /** Product data sources owned by the running example. */
     private ProductCatalog catalog;
     /** Reference grid demonstration running in the application or fixture. */

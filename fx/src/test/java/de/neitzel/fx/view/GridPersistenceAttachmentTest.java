@@ -15,8 +15,16 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises grid persistence attachment through its observable behavior and failure cases. */
 class GridPersistenceAttachmentTest {
+
+    /** Creates the GridPersistenceAttachmentTest fixture. */
+    GridPersistenceAttachmentTest() {}
+
     /** Supplies the store fixture for {@code GridPersistenceAttachmentTest}. */
     static class Store implements GridSetupStore {
+
+        /** Creates the Store fixture. */
+        Store() {}
+
         /** Value to read or apply. */
         GridSetup value;
         /** Token compared with the store on the next write. */

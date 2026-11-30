@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Exercises bind command through its observable behavior and failure cases. */
 class BindCommandTest {
 
+    /** Creates the BindCommandTest fixture. */
+    BindCommandTest() {}
+
     /** Configuration directory containing the stored setups. */
     @TempDir
     Path directory;

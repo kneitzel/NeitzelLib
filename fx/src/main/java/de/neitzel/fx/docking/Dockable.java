@@ -53,11 +53,15 @@ public final class Dockable {
      * @param onClosed cleanup callback invoked after committed closure
      */
     @Getter @Setter private Runnable onClosed;
-    /** Human-readable label displayed for the content. */
+    /** Exposes human-readable label displayed for the content for JavaFX observation and binding. */
     private final StringProperty title = new SimpleStringProperty(this, "title", "");
-    /** Text identifying a dockable to accessibility tools. */
+    /**
+     * Name spoken for an icon-only tab; tabs with visible text use their title.
+     * <p>
+     * Text identifying a dockable to accessibility tools.
+     */
     private final StringProperty accessibleName = new SimpleStringProperty(this, "accessibleName", "");
-    /** Graphic representing the action or content. */
+    /** Exposes graphic representing the action or content for JavaFX observation and binding. */
     private final ObjectProperty<Node> icon = new SimpleObjectProperty<>(this, "icon");
 
     /**
@@ -71,9 +75,6 @@ public final class Dockable {
         this.content = Objects.requireNonNull(content, "content");
     }
 
-    /** Name spoken for an icon-only tab; tabs with visible text use their title.
-     * @return observable text identifying a dockable to accessibility tools
-     */
     public StringProperty accessibleNameProperty() { return accessibleName; }
     /**
      * Reads text identifying a dockable to accessibility tools.
@@ -88,11 +89,6 @@ public final class Dockable {
      */
     public void setAccessibleName(String value) { accessibleName.set(value); }
 
-    /**
-     * Exposes human-readable label displayed for the content for JavaFX observation and binding.
-     *
-     * @return observable human-readable label displayed for the content
-     */
     public StringProperty titleProperty() { return title; }
     /**
      * Reads human-readable label displayed for the content.
@@ -106,11 +102,6 @@ public final class Dockable {
      * @param value title of the dockable tab
      */
     public void setTitle(String value) { title.set(value); }
-    /**
-     * Exposes graphic representing the action or content for JavaFX observation and binding.
-     *
-     * @return observable graphic representing the action or content
-     */
     public ObjectProperty<Node> iconProperty() { return icon; }
     /**
      * Reads graphic representing the action or content.

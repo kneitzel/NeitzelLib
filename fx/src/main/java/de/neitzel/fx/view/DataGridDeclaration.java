@@ -22,9 +22,9 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
     private final DataGrid<K, T> grid;
     /** Column definitions in their declared order. */
     private final ObservableList<DataGridColumn> columns = FXCollections.observableArrayList();
-    /** Models backing the displayed rows. */
+    /** Exposes models backing the displayed rows for JavaFX observation and binding. */
     private final ObjectProperty<ObservableList<T>> items = new SimpleObjectProperty<>();
-    /** Source of the values used by the operation. */
+    /** Exposes source of the values used by the operation for JavaFX observation and binding. */
     private final ObjectProperty<GridSource<K, T>> source = new SimpleObjectProperty<>();
     /** Result view used while displaying a design-time preview. */
     private final HBox preview = new HBox();
@@ -127,20 +127,10 @@ final class DataGridDeclaration<K, T> implements AutoCloseable {
         return columns;
     }
 
-    /**
-     * Exposes models backing the displayed rows for JavaFX observation and binding.
-     *
-     * @return observable models backing the displayed rows
-     */
     ObjectProperty<ObservableList<T>> itemsProperty() {
         return items;
     }
 
-    /**
-     * Exposes source of the values used by the operation for JavaFX observation and binding.
-     *
-     * @return observable source of the values used by the operation
-     */
     ObjectProperty<GridSource<K, T>> sourceProperty() {
         return source;
     }

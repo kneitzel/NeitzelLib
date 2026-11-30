@@ -5,6 +5,9 @@ package de.neitzel.fx.view.fixture;
  */
 public class Household {
 
+    /** Creates the Household fixture. */
+    public Household() {}
+
     /**
      * The person in this household.
      */

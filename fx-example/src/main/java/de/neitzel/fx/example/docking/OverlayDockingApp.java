@@ -24,6 +24,10 @@ import java.util.Optional;
 
 /** An ordinary FXML application with mutually exclusive overlays and pinnable tool groups. */
 public final class OverlayDockingApp extends Application {
+
+    /** Creates an instance of {@code OverlayDockingApp}. */
+    public OverlayDockingApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) throws Exception {

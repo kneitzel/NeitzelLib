@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Focus between already-selected visible contents must update saved active identity too. */
 class SnapshotFocusTest {
+
+    /** Creates the SnapshotFocusTest fixture. */
+    SnapshotFocusTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -13,6 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Applications open and observe live content without MVVM. */
 class OpenDockablesTest {
+
+    /** Creates the OpenDockablesTest fixture. */
+    OpenDockablesTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

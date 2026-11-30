@@ -9,6 +9,9 @@ import de.neitzel.fx.view.ViewModel;
 
 public class HandedNameController implements HasViewModel {
 
+    /** Creates the HandedNameController fixture. */
+    public HandedNameController() {}
+
     /**
      * The name handed to this controller before the bindings run.
      */

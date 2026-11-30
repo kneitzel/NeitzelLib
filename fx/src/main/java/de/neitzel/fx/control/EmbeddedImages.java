@@ -12,6 +12,10 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /** WebView does not decode WebP. Convert embedded images once per preparation, without changing the file. */
 final class EmbeddedImages {
+
+    /** Creates an instance of {@code EmbeddedImages}. */
+    EmbeddedImages() {}
+
     /** Media type or signature identifying an embedded WebP image. */
     private static final Pattern WEBP = Pattern.compile("data:image/webp;base64,[A-Za-z0-9+/=]+", Pattern.CASE_INSENSITIVE);
     /** Maximum decoded image area accepted before raster conversion. */

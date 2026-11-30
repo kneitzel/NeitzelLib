@@ -31,6 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Window moves retain application content and can be inspected without creating a window. */
 class FloatDockablesTest {
+
+    /** Creates the FloatDockablesTest fixture. */
+    FloatDockablesTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

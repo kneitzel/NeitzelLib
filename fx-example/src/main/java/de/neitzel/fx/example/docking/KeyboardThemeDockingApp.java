@@ -17,6 +17,10 @@ import java.util.concurrent.CompletableFuture;
 
 /** Keyboard menus, icon names, translated policy failures and a shared application theme. */
 public final class KeyboardThemeDockingApp extends Application {
+
+    /** Creates an instance of {@code KeyboardThemeDockingApp}. */
+    public KeyboardThemeDockingApp() {}
+
     /** {@inheritDoc} */
     @Override public void start(Stage stage) {
         DockPane pane = new DockPane();

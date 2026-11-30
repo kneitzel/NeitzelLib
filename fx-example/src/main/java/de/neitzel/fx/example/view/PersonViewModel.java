@@ -14,6 +14,8 @@ import javafx.beans.property.StringProperty;
 public class PersonViewModel extends ViewModel {
 
     /**
+     * Returns the title property a binding element addresses by name.
+     * <p>
      * The title this view model adds. A binding addresses it as {@code title}.
      */
     private final StringProperty title = new SimpleStringProperty(this, "title");
@@ -29,11 +31,6 @@ public class PersonViewModel extends ViewModel {
         property("name").addListener((observable, oldValue, newValue) -> title.set("titled-" + newValue));
     }
 
-    /**
-     * Returns the title property a binding element addresses by name.
-     *
-     * @return the title property
-     */
     public StringProperty titleProperty() {
         return title;
     }

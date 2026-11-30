@@ -11,6 +11,10 @@ import java.util.Map;
 
 /** A fresh FXML row bound once to an immutable Product. */
 public final class ProductRow {
+
+    /** Creates an instance of {@code ProductRow}. */
+    public ProductRow() {}
+
     /** FXML-injected {@code Label} for identifier used to look up this entry. */
     @FXML private Label id;
     /** FXML-injected {@code Label} for name used to resolve the requested entry. */

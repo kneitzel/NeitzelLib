@@ -7,6 +7,10 @@ import java.util.List;
 
 /** AppKit application identity and optional Accessibility window observations, without prompting. */
 final class MacForegroundDetector implements ForegroundDetector {
+
+    /** Creates an instance of {@code MacForegroundDetector}. */
+    MacForegroundDetector() {}
+
     /** Objective-C runtime used to send messages to Cocoa objects. */
     private final NativeLibrary objc = NativeLibrary.getInstance("objc");
     /** Native AppKit library used for application discovery. */

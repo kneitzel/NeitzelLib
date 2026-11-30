@@ -10,6 +10,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Exercises grouping through its observable behavior and failure cases. */
 class GroupingTest {
+
+    /** Creates the GroupingTest fixture. */
+    GroupingTest() {}
+
     /**
      * Test data carrying type, status for {@code GroupingTest}.
      *

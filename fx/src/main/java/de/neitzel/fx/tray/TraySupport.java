@@ -47,7 +47,7 @@ public final class TraySupport implements AutoCloseable {
     private final Runnable quit;
     /** JavaFX implicit-exit setting to restore after removing tray integration. */
     private final boolean previousImplicitExit;
-    /** Whether the requested observation is supported. */
+    /** Exposes whether the requested observation is supported for JavaFX observation and binding. */
     private final ReadOnlyBooleanWrapper available = new ReadOnlyBooleanWrapper(false);
     /** Event handler coordinating closure of this detached window. */
     private final EventHandler<WindowEvent> closeHandler;
@@ -129,11 +129,6 @@ public final class TraySupport implements AutoCloseable {
      * @return whether a native icon has actually been installed; false while initialization is pending
      */
     public boolean isAvailable() { return available.get(); }
-    /**
-     * Exposes whether the requested observation is supported for JavaFX observation and binding.
-     *
-     * @return observable whether the requested observation is supported
-     */
     public ReadOnlyBooleanProperty availableProperty() { return available.getReadOnlyProperty(); }
 
     /** Restores and focuses the window. Call on the JavaFX thread. */

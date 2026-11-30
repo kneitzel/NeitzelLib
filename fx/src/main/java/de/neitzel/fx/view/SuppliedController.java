@@ -8,6 +8,9 @@ package de.neitzel.fx.view;
  */
 final class SuppliedController implements HasViewModel {
 
+    /** Creates an instance of {@code SuppliedController}. */
+    SuppliedController() {}
+
     /**
      * The ViewModel handed over before the bindings run.
      */

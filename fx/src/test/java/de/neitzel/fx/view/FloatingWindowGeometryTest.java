@@ -38,6 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Public geometry observations; native pointer movement requires an exclusive desktop opt-in. */
 class FloatingWindowGeometryTest {
+
+    /** Creates the FloatingWindowGeometryTest fixture. */
+    FloatingWindowGeometryTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

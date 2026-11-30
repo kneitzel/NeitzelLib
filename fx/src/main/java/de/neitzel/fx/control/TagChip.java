@@ -17,7 +17,7 @@ public final class TagChip extends HBox {
     private final Label label = new Label();
     /** Control or callback used to remove this item. */
     private final Button remove = new Button("×");
-    /** Whether the chip displays its remove action. */
+    /** Exposes whether the chip displays its remove action for JavaFX observation and binding. */
     private final BooleanProperty removable = new SimpleBooleanProperty(this, "removable");
 
     /** Creates the tag chip with its initial state. */
@@ -61,11 +61,6 @@ public final class TagChip extends HBox {
      * @param value label displayed on the chip
      */
     public void setText(String value) { label.setText(value); }
-    /**
-     * Exposes whether the chip displays its remove action for JavaFX observation and binding.
-     *
-     * @return observable whether the chip displays its remove action
-     */
     public BooleanProperty removableProperty() { return removable; }
     /**
      * Reports whether the chip displays its remove action.

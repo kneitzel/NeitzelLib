@@ -23,6 +23,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Observes the public accessibility attributes and visible presentation of actual tab headers. */
 class AccessibleDockTabsTest {
+
+    /** Creates the AccessibleDockTabsTest fixture. */
+    AccessibleDockTabsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

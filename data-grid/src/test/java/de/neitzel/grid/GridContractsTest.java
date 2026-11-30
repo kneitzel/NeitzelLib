@@ -9,6 +9,10 @@ import java.util.*;
 
 /** Exercises grid contracts through its observable behavior and failure cases. */
 class GridContractsTest {
+
+    /** Creates the GridContractsTest fixture. */
+    GridContractsTest() {}
+
     /** Checks that text is literal and missing is not empty. */
     @Test
     void textIsLiteralAndMissingIsNotEmpty() {

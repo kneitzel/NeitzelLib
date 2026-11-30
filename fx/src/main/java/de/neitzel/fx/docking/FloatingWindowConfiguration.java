@@ -12,6 +12,10 @@ import java.util.function.Function;
 
 /** Appearance supplied before a managed window appears; its Stage and Scene remain manager-owned. */
 public final class FloatingWindowConfiguration {
+
+    /** Creates an instance of {@code FloatingWindowConfiguration}. */
+    public FloatingWindowConfiguration() {}
+
     /**
      * Optional factory for a fresh menu bar. The window provides context for actions and dialogs.
      * @return optional factory for a fresh menu bar

@@ -34,7 +34,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private TableResults<K, T> renderer;
     /** Serializes query changes, edit guards and asynchronous results. */
     private GridCoordinator<K, T> coordinator;
-    /** Current immutable operation status. */
+    /** Exposes current immutable operation status for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
             new ReadOnlyObjectWrapper<>();
     /** Announces the current query state, page and visible result count. */
@@ -61,7 +61,9 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private GridDefinition setupDefinition;
     /** Versioned transformations applied before restoring old setups. */
     private Map<Integer, java.util.function.UnaryOperator<GridSetup>> setupMigrations = Map.of();
-    /** Adjustments needed to restore the saved setup against the current schema. */
+    /**
+     * Exposes adjustments needed to restore the saved setup against the current schema for JavaFX observation and binding.
+     */
     private final ReadOnlyObjectWrapper<List<String>> restorationAdjustments =
             new ReadOnlyObjectWrapper<>(List.of());
     /** Mappings of column identifiers to filter definitions. */
@@ -100,9 +102,13 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private final MenuButton setupMenu = new MenuButton();
     /** Menu containing actions for the grid's displayed columns. */
     private final MenuButton columnMenu = new MenuButton();
-    /** Observable column visibility revision exposed to JavaFX bindings. */
+    /**
+     * Observes effective visibility changes, which are independent of saved grid setups.
+     * <p>
+     * Observable column visibility revision exposed to JavaFX bindings.
+     */
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
-    /** Revision identifying the last committed grid state. */
+    /** Exposes revision identifying the last committed grid state for JavaFX observation and binding. */
     private final ReadOnlyLongWrapper committedRevision = new ReadOnlyLongWrapper();
     /** Initial definition of group columns and expansion policy. */
     private List<String> defaultGrouping = List.of();
@@ -164,17 +170,17 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
-    /** Stable identity of the selected row. */
+    /** Exposes stable identity of the selected row for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
-    /** Model represented by the selected row. */
+    /** Exposes model represented by the selected row for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
-    /** Stable identities included in the current selection. */
+    /** Exposes stable identities included in the current selection for JavaFX observation and binding. */
     private final ReadOnlyListWrapper<K> selectedKeys = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
-    /** Models represented by the selected rows. */
+    /** Exposes models represented by the selected rows for JavaFX observation and binding. */
     private final ReadOnlyListWrapper<T> selectedElements = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
-    /** Policy for choosing one or several rows. */
+    /** Exposes policy for choosing one or several rows for JavaFX observation and binding. */
     private final ObjectProperty<RowSelectionMode> selectionMode =
             new SimpleObjectProperty<>(this, "selectionMode", RowSelectionMode.SINGLE) {
                 @Override public void set(RowSelectionMode value) {
@@ -638,38 +644,18 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         updateControls(coordinator.state());
     }
 
-    /**
-     * Exposes current immutable operation status for JavaFX observation and binding.
-     *
-     * @return observable current immutable operation status
-     */
     public ReadOnlyObjectProperty<GridCoordinator.State<K, T>> stateProperty() {
         return state.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes stable identity of the selected row for JavaFX observation and binding.
-     *
-     * @return observable stable identity of the selected row
-     */
     public ReadOnlyObjectProperty<K> selectedKeyProperty() {
         return selectedKey.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes model represented by the selected row for JavaFX observation and binding.
-     *
-     * @return observable model represented by the selected row
-     */
     public ReadOnlyObjectProperty<T> selectedElementProperty() {
         return selectedElement.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes policy for choosing one or several rows for JavaFX observation and binding.
-     *
-     * @return observable policy for choosing one or several rows
-     */
     public ObjectProperty<RowSelectionMode> selectionModeProperty() { return selectionMode; }
 
     /**
@@ -686,18 +672,8 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
      */
     public void setSelectionMode(RowSelectionMode mode) { selectionMode.set(mode); }
 
-    /**
-     * Exposes stable identities included in the current selection for JavaFX observation and binding.
-     *
-     * @return observable stable identities included in the current selection
-     */
     public ReadOnlyListProperty<K> selectedKeysProperty() { return selectedKeys.getReadOnlyProperty(); }
 
-    /**
-     * Exposes models represented by the selected rows for JavaFX observation and binding.
-     *
-     * @return observable models represented by the selected rows
-     */
     public ReadOnlyListProperty<T> selectedElementsProperty() { return selectedElements.getReadOnlyProperty(); }
 
     /**
@@ -805,9 +781,6 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         columnVisibilityRevision.set(columnVisibilityRevision.get() + 1);
     }
 
-    /** Observes effective visibility changes, which are independent of saved grid setups.
-     * @return observable column visibility revision
-     */
     public ReadOnlyLongProperty columnVisibilityRevisionProperty() {
         return columnVisibilityRevision.getReadOnlyProperty();
     }
@@ -1007,11 +980,6 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
                 renderer.groupingSetup());
     }
 
-    /**
-     * Exposes adjustments needed to restore the saved setup against the current schema for JavaFX observation and binding.
-     *
-     * @return observable adjustments needed to restore the saved setup against the current schema
-     */
     public ReadOnlyObjectProperty<List<String>> restorationAdjustmentsProperty() {
         return restorationAdjustments.getReadOnlyProperty();
     }
@@ -1205,11 +1173,6 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         }
     }
 
-    /**
-     * Exposes filter disposal failure for JavaFX observation and binding.
-     *
-     * @return observable filter disposal failure
-     */
     public ReadOnlyObjectProperty<RuntimeException> filterDisposalFailureProperty() {
         return filterDisposalFailure.getReadOnlyProperty();
     }
@@ -1583,11 +1546,6 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
         if (!closed && state.get().generation() == generation) coordinator.cancelRestore();
     }
 
-    /**
-     * Exposes revision identifying the last committed grid state for JavaFX observation and binding.
-     *
-     * @return observable revision identifying the last committed grid state
-     */
     public ReadOnlyLongProperty committedRevisionProperty() {
         return committedRevision.getReadOnlyProperty();
     }

@@ -1,6 +1,7 @@
 package de.neitzel.core.io;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -19,8 +20,11 @@ import java.nio.charset.IllegalCharsetNameException;
  * This class is useful for applications needing to process text files in specific encodings and ensures
  * encoding compatibility.
  */
-@Slf4j
 public class ConvertedEncodingFileReader extends InputStreamReader {
+
+    /** Character encoding detection and conversion diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(ConvertedEncodingFileReader.class);
+
 
     /**
      * The `checkEncoding` variable specifies the default encoding to be used

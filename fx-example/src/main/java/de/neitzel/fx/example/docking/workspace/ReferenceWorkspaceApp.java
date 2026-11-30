@@ -10,6 +10,10 @@ import java.util.Optional;
 
 /** Reads application data off the FX thread, then restores before showing any workspace windows. */
 public final class ReferenceWorkspaceApp extends Application {
+
+    /** Creates an instance of {@code ReferenceWorkspaceApp}. */
+    public ReferenceWorkspaceApp() {}
+
     /** Example workspace whose UI and lifecycle are owned by the application. */
     private ReferenceWorkspace workspace;
     /** Guards the example application's shutdown lifecycle. */

@@ -35,6 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Real keyboard input after tab-menu transfers; run only with an exclusive desktop slot. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeFocusTest", matches = "true")
 class FloatingNativeFocusTest {
+
+    /** Creates the FloatingNativeFocusTest fixture. */
+    FloatingNativeFocusTest() {}
+
     /** Keyboard input used to verify focus survives the native interaction. */
     private static final int[] DIGITS = {KeyEvent.VK_1, KeyEvent.VK_2, KeyEvent.VK_3, KeyEvent.VK_4};
 

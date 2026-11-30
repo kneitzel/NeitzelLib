@@ -25,6 +25,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ChooseControllerAndViewModelTest {
 
+    /** Creates the ChooseControllerAndViewModelTest fixture. */
+    ChooseControllerAndViewModelTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

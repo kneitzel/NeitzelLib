@@ -18,6 +18,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore floating geometry through its observable behavior and failure cases. */
 class RestoreFloatingGeometryTest {
+
+    /** Creates the RestoreFloatingGeometryTest fixture. */
+    RestoreFloatingGeometryTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -8,6 +8,10 @@ import lombok.Setter;
 /** Removes a visit from the Model that owns the repeated forms and table rows. */
 @Singleton
 public final class VisitActions {
+
+    /** Creates an instance of {@code VisitActions}. */
+    public VisitActions() {}
+
     /**
      * Person model whose visit collection is edited by these actions.
      * @param person person model whose visit collection is edited by these actions

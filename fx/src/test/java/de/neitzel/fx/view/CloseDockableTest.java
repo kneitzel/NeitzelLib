@@ -43,6 +43,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Consent and resource lifecycle are tested through the public manager API. */
 class CloseDockableTest {
+
+    /** Creates the CloseDockableTest fixture. */
+    CloseDockableTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

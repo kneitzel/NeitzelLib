@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Overlapping close entry points share consent and serialize global shutdown. */
 class CoordinatedShutdownTest {
+
+    /** Creates the CoordinatedShutdownTest fixture. */
+    CoordinatedShutdownTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

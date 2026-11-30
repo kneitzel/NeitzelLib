@@ -24,6 +24,10 @@ import java.util.concurrent.CompletableFuture;
 
 /** Demonstrates a pending close decision while the editor remains open. */
 public final class CloseDockingApp extends Application {
+
+    /** Creates an instance of {@code CloseDockingApp}. */
+    public CloseDockingApp() {}
+
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {

@@ -8,6 +8,9 @@ import de.neitzel.fx.view.Converter;
 
 public class ShownAgeConverter implements Converter {
 
+    /** Creates the ShownAgeConverter fixture. */
+    public ShownAgeConverter() {}
+
     /**
      * Turns the age into label text.
      *

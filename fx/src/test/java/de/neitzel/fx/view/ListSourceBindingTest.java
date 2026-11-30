@@ -12,16 +12,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises list source binding through its observable behavior and failure cases. */
 class ListSourceBindingTest {
+
+    /** Creates the ListSourceBindingTest fixture. */
+    ListSourceBindingTest() {}
+
     /** Supplies the tags fixture for {@code ListSourceBindingTest}. */
     public static class Tags {
+
+        /** Creates the Tags fixture. */
+        public Tags() {}
+
         /** Observable tags exposed to JavaFX bindings. */
         private final ListProperty<String> tags =
                 new SimpleListProperty<>(FXCollections.observableArrayList("First"));
-        /**
-         * Exposes tags for JavaFX observation and binding.
-         *
-         * @return observable tags
-         */
         public ListProperty<String> tagsProperty() { return tags; }
     }
 

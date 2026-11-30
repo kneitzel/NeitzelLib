@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Group presentation is exercised through public operations and the rendered JavaFX surface. */
 class CollapseDockGroupsTest {
+
+    /** Creates the CollapseDockGroupsTest fixture. */
+    CollapseDockGroupsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

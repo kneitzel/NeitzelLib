@@ -18,7 +18,8 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A generic class for managing SQL queries and their execution using JDBC.
@@ -27,9 +28,12 @@ import lombok.extern.slf4j.Slf4j;
  *
  * @param <T> The type of the objects returned by the query.
  */
-@Slf4j
 @RequiredArgsConstructor
 public class Query<T> {
+
+    /** Database query diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(Query.class);
+
 
     /**
      * A factory function that extracts an Integer from the first column of a given ResultSet.

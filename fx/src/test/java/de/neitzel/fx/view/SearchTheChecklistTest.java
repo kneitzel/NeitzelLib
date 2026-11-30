@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SearchTheChecklistTest {
 
+    /** Creates the SearchTheChecklistTest fixture. */
+    SearchTheChecklistTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

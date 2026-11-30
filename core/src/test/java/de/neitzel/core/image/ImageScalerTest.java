@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises image scaler through its observable behavior and failure cases. */
 class ImageScalerTest {
+
+    /** Creates the ImageScalerTest fixture. */
+    ImageScalerTest() {}
+
     /** Verifies that the implementation fits without upscaling and composites transparency. */
     @Test void fitsWithoutUpscalingAndCompositesTransparency() {
         BufferedImage source = new BufferedImage(128,64,BufferedImage.TYPE_INT_ARGB);

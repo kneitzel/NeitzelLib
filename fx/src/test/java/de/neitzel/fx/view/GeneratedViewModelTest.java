@@ -8,8 +8,16 @@ import org.junit.jupiter.api.Test;
 
 /** Exercises generated view model through its observable behavior and failure cases. */
 public class GeneratedViewModelTest {
+
+    /** Creates the GeneratedViewModelTest fixture. */
+    public GeneratedViewModelTest() {}
+
     /** Supplies the node fixture for {@code GeneratedViewModelTest}. */
     public static class Node {
+
+        /** Creates the Node fixture. */
+        public Node() {}
+
         /** Name used to resolve the requested entry. */
         private String name = "sample";
         /** Window inheriting theme settings from its owner. */
@@ -53,7 +61,11 @@ public class GeneratedViewModelTest {
     }
 
     /** Supplies the special fixture for {@code GeneratedViewModelTest}. */
-    public static class Special extends Node {}
+    public static class Special extends Node {
+
+        /** Creates the Special fixture. */
+        public Special() {}
+    }
 
     /** Supplies the generated fixture for {@code GeneratedViewModelTest}. */
     public static class Generated extends ViewModel {
@@ -180,7 +192,11 @@ public class GeneratedViewModelTest {
             model = Node.class,
             generated = Generated.class,
             defaultType = Other.class)
-    public static class Conflict implements ViewModelRegistry {}
+    public static class Conflict implements ViewModelRegistry {
+
+        /** Creates the Conflict fixture. */
+        public Conflict() {}
+    }
 
     /** Supplies the failing fixture for {@code GeneratedViewModelTest}. */
     public static class Failing extends Generated {

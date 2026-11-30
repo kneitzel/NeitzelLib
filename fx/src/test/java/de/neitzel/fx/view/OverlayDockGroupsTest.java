@@ -13,6 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Overlay presentation is observed through the public manager and live JavaFX content. */
 class OverlayDockGroupsTest {
+
+    /** Creates the OverlayDockGroupsTest fixture. */
+    OverlayDockGroupsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

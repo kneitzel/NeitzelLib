@@ -24,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The example's loaded FXML and public docking operations are the integration boundary. */
 class MvvmDockingTest {
+
+    /** Creates the MvvmDockingTest fixture. */
+    MvvmDockingTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

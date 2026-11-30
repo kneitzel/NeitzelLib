@@ -7,6 +7,10 @@ import lombok.Setter;
 /** Java/FXML definition of two adjacent groups or nested branches. */
 @Getter @Setter
 public final class DockSplitDefinition implements DockLayoutNode {
+
+    /** Creates an instance of {@code DockSplitDefinition}. */
+    public DockSplitDefinition() {}
+
     /** Stable group or area identifier used when resolving placements. */
     private String destinationId;
     /**

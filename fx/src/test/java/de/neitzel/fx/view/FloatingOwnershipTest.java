@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Manager ownership and destination identity remain stable when windows and groups change. */
 class FloatingOwnershipTest {
+
+    /** Creates the FloatingOwnershipTest fixture. */
+    FloatingOwnershipTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

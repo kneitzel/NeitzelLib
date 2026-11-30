@@ -19,6 +19,10 @@ import java.util.*;
  * FXML controller for literal text, exact numeric, missing/present and explicit membership drafts.
  */
 public final class BuiltInFilterEditor implements FilterEditor {
+
+    /** Creates an instance of {@code BuiltInFilterEditor}. */
+    public BuiltInFilterEditor() {}
+
     /** FXML-injected {@code ComboBox} for policy controlling behavior for this request. */
     @FXML private ComboBox<String> mode;
     /** FXML-injected {@code ComboBox} for comparison applied to the configured operands. */

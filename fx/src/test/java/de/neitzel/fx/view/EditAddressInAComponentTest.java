@@ -27,6 +27,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class EditAddressInAComponentTest {
 
+    /** Creates the EditAddressInAComponentTest fixture. */
+    EditAddressInAComponentTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

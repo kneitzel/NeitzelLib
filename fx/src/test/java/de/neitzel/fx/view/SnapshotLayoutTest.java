@@ -12,6 +12,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Persistence reads the completed public layout without retaining live JavaFX content. */
 class SnapshotLayoutTest {
+
+    /** Creates the SnapshotLayoutTest fixture. */
+    SnapshotLayoutTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

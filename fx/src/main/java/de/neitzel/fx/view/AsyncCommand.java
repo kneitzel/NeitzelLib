@@ -74,7 +74,11 @@ public final class AsyncCommand<T> implements AutoCloseable {
      */
     @Getter
     private final Command command;
-    /** Current immutable operation status. */
+    /**
+     * Returns a read-only property for observing progress and completion together.
+     * <p>
+     * Current immutable operation status.
+     */
     private final ReadOnlyObjectWrapper<State<T>> state = new ReadOnlyObjectWrapper<>(State.of(Phase.IDLE));
     /** Executor on which work is scheduled. */
     private final Executor executor;
@@ -123,9 +127,6 @@ public final class AsyncCommand<T> implements AutoCloseable {
         return state.get();
     }
 
-    /** Returns a read-only property for observing progress and completion together.
-     * @return observable current immutable operation status
-     */
     public ReadOnlyObjectProperty<State<T>> stateProperty() {
         return state.getReadOnlyProperty();
     }
@@ -192,6 +193,9 @@ public final class AsyncCommand<T> implements AutoCloseable {
 
     /** Identifies one execution, with FX-thread observations and a worker-thread completion flag. */
     private final class Execution {
+
+        /** Creates an instance of {@code Execution}. */
+        private Execution() {}
 
         /** Operation to execute when the caller is ready. */
         private Task<T> task;

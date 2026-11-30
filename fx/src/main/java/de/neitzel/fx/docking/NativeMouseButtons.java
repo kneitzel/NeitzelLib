@@ -1,6 +1,7 @@
 package de.neitzel.fx.docking;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -12,8 +13,11 @@ import java.lang.invoke.MethodHandle;
 import java.util.Locale;
 
 /** Narrow, read-only native mouse state. Unknown input state never means release. */
-@Slf4j
 final class NativeMouseButtons {
+
+    /** Native mouse button detection diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(NativeMouseButtons.class);
+
     /** Classifies native button state, including cases where it cannot be observed. */
     enum State {
         /** The native input backend reports a pressed mouse button. */
@@ -39,6 +43,10 @@ final class NativeMouseButtons {
 
     /** Provides the platform-specific native mouse-button query. */
     private static final class Backend {
+
+        /** Creates an instance of {@code Backend}. */
+        private Backend() {}
+
         /** Shared native mouse-button query selected for the current platform. */
         private static final Query QUERY = create();
     }
@@ -149,6 +157,10 @@ final class NativeMouseButtons {
 
     /** Both shutdown and sampling hold this monitor before accessing the display. */
     private static final class X11ConnectionState {
+
+        /** Creates an instance of {@code X11ConnectionState}. */
+        private X11ConnectionState() {}
+
         /** Set after the owner releases its resources. */
         private boolean closed;
     }

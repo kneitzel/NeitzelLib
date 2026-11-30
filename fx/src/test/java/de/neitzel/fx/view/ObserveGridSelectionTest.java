@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** Exercises observe grid selection through its observable behavior and failure cases. */
 class ObserveGridSelectionTest {
 
+    /** Creates the ObserveGridSelectionTest fixture. */
+    ObserveGridSelectionTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

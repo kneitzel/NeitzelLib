@@ -17,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  */
 class ApplicationContextInjectionTest {
 
+    /** Creates the ApplicationContextInjectionTest fixture. */
+    ApplicationContextInjectionTest() {}
+
     /**
      * Context scanned from the successful injection fixtures.
      */

@@ -11,6 +11,9 @@ import lombok.Setter;
  */
 public class Column {
 
+    /** Creates an instance of {@code Column}. */
+    public Column() {}
+
     /**
      * The header text.
      * @return column or tab header targeted by the interaction

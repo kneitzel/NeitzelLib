@@ -13,6 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore failure through its observable behavior and failure cases. */
 class RestoreFailureTest {
+
+    /** Creates the RestoreFailureTest fixture. */
+    RestoreFailureTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

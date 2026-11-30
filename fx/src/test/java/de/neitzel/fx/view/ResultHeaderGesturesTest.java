@@ -17,6 +17,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Handler-level rollback/commit checks; native drag routing is qualified separately. */
 class ResultHeaderGesturesTest {
+
+    /** Creates the ResultHeaderGesturesTest fixture. */
+    ResultHeaderGesturesTest() {}
+
     /**
      * Initializes JavaFX for the test class.
      *

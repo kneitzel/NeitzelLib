@@ -16,9 +16,17 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises fx fixture through its observable behavior and failure cases. */
 @FxTest
 public class FxFixtureTest {
+
+    /** Creates the FxFixtureTest fixture. */
+    public FxFixtureTest() {}
+
     /** Supplies the person fixture for {@code FxFixtureTest}. */
     @Getter @Setter
     public static class Person {
+
+        /** Creates the Person fixture. */
+        public Person() {}
+
         /** Name used to resolve the requested entry. */
         private String name = "Ada";
     }

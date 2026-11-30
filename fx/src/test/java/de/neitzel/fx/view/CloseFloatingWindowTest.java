@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Whole-window consent is observed only through the manager and real JavaFX content. */
 class CloseFloatingWindowTest {
+
+    /** Creates the CloseFloatingWindowTest fixture. */
+    CloseFloatingWindowTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

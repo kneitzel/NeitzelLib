@@ -35,6 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Exercises view dependencies through its observable behavior and failure cases. */
 class ViewDependenciesTest {
 
+    /** Creates the ViewDependenciesTest fixture. */
+    ViewDependenciesTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *
@@ -199,6 +202,10 @@ class ViewDependenciesTest {
 
     /** Supplies the dependencies fixture for {@code ViewDependenciesTest}. */
     private static final class Dependencies implements ViewDependencies {
+
+        /** Creates the Dependencies fixture. */
+        private Dependencies() {}
+
         /** Test registry supplying the controller's dependencies. */
         private final ViewController.Registry registry = new ViewController.Registry();
         /** Fixture dependencies resolved when the test view is loaded. */

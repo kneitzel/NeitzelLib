@@ -7,6 +7,10 @@ import java.util.Optional;
 /** Attachment options. Additional policies are introduced with their operations. */
 @Getter @Setter
 public final class DockingOptions {
+
+    /** Creates an instance of {@code DockingOptions}. */
+    public DockingOptions() {}
+
     /**
      * Policy governing how a primary-stage close request reaches the workspace.
      * @return policy governing how a primary-stage close request reaches the workspace

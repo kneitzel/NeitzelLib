@@ -7,6 +7,9 @@ package de.neitzel.fx.view.fixture;
 
 public class AgeUnit {
 
+    /** Creates the AgeUnit fixture. */
+    public AgeUnit() {}
+
     /**
      * Returns the prefix written in front of an age.
      *

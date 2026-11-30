@@ -12,8 +12,15 @@ import lombok.Getter;
 @ViewModelClass(CommandController.Model.class)
 public final class CommandController {
 
+    /** Creates the CommandController fixture. */
+    public CommandController() {}
+
     /** Supplies the subject fixture for {@code CommandController}. */
-    public static final class Subject { }
+    public static final class Subject {
+
+        /** Creates the Subject fixture. */
+        public Subject() {}
+    }
 
     /** Supplies the model fixture for {@code CommandController}. */
     @Getter

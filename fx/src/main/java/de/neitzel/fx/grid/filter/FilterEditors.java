@@ -8,6 +8,10 @@ import java.util.function.Function;
 
 /** Editor availability never implies evaluation, persistence or adapter support. */
 public final class FilterEditors {
+
+    /** Creates an instance of {@code FilterEditors}. */
+    public FilterEditors() {}
+
     /**
      * Associates an editor factory and condition types with supported evaluation capabilities.
      *

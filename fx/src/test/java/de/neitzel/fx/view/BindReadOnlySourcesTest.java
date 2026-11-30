@@ -23,6 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** DirectBinding reads declared observables toward the view. */
 class BindReadOnlySourcesTest {
+
+    /** Creates the BindReadOnlySourcesTest fixture. */
+    BindReadOnlySourcesTest() {}
+
     /** Classpath location of the FXML fixture loaded by this test. */
     private static final URL DOCUMENT = BindReadOnlySourcesTest.class.getResource("readable-sources.fxml");
 

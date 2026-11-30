@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Placement commands retain live contents and publish completed moves. */
 class MoveDockablesTest {
+
+    /** Creates the MoveDockablesTest fixture. */
+    MoveDockablesTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

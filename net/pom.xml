@@ -70,16 +70,6 @@
                 </executions>
             </plugin>
 
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <configuration>
-                    <!-- The shared path may contain package documentation. Each goal adds its own Java sources. -->
-                    <sourcepath>${project.basedir}/src/main/javadoc</sourcepath>
-                    <javadocDirectory>${project.build.directory}/delombok</javadocDirectory>
-                    <testJavadocDirectory>${project.build.testSourceDirectory}</testJavadocDirectory>
-                </configuration>
-            </plugin>
 
             <plugin>
                 <groupId>com.github.spotbugs</groupId>

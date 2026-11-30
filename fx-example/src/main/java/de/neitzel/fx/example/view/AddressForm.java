@@ -21,6 +21,8 @@ import javafx.scene.layout.VBox;
 public class AddressForm extends VBox implements HasViewModel {
 
     /**
+     * Returns the model property the desk sets.
+     * <p>
      * The address this form edits. The desk sets it once.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
@@ -78,11 +80,6 @@ public class AddressForm extends VBox implements HasViewModel {
         openedAsLabel.setText("Opened as " + viewModel.property("city").getValue());
     }
 
-    /**
-     * Returns the model property the desk sets.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

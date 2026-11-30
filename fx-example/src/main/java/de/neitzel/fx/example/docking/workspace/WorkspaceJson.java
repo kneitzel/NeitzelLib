@@ -99,6 +99,10 @@ final class WorkspaceJson {
 
     /** Converts floating-window geometry to and from the workspace format. */
     private static final class Bounds implements JsonSerializer<Rectangle2D>, JsonDeserializer<Rectangle2D> {
+
+        /** Creates an instance of {@code Bounds}. */
+        private Bounds() {}
+
         /** {@inheritDoc} */
         @Override public JsonElement serialize(Rectangle2D value, Type type, JsonSerializationContext context) {
             JsonObject object = new JsonObject();

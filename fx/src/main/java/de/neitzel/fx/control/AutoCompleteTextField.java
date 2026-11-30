@@ -22,7 +22,11 @@ public final class AutoCompleteTextField extends TextField {
     private static final int ROW_HEIGHT = 26;
     /** Completion choices available to the input control. */
     private final ObservableList<String> suggestions = FXCollections.observableArrayList();
-    /** Observable source of completion candidates. */
+    /**
+     * Optional live catalogue. Without a source the fixed FXML suggestions are used.
+     * <p>
+     * Observable source of completion candidates.
+     */
     private final ObjectProperty<ObservableList<String>> suggestionsSource =
             new SimpleObjectProperty<>(this, "suggestionsSource") {
                 @Override public void unbind() {
@@ -76,9 +80,6 @@ public final class AutoCompleteTextField extends TextField {
         return suggestions;
     }
 
-    /** Optional live catalogue. Without a source the fixed FXML suggestions are used.
-     * @return observable observable source of completion candidates
-     */
     public ObjectProperty<ObservableList<String>> suggestionsSourceProperty() { return suggestionsSource; }
     /**
      * Reads observable source of completion candidates.

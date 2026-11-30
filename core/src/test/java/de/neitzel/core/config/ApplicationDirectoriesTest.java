@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises application directories through its observable behavior and failure cases. */
 class ApplicationDirectoriesTest {
+
+    /** Creates the ApplicationDirectoriesTest fixture. */
+    ApplicationDirectoriesTest() {}
+
     /** Checks that mac preferences use application support. */
     @Test void macPreferencesUseApplicationSupport() {
         assertEquals(Path.of("/Users/test/Library/Application Support/ActiveSideDeviceFX"),

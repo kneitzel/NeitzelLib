@@ -29,6 +29,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ConvertAndRecordFailureTest {
 
+    /** Creates the ConvertAndRecordFailureTest fixture. */
+    ConvertAndRecordFailureTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

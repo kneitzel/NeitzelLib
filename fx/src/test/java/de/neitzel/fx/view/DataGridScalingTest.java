@@ -15,6 +15,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Exercises data grid scaling through its observable behavior and failure cases. */
 class DataGridScalingTest {
+
+    /** Creates the DataGridScalingTest fixture. */
+    DataGridScalingTest() {}
+
     /**
      * Test data carrying id for {@code DataGridScalingTest}.
      *

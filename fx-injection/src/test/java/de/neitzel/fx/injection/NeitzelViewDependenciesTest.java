@@ -26,10 +26,18 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises neitzel view dependencies through its observable behavior and failure cases. */
 @FxTest
 class NeitzelViewDependenciesTest {
+
+    /** Creates the NeitzelViewDependenciesTest fixture. */
+    NeitzelViewDependenciesTest() {}
+
     /** Supplies the model fixture for {@code NeitzelViewDependenciesTest}. */
     @Getter
     @Setter
     public static final class Model {
+
+        /** Creates the Model fixture. */
+        public Model() {}
+
         /** Name used to resolve the requested entry. */
         private String name = "Ada";
         /** Dependency lookup observations retained by the fixture. */

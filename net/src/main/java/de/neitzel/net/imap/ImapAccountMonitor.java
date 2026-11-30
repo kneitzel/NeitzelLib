@@ -1,6 +1,7 @@
 package de.neitzel.net.imap;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.mail.Flags;
 import javax.mail.Folder;
@@ -22,8 +23,11 @@ import java.util.Properties;
  * processing unseen and undeleted messages, and notifying registered listeners when
  * new messages are received.
  */
-@Slf4j
 public class ImapAccountMonitor {
+
+    /** IMAP monitoring and reconnect diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(ImapAccountMonitor.class);
+
     /**
      * Represents an instance of an IMAP account, encapsulating details about
      * server configuration, user credentials, and protocol settings.

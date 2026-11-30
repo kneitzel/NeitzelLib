@@ -16,6 +16,10 @@ import java.util.concurrent.atomic.*;
 
 /** Manual native qualification surface. No synthetic OS input or real application data. */
 public final class DataGridNativeProbe {
+
+    /** Creates the DataGridNativeProbe fixture. */
+    public DataGridNativeProbe() {}
+
     /**
      * Test data carrying id, name, type, status for {@code DataGridNativeProbe}.
      *

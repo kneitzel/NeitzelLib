@@ -19,6 +19,10 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises data grid setup through its observable behavior and failure cases. */
 class DataGridSetupTest {
+
+    /** Creates the DataGridSetupTest fixture. */
+    DataGridSetupTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *
@@ -32,6 +36,10 @@ class DataGridSetupTest {
 
     /** Supplies the source fixture for {@code DataGridSetupTest}. */
     static class Source implements GridSource<Integer, String> {
+
+        /** Creates the Source fixture. */
+        Source() {}
+
         /** Counter recording submitted queries. */
         List<GridQuery> queries = new ArrayList<>();
         /** Options controlling how the operation runs. */

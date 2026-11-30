@@ -33,6 +33,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Keeps layout data in application memory and restores fresh content before showing another workspace. */
 public final class SnapshotDockingApp extends Application {
+
+    /** Creates an instance of {@code SnapshotDockingApp}. */
+    public SnapshotDockingApp() {}
+
     /** Sample documents available to the example content resolver. */
     private static final List<Document> DOCUMENTS = List.of(
             new Document("notes", "primary", "Notes", "Notes loaded from the application document source."),

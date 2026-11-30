@@ -17,6 +17,8 @@ import javafx.scene.layout.VBox;
 public class VisitForm extends VBox {
 
     /**
+     * Returns the model property Repeat sets.
+     * <p>
      * The visit this form edits. Repeat sets it once.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
@@ -27,11 +29,6 @@ public class VisitForm extends VBox {
     public VisitForm() {
     }
 
-    /**
-     * Returns the model property Repeat sets.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

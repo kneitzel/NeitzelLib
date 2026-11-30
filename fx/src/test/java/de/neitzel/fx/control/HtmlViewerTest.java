@@ -24,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises html viewer through its observable behavior and failure cases. */
 class HtmlViewerTest {
+
+    /** Creates the HtmlViewerTest fixture. */
+    HtmlViewerTest() {}
+
     /** Temporary fixture directory supplied by JUnit. */
     @TempDir Path temporary;
     /**

@@ -21,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises reference workspace through its observable behavior and failure cases. */
 class ReferenceWorkspaceTest {
+
+    /** Creates the ReferenceWorkspaceTest fixture. */
+    ReferenceWorkspaceTest() {}
+
     /** Configuration directory containing the stored setups. */
     @TempDir Path directory;
 

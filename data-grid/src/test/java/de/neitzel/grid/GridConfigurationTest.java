@@ -11,6 +11,10 @@ import java.util.concurrent.*;
 
 /** Exercises grid configuration through its observable behavior and failure cases. */
 class GridConfigurationTest {
+
+    /** Creates the GridConfigurationTest fixture. */
+    GridConfigurationTest() {}
+
     /**
      * Provides the setup step used by {@code GridConfigurationTest}.
      *
@@ -34,6 +38,10 @@ class GridConfigurationTest {
 
     /** Supplies the memory store fixture for {@code GridConfigurationTest}. */
     static final class MemoryStore implements GridSetupStore {
+
+        /** Creates the MemoryStore fixture. */
+        MemoryStore() {}
+
         /** Value to read or apply. */
         GridSetup value;
         /** Token compared with the store on the next write. */
@@ -290,6 +298,10 @@ class GridConfigurationTest {
     /** Deterministic scheduled worker: no wall-clock sleeps in debounce assertions. */
     static final class Clock extends java.util.concurrent.AbstractExecutorService
             implements java.util.concurrent.ScheduledExecutorService {
+
+        /** Creates the Clock fixture. */
+        Clock() {}
+
         /** Current timestamp on the deterministic scheduler. */
         long now;
         /** Whether the test scheduler has stopped accepting work. */

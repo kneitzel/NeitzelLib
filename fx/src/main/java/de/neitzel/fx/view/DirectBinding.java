@@ -19,6 +19,9 @@ import lombok.Setter;
 @Setter
 public class DirectBinding {
 
+    /** Creates an instance of {@code DirectBinding}. */
+    public DirectBinding() {}
+
     /**
      * The {@code fx:id} of the control.
      * @return target control identifier or node used by the binding

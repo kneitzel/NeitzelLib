@@ -54,16 +54,20 @@ public final class TableResults<K, T> implements AutoCloseable {
     private final Set<String> hiddenColumns = new HashSet<>();
     /** Rendered rows and their installed input handlers. */
     private List<Entry<K, T>> entries = List.of();
-    /** Grid selection observed by the fixture controller. */
+    /** Exposes grid selection observed by the fixture controller for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
-    /** Stable identity of the selected row. */
+    /** Exposes stable identity of the selected row for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
-    /** Model represented by the selected row. */
+    /** Exposes model represented by the selected row for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
-    /** Stable identities included in the current selection. */
+    /** Exposes stable identities included in the current selection for JavaFX observation and binding. */
     private final ObservableList<K> selectedKeys = FXCollections.observableArrayList();
-    /** Models represented by the selected rows. */
+    /**
+     * Only selected models currently visible and interactive are actionable.
+     * <p>
+     * Models represented by the selected rows.
+     */
     private final ObservableList<T> selectedElements = FXCollections.observableArrayList();
     /** Observable keys view exposed to JavaFX bindings. */
     private final ReadOnlyListWrapper<K> keysView = new ReadOnlyListWrapper<>(
@@ -75,7 +79,11 @@ public final class TableResults<K, T> implements AutoCloseable {
     private RowSelectionMode selectionMode = RowSelectionMode.SINGLE;
     /** Reference point used for lookup or placement. */
     private K anchor;
-    /** Observable disposal failure exposed to JavaFX bindings. */
+    /**
+     * Cleanup failures are exposed separately: they do not roll back an already published page.
+     * <p>
+     * Observable disposal failure exposed to JavaFX bindings.
+     */
     private final ReadOnlyObjectWrapper<RuntimeException> disposalFailure =
             new ReadOnlyObjectWrapper<>();
     /** Set after the owner releases its resources. */
@@ -189,41 +197,18 @@ public final class TableResults<K, T> implements AutoCloseable {
         applyWidths(widths);
     }
 
-    /**
-     * Exposes stable identity of the selected row for JavaFX observation and binding.
-     *
-     * @return observable stable identity of the selected row
-     */
     public ReadOnlyObjectProperty<K> selectedKeyProperty() {
         return selectedKey.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes model represented by the selected row for JavaFX observation and binding.
-     *
-     * @return observable model represented by the selected row
-     */
     public ReadOnlyObjectProperty<T> selectedElementProperty() {
         return selectedElement.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes stable identities included in the current selection for JavaFX observation and binding.
-     *
-     * @return observable stable identities included in the current selection
-     */
     public ReadOnlyListProperty<K> selectedKeysProperty() { return keysView.getReadOnlyProperty(); }
 
-    /** Only selected models currently visible and interactive are actionable.
-     * @return observable models represented by the selected rows
-     */
     public ReadOnlyListProperty<T> selectedElementsProperty() { return elementsView.getReadOnlyProperty(); }
 
-    /**
-     * Exposes grid selection observed by the fixture controller for JavaFX observation and binding.
-     *
-     * @return observable grid selection observed by the fixture controller
-     */
     ReadOnlyObjectProperty<GridSelection<K, T>> selectionProperty() {
         return selection.getReadOnlyProperty();
     }
@@ -247,9 +232,6 @@ public final class TableResults<K, T> implements AutoCloseable {
         else if (mode == RowSelectionMode.SINGLE && selectedKeys.size() > 1) select(selectedKey.get());
     }
 
-    /** Cleanup failures are exposed separately: they do not roll back an already published page.
-     * @return observable disposal failure
-     */
     public ReadOnlyObjectProperty<RuntimeException> disposalFailureProperty() {
         return disposalFailure.getReadOnlyProperty();
     }

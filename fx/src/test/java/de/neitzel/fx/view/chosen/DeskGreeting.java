@@ -7,6 +7,9 @@ package de.neitzel.fx.view.chosen;
 
 public class DeskGreeting {
 
+    /** Creates the DeskGreeting fixture. */
+    public DeskGreeting() {}
+
     /**
      * Returns the greeting written on the label.
      *

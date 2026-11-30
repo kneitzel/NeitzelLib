@@ -16,6 +16,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Checks the example resource through the same ordinary FXML/public manager path as clients. */
 class SplitDockingExampleTest {
+
+    /** Creates the SplitDockingExampleTest fixture. */
+    SplitDockingExampleTest() {}
+
     /**
      * Checks that the nested fxml example opens each named destination without mvvm.
      *

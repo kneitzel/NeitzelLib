@@ -24,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Native keyboard delivery through the actual popup; requires the exclusive desktop slot. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeKeyboardTest", matches = "true")
 class NativeKeyboardDockingTest {
+
+    /** Creates the NativeKeyboardDockingTest fixture. */
+    NativeKeyboardDockingTest() {}
+
     /** Keyboard input used to verify focus survives the native interaction. */
     private static final int[] KEYS = {KeyEvent.VK_DOWN, KeyEvent.VK_ENTER, KeyEvent.VK_1, KeyEvent.VK_2};
 

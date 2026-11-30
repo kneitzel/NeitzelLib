@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises localizer through its observable behavior and failure cases. */
 class LocalizerTest {
+
+    /** Creates the LocalizerTest fixture. */
+    LocalizerTest() {}
+
     /** Temporary catalog location used to exercise resource loading. */
     @TempDir Path folder;
 

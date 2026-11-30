@@ -15,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore fallback through its observable behavior and failure cases. */
 class RestoreFallbackTest {
+
+    /** Creates the RestoreFallbackTest fixture. */
+    RestoreFallbackTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -26,6 +26,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Loads the runnable example's actual FXML through the standalone public API. */
 class OverlayDockingExampleTest {
+
+    /** Creates the OverlayDockingExampleTest fixture. */
+    OverlayDockingExampleTest() {}
+
     /**
      * Checks that fxml overlays arbitrate and pin without moving their live contents.
      *

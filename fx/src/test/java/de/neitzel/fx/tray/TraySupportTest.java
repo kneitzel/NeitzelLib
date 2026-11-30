@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises tray support through its observable behavior and failure cases. */
 class TraySupportTest {
+
+    /** Creates the TraySupportTest fixture. */
+    TraySupportTest() {}
+
     /**
      * Checks that close open quit and unavailable tray keep the window recoverable.
      *

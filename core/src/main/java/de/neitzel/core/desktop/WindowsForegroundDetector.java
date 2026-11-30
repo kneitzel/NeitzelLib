@@ -10,6 +10,10 @@ import java.util.Locale;
 
 /** Win32 top-level windows; unavailable process identity is never replaced by a guessed name. */
 final class WindowsForegroundDetector implements ForegroundDetector {
+
+    /** Creates an instance of {@code WindowsForegroundDetector}. */
+    WindowsForegroundDetector() {}
+
     /** Receives each top-level window enumerated by Windows. */
     interface WindowCallback extends StdCallLibrary.StdCallCallback {
         /**

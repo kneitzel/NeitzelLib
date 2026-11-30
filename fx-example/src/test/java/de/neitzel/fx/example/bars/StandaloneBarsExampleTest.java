@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /** Both standalone construction styles keep the editor and its bars connected. */
 class StandaloneBarsExampleTest {
+
+    /** Creates the StandaloneBarsExampleTest fixture. */
+    StandaloneBarsExampleTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

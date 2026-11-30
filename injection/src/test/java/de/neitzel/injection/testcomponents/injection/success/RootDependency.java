@@ -7,4 +7,7 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 public class RootDependency {
+
+    /** Creates the RootDependency fixture. */
+    public RootDependency() {}
 }

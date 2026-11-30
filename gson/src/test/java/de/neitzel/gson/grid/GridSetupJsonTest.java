@@ -13,6 +13,10 @@ import java.util.*;
 
 /** Exercises grid setup json through its observable behavior and failure cases. */
 class GridSetupJsonTest {
+
+    /** Creates the GridSetupJsonTest fixture. */
+    GridSetupJsonTest() {}
+
     /**
      * Provides the setup step used by {@code GridSetupJsonTest}.
      *

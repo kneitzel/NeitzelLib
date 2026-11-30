@@ -14,7 +14,11 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * @param <T> row model type
  */
 public final class DataGridSelection<K, T> implements AutoCloseable {
-    /** Grid selection observed by the fixture controller. */
+    /**
+     * Returns one read-only observable containing the selected keys and available elements.
+     * <p>
+     * Grid selection observed by the fixture controller.
+     */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection = new ReadOnlyObjectWrapper<>();
     /** Grid whose query or presentation is being exercised. */
     private DataGrid<K, T> grid;
@@ -30,9 +34,6 @@ public final class DataGridSelection<K, T> implements AutoCloseable {
         selection.bind(source);
     }
 
-    /** Returns one read-only observable containing the selected keys and available elements.
-     * @return observable grid selection observed by the fixture controller
-     */
     public ReadOnlyObjectProperty<GridSelection<K, T>> selectionProperty() {
         return selection.getReadOnlyProperty();
     }

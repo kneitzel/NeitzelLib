@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises async command through its observable behavior and failure cases. */
 class AsyncCommandTest {
 
+    /** Creates the AsyncCommandTest fixture. */
+    AsyncCommandTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *
@@ -313,6 +316,10 @@ class AsyncCommandTest {
 
     /** Supplies the queue executor fixture for {@code AsyncCommandTest}. */
     private static final class QueueExecutor implements Executor {
+
+        /** Creates the QueueExecutor fixture. */
+        private QueueExecutor() {}
+
         /** Operation to execute when the caller is ready. */
         private final ArrayDeque<Runnable> work = new ArrayDeque<>();
 

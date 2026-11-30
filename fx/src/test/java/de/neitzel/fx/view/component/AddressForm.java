@@ -22,6 +22,8 @@ public class AddressForm extends VBox implements HasViewModel {
      */
     private final StreetCaption captions;
     /**
+     * Returns the model property a parent view sets with a direct binding.
+     * <p>
      * The model this component edits. A parent view or a repeat sets it once.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
@@ -81,11 +83,6 @@ public class AddressForm extends VBox implements HasViewModel {
         streetLabel.setText(caption);
     }
 
-    /**
-     * Returns the model property a parent view sets with a direct binding.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

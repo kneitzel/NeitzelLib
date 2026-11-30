@@ -11,6 +11,8 @@ import javafx.beans.property.StringProperty;
 public class StreetTitleViewModel extends ViewModel {
 
     /**
+     * Returns the caption property a binding element addresses by name.
+     * <p>
      * The caption this view model adds for the street.
      */
     private final StringProperty caption = new SimpleStringProperty();
@@ -26,11 +28,6 @@ public class StreetTitleViewModel extends ViewModel {
         caption.set("caption-" + address.getStreet());
     }
 
-    /**
-     * Returns the caption property a binding element addresses by name.
-     *
-     * @return the caption property
-     */
     public StringProperty captionProperty() {
         return caption;
     }

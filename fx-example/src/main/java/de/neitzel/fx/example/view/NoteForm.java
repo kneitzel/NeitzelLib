@@ -15,6 +15,8 @@ import javafx.scene.layout.VBox;
 public class NoteForm extends VBox {
 
     /**
+     * Returns the model property the parent sets.
+     * <p>
      * The note this form edits. The parent component sets it once.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
@@ -25,11 +27,6 @@ public class NoteForm extends VBox {
     public NoteForm() {
     }
 
-    /**
-     * Returns the model property the parent sets.
-     *
-     * @return the model property
-     */
     public ObjectProperty<Object> modelProperty() {
         return model;
     }

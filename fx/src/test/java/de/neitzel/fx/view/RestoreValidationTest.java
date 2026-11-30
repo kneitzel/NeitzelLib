@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore validation through its observable behavior and failure cases. */
 class RestoreValidationTest {
+
+    /** Creates the RestoreValidationTest fixture. */
+    RestoreValidationTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -6,6 +6,10 @@ import java.nio.file.Path;
 
 /** Separate-process CAS probe, deliberately independent of JUnit scheduling. */
 public final class GridStoreRace {
+
+    /** Creates the GridStoreRace fixture. */
+    public GridStoreRace() {}
+
     /**
      * Starts the JavaFX example through its application launcher.
      *

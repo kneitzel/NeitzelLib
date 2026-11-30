@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** An expanded empty destination must not bypass another overlay's pending-close protection. */
 class OverlayCloseProtectionTest {
+
+    /** Creates the OverlayCloseProtectionTest fixture. */
+    OverlayCloseProtectionTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

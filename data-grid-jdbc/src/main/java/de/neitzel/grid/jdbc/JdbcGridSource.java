@@ -375,6 +375,10 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
 
     /** Owns the completion and cancellation state for one JDBC query. */
     private final class Execution implements QueryExecution<K, T> {
+
+        /** Creates an instance of {@code Execution}. */
+        private Execution() {}
+
         /** Completion signal for outcome produced by the operation. */
         final CompletableFuture<PageResult<K, T>> result = new CompletableFuture<>();
         /** Remembers cancellation before and after statement creation. */

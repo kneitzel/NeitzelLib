@@ -20,6 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Standalone bars display application content without a docking or MVVM runtime. */
 class StandaloneBarsTest {
+
+    /** Creates the StandaloneBarsTest fixture. */
+    StandaloneBarsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

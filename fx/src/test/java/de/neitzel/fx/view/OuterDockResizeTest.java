@@ -32,6 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The public surface follows a boundary drag before publishing its finished layout. */
 class OuterDockResizeTest {
+
+    /** Creates the OuterDockResizeTest fixture. */
+    OuterDockResizeTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

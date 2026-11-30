@@ -33,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ShowMessagesWhenAskedTest {
 
+    /** Creates the ShowMessagesWhenAskedTest fixture. */
+    ShowMessagesWhenAskedTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

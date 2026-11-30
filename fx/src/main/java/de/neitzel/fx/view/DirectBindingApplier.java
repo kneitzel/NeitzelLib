@@ -426,6 +426,9 @@ final class DirectBindingApplier {
      */
     private static final class Link {
 
+        /** Creates an instance of {@code Link}. */
+        private Link() {}
+
         /**
          * Whether this binding is currently writing one side, so the other listener stays quiet.
          */

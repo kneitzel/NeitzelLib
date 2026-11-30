@@ -14,6 +14,9 @@ import lombok.Setter;
 @Setter
 public class Repeat {
 
+    /** Creates an instance of {@code Repeat}. */
+    public Repeat() {}
+
     /**
      * The {@code fx:id} of the pane that holds the Component children.
      * @return javaFX container responsible for the controls

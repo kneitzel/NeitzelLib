@@ -20,6 +20,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the visible reset and rule controls of the actual runnable application. */
 class ResetDockingExampleTest {
+
+    /** Creates the ResetDockingExampleTest fixture. */
+    ResetDockingExampleTest() {}
+
     /**
      * Checks that reset button reports rejection then returns the same unsaved editor.
      *

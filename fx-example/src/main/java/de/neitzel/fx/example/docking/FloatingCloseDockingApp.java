@@ -26,6 +26,10 @@ import java.util.concurrent.CompletionStage;
 
 /** Two editors make early/late vetoes and independent window requests visible. */
 public final class FloatingCloseDockingApp extends Application {
+
+    /** Creates an instance of {@code FloatingCloseDockingApp}. */
+    public FloatingCloseDockingApp() {}
+
     /** Operation retained until its decision or result becomes available. */
     private final SimpleObjectProperty<PendingAnswer> pending = new SimpleObjectProperty<>();
     /** Records example operations and decisions for display. */

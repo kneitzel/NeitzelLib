@@ -9,6 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises html document through its observable behavior and failure cases. */
 class HtmlDocumentTest {
+
+    /** Creates the HtmlDocumentTest fixture. */
+    HtmlDocumentTest() {}
+
     /** Temporary fixture directory supplied by JUnit. */
     @TempDir Path temporary;
 

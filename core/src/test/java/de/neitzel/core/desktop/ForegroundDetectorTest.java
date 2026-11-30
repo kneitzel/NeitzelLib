@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises foreground detector through its observable behavior and failure cases. */
 class ForegroundDetectorTest {
+
+    /** Creates the ForegroundDetectorTest fixture. */
+    ForegroundDetectorTest() {}
+
     /** Checks that wayland does not claim full focus support even with an xwayland display. */
     @Test void waylandDoesNotClaimFullFocusSupportEvenWithAnXwaylandDisplay() {
         try (var detector = ForegroundDetector.forEnvironment("Linux", Map.of(

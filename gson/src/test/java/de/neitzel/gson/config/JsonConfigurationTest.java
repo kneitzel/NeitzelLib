@@ -13,6 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  */
 class JsonConfigurationTest {
 
+    /** Creates the JsonConfigurationTest fixture. */
+    JsonConfigurationTest() {}
+
     /**
      * Test class for JsonConfiguration containing unit tests for the `get` method.
      * The `get` method fetches the value associated with a given key and converts

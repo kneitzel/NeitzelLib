@@ -9,6 +9,10 @@ import java.util.concurrent.*;
 
 /** Exercises filter candidates through its observable behavior and failure cases. */
 class FilterCandidatesTest {
+
+    /** Creates the FilterCandidatesTest fixture. */
+    FilterCandidatesTest() {}
+
     /**
      * Checks that current page captures at open and separates labels from values.
      *

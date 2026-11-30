@@ -8,6 +8,10 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 public class SetterInjectedService {
+
+    /** Creates the SetterInjectedService fixture. */
+    public SetterInjectedService() {}
+
     /**
      * Dependency injected through the setter.
      */

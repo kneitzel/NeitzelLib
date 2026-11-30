@@ -16,6 +16,10 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises data grid through its observable behavior and failure cases. */
 class DataGridTest {
+
+    /** Creates the DataGridTest fixture. */
+    DataGridTest() {}
+
     /**
      * Test data carrying id, text for {@code DataGridTest}.
      *

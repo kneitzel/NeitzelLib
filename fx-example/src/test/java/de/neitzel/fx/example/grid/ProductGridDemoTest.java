@@ -24,6 +24,10 @@ import javax.imageio.ImageIO;
 
 /** Exercises product grid demo through its observable behavior and failure cases. */
 class ProductGridDemoTest {
+
+    /** Creates the ProductGridDemoTest fixture. */
+    ProductGridDemoTest() {}
+
     /** JavaFX callback errors collected for the teardown assertion. */
     static final Queue<Throwable> uncaught = new ConcurrentLinkedQueue<>();
     /** Product data sources owned by the running example. */

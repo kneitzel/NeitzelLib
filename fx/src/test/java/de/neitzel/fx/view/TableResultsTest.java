@@ -16,6 +16,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Exercises table results through its observable behavior and failure cases. */
 class TableResultsTest {
+
+    /** Creates the TableResultsTest fixture. */
+    TableResultsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

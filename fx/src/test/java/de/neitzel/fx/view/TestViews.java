@@ -29,6 +29,10 @@ import java.util.function.Supplier;
 
 /** Explicit registration for the FX tests. Each test shares Models only within its own context. */
 final class TestViews implements ViewDependencies {
+
+    /** Creates the TestViews fixture. */
+    TestViews() {}
+
     /** Component types made available to the test FXML loader. */
     private static final Set<Class<?>> COMPONENTS = Set.of(ActionRow.class, AddressForm.class,
             CaptionAddressForm.class, CityFirstRow.class, EnvelopeForm.class, VisitRow.class);

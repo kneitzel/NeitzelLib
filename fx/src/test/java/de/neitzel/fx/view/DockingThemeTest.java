@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises docking theme through its observable behavior and failure cases. */
 class DockingThemeTest {
+
+    /** Creates the DockingThemeTest fixture. */
+    DockingThemeTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

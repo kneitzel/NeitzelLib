@@ -23,6 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** Exercises managed view through its observable behavior and failure cases. */
 class ManagedViewTest {
 
+    /** Creates the ManagedViewTest fixture. */
+    ManagedViewTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

@@ -32,6 +32,10 @@ import javax.imageio.ImageIO;
 @EnabledIfSystemProperty(named = "neitzellib.nativeGridTest", matches = "true")
 @Timeout(120)
 class DataGridNativeInteractionTest {
+
+    /** Creates the DataGridNativeInteractionTest fixture. */
+    DataGridNativeInteractionTest() {}
+
     /**
      * Test data carrying id, type, status for {@code DataGridNativeInteractionTest}.
      *

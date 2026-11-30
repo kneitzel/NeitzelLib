@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Desktop gestures and actual text delivery; no synthesized JavaFX input events. */
 @EnabledIfSystemProperty(named = "neitzellib.nativeDragTest", matches = "true")
 class NativeDockDragTest {
+
+    /** Creates the NativeDockDragTest fixture. */
+    NativeDockDragTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

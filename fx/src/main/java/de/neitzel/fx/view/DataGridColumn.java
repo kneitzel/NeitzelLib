@@ -13,6 +13,10 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 public final class DataGridColumn {
+
+    /** Creates an instance of {@code DataGridColumn}. */
+    public DataGridColumn() {}
+
     /**
      * Identifier used to look up this entry.
      * @return identifier used to look up this entry

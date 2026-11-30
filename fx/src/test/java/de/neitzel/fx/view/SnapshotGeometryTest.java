@@ -15,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises snapshot geometry through its observable behavior and failure cases. */
 class SnapshotGeometryTest {
+
+    /** Creates the SnapshotGeometryTest fixture. */
+    SnapshotGeometryTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

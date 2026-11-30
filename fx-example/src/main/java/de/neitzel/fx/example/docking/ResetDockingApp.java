@@ -25,6 +25,10 @@ import java.util.Optional;
 
 /** Demonstrates reset with live editors and atomic rejection under changed placement rules. */
 public final class ResetDockingApp extends Application {
+
+    /** Creates an instance of {@code ResetDockingApp}. */
+    public ResetDockingApp() {}
+
     /** {@inheritDoc} */
     @Override public void start(Stage stage) throws Exception {
         DockPane pane = FXMLLoader.load(DockingApp.class.getResource("Docking.fxml"));

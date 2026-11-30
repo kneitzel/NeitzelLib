@@ -23,6 +23,10 @@ import javax.imageio.ImageIO;
 
 /** Exercises theme gallery through its observable behavior and failure cases. */
 class ThemeGalleryTest {
+
+    /** Creates the ThemeGalleryTest fixture. */
+    ThemeGalleryTest() {}
+
     /** JavaFX callback errors collected for the teardown assertion. */
     private static final java.util.Queue<Throwable> uncaught =
             new java.util.concurrent.ConcurrentLinkedQueue<>();

@@ -10,6 +10,10 @@ import java.util.concurrent.*;
 
 /** Exercises memory grid source through its observable behavior and failure cases. */
 class MemoryGridSourceTest {
+
+    /** Creates the MemoryGridSourceTest fixture. */
+    MemoryGridSourceTest() {}
+
     /**
      * Test data carrying id, name, quantity, price for {@code MemoryGridSourceTest}.
      *

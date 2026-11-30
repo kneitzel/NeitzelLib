@@ -6,21 +6,24 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.PreMatching;
 import jakarta.ws.rs.ext.Provider;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A JAX-RS filter that logs the details of incoming HTTP requests before they are processed by the application.
  * This filter is annotated with {@code @Provider} to indicate it is a JAX-RS extension,
- * {@code @PreMatching} to specify it should run before the matching phase, and
- * {@code @Slf4j} for automatic logging using Lombok's {@code @Log} annotation.
+ * and {@code @PreMatching} to specify it should run before the matching phase.
  * It has a user priority level of {@link Priorities#USER}, which means it is executed after
  * but still within the standard processing chain.
  */
 @Provider
 @PreMatching
-@Slf4j
 @Priority(Priorities.USER)
 public class IncomingRequestFilter implements ContainerRequestFilter {
+
+    /** Diagnostics for incoming request processing. */
+    private static final Logger log = LoggerFactory.getLogger(IncomingRequestFilter.class);
+
 
     /**
      * Constructs a new {@code IncomingRequestFilter} instance.

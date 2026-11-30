@@ -32,6 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Floating commands are exercised through visible tab menus and public layout state. */
 class FloatingTabsByMenuTest {
+
+    /** Creates the FloatingTabsByMenuTest fixture. */
+    FloatingTabsByMenuTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

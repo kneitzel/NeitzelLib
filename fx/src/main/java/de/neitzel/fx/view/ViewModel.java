@@ -39,7 +39,8 @@ import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The object a View binds to, built at runtime for one Model instance.
@@ -73,8 +74,11 @@ import lombok.extern.slf4j.Slf4j;
  * status bar unless the developer asks. {@link MessagePopup#showNewMessages} shows each newly added
  * Message in a dialog. An in-place update does not.
  */
-@Slf4j
 public class ViewModel {
+
+    /** View-model binding and execution diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(ViewModel.class);
+
 
     /**
      * The Model instance this ViewModel was built for.

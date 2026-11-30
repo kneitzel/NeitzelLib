@@ -37,7 +37,7 @@ public final class ThemeManager implements AutoCloseable {
     /** Current choice or set of choices. */
     private final ReadOnlyObjectWrapper<Theme> selected =
             new ReadOnlyObjectWrapper<>(Theme.light());
-    /** Exception explaining the unsuccessful operation. */
+    /** Exposes exception explaining the unsuccessful operation for JavaFX observation and binding. */
     private final ReadOnlyObjectWrapper<Failure> failure = new ReadOnlyObjectWrapper<>();
     /** Preflight hook consulted before applying a stylesheet change. */
     private Consumer<Scene> installationCheck = scene -> {};
@@ -76,11 +76,6 @@ public final class ThemeManager implements AutoCloseable {
         return selected.getReadOnlyProperty();
     }
 
-    /**
-     * Exposes exception explaining the unsuccessful operation for JavaFX observation and binding.
-     *
-     * @return observable exception explaining the unsuccessful operation
-     */
     public ReadOnlyObjectProperty<Failure> failureProperty() {
         return failure.getReadOnlyProperty();
     }

@@ -23,6 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  */
 class KeepAControlAfterTheColumnsTest {
 
+    /** Creates the KeepAControlAfterTheColumnsTest fixture. */
+    KeepAControlAfterTheColumnsTest() {}
+
     /**
      * Starts the JavaFX toolkit once for this class.
      * @throws InterruptedException if the waiting thread is interrupted

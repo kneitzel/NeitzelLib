@@ -9,6 +9,10 @@ import org.junit.jupiter.api.extension.ParameterResolver;
 
 /** Manages JavaFX fixture startup, parameter injection and teardown around Jupiter tests. */
 final class FxExtension implements BeforeEachCallback, AfterEachCallback, ParameterResolver {
+
+    /** Creates an instance of {@code FxExtension}. */
+    FxExtension() {}
+
     /** Jupiter store namespace isolating fixture state. */
     private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(FxExtension.class);
 

@@ -62,6 +62,10 @@ public final class GridApplicationConfiguration {
 
     /** Holds the pending writes and revision tracking for one storage key. */
     private static final class Slot {
+
+        /** Creates an instance of {@code Slot}. */
+        private Slot() {}
+
         /** Serializes storage operations for this configuration slot. */
         final java.util.concurrent.locks.ReentrantLock io =
                 new java.util.concurrent.locks.ReentrantLock();

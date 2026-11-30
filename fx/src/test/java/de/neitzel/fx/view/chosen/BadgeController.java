@@ -8,4 +8,7 @@ import de.neitzel.fx.view.ViewModelClass;
 
 @ViewModelClass(BadgeViewModel.class)
 public class BadgeController {
+
+    /** Creates the BadgeController fixture. */
+    public BadgeController() {}
 }

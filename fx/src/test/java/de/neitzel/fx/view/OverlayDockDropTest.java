@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** An overlay rail previews a drop without changing which overlay is open. */
 class OverlayDockDropTest {
+
+    /** Creates the OverlayDockDropTest fixture. */
+    OverlayDockDropTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

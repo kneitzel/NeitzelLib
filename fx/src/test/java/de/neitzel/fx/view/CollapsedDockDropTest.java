@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A collapsed tool rail is a destination without opening merely for a preview. */
 class CollapsedDockDropTest {
+
+    /** Creates the CollapsedDockDropTest fixture. */
+    CollapsedDockDropTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

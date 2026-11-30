@@ -27,6 +27,10 @@ import java.util.concurrent.atomic.*;
 
 /** Exercises data grid fxml through its observable behavior and failure cases. */
 class DataGridFxmlTest {
+
+    /** Creates the DataGridFxmlTest fixture. */
+    DataGridFxmlTest() {}
+
     /**
      * Test data carrying id, text, count for {@code DataGridFxmlTest}.
      *
@@ -40,6 +44,10 @@ class DataGridFxmlTest {
     @Getter
     @Setter
     public static class Model {
+
+        /** Creates the Model fixture. */
+        public Model() {}
+
         /** Rows participating in this result. */
         private List<Item> rows = new ArrayList<>();
         /** Number of product units represented by the row. */

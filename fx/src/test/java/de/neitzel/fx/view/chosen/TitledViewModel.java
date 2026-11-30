@@ -11,6 +11,8 @@ import javafx.beans.property.StringProperty;
 public class TitledViewModel extends ViewModel {
 
     /**
+     * Returns the title property a binding element addresses by name.
+     * <p>
      * The title this view model adds beside the model attributes.
      */
     private final StringProperty title = new SimpleStringProperty();
@@ -26,11 +28,6 @@ public class TitledViewModel extends ViewModel {
         title.set("titled-" + person.getName());
     }
 
-    /**
-     * Returns the title property a binding element addresses by name.
-     *
-     * @return the title property
-     */
     public StringProperty titleProperty() {
         return title;
     }

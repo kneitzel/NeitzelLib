@@ -17,6 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore floating roots through its observable behavior and failure cases. */
 class RestoreFloatingRootsTest {
+
+    /** Creates the RestoreFloatingRootsTest fixture. */
+    RestoreFloatingRootsTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

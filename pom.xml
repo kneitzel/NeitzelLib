@@ -310,15 +310,18 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <version>${maven.javadoc.plugin}</version>
+                <configuration>
+                    <!-- Keep generated main sources separate from the handwritten test sources. -->
+                    <sourcepath>${project.basedir}/src/main/javadoc</sourcepath>
+                    <javadocDirectory>${project.build.directory}/delombok</javadocDirectory>
+                    <testJavadocDirectory>${project.build.testSourceDirectory}</testJavadocDirectory>
+                </configuration>
                 <executions>
                     <execution>
                         <id>attach-javadocs</id>
                         <goals>
                             <goal>jar</goal>
                         </goals>
-                        <configuration>
-                            <sourcepath>${project.build.directory}/delombok</sourcepath>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>

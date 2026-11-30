@@ -15,6 +15,9 @@ import lombok.Setter;
 @Setter
 public class ComputedBinding {
 
+    /** Creates an instance of {@code ComputedBinding}. */
+    public ComputedBinding() {}
+
     /**
      * The {@code fx:id} of the control that receives the method result.
      * @return target control identifier or node used by the binding

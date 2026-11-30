@@ -10,6 +10,10 @@ import java.util.concurrent.*;
 
 /** Exercises demo resources through its observable behavior and failure cases. */
 class DemoResourcesTest {
+
+    /** Creates the DemoResourcesTest fixture. */
+    DemoResourcesTest() {}
+
     /** Checks that independent cleanup continues and preserves failures. */
     @Test
     void independentCleanupContinuesAndPreservesFailures() {

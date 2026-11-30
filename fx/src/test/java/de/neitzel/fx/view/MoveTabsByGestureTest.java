@@ -44,6 +44,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** User gestures operate on visible tab headers and the public docking state. */
 class MoveTabsByGestureTest {
+
+    /** Creates the MoveTabsByGestureTest fixture. */
+    MoveTabsByGestureTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

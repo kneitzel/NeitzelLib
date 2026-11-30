@@ -18,6 +18,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises restore floating failure through its observable behavior and failure cases. */
 class RestoreFloatingFailureTest {
+
+    /** Creates the RestoreFloatingFailureTest fixture. */
+    RestoreFloatingFailureTest() {}
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *
