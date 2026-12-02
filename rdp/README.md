@@ -8,7 +8,15 @@ desktop activation, ordered pixel and cursor updates, and one terminal result.
 Select `NTLM_V2` for a Windows local account and use the Windows computer name
 as the domain. Select `KERBEROS` for a domain account with a Java Kerberos realm
 and a registered TERMSRV service principal. Both mechanisms use NLA and
-require a TLS trust store and a matching Windows endpoint name. The password
+check the configured Windows name against the TLS certificate. NTLMv2 also
+supports a blank Windows name when the caller provides an explicit TCP
+address and fingerprint approval policy. In that mode the policy receives the
+fingerprint and certificate subject, with the JVM trust flag set to false.
+By default the session uses the JVM trust store. Applications can use
+`options.withCertificateApproval(approval)` to decide trust using the JVM
+chain validation result and the leaf's SHA-256 fingerprint after TLS and before
+CredSSP. Use `options.viaAddress(address)`
+to supply a TCP host independently of the Windows identity. The password
 source transfers a fresh character array to the authentication worker, which
 clears it after use.
 

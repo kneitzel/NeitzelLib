@@ -5,8 +5,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 
 import com.jcraft.jsch.JSchException;
 
@@ -20,23 +25,30 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 /** Standalone desktop example using the Java RDP session and reusable FX view. */
 public final class RdpExample extends Application {
     /** Remote certificate and service name. */
     private final TextField host = new TextField();
-    /** Windows-side port, reached directly or through SSH. */
+    /** Network address reached directly or from the optional SSH server. */
+    private final TextField address = new TextField();
+    /** TCP port at the supplied address. */
     private final TextField port = new TextField("3389");
     /** Windows domain or host holding the local account. */
     private final TextField domain = new TextField();
@@ -64,8 +76,6 @@ public final class RdpExample extends Application {
     private final PasswordField sshPassphrase = new PasswordField();
     /** OpenSSH trust file used to verify the jump host. */
     private final TextField knownHosts = new TextField("~/.ssh/known_hosts");
-    /** Target address relative to the SSH server. */
-    private final TextField forwardHost = new TextField("127.0.0.1");
     /** Starts a new connection. */
     private final Button connect = new Button("Connect");
     /** Cancels or disconnects the current attempt. */
@@ -74,6 +84,9 @@ public final class RdpExample extends Application {
     private final Label status = new Label("Enter the Windows connection details.");
     /** Reusable remote desktop. */
     private final RdpDesktopView desktop = new RdpDesktopView();
+    /** Persisted approvals shared by attempts in this application. */
+    private final CertificatePins pins = new CertificatePins(
+            Preferences.userNodeForPackage(RdpExample.class).node("certificate-pins"));
     /** Connection attempt currently owned by the FX thread. */
     private Attempt attempt;
 
@@ -90,17 +103,18 @@ public final class RdpExample extends Application {
         authentication.setValue(RdpOptions.Authentication.NTLM_V2);
         graphics.getItems().setAll(Display.values());
         graphics.setValue(Display.CLASSIC);
-        host.setPromptText("Windows certificate name");
+        host.setPromptText("Required for Kerberos");
+        address.setPromptText("Defaults to Windows name");
         domain.setPromptText("Domain or Windows computer name");
         disconnect.setDisable(true);
         var form = new GridPane(8, 8);
         form.setPadding(new Insets(10));
-        form.addRow(0, new Label("Windows host"), host, new Label("RDP port"), port,
-                new Label("Authentication"), authentication);
+        form.addRow(0, new Label("Windows name"), host, new Label("Connection address"), address,
+                new Label("TCP port"), port);
         form.addRow(1, new Label("Domain"), domain, new Label("User"), user, new Label("Layout"), layout);
         form.addRow(2, new Label("Password"), password, new HBox(8, connect, disconnect), new Label("Display"),
                 graphics);
-        form.add(useSsh, 0, 3, 6, 1);
+        form.addRow(3, new Label("Authentication"), authentication, useSsh);
         form.add(sshForm(stage), 0, 4, 6, 1);
         form.add(status, 0, 5, 6, 1);
         connect.setOnAction(event -> open());
@@ -132,7 +146,7 @@ public final class RdpExample extends Application {
                 new Label("SSH user"), sshUser);
         fields.addRow(1, new Label("Private key"), new HBox(6, sshKey, browse),
                 new Label("Key passphrase"), sshPassphrase);
-        fields.addRow(2, new Label("Known hosts"), knownHosts, new Label("RDP target from SSH"), forwardHost);
+        fields.addRow(2, new Label("Known hosts"), knownHosts);
         fields.visibleProperty().bind(useSsh.selectedProperty());
         fields.managedProperty().bind(fields.visibleProperty());
         return fields;
@@ -149,10 +163,18 @@ public final class RdpExample extends Application {
                 return;
             }
             var current = new Attempt();
-            var options = new RdpOptions(host.getText().strip(), Integer.parseInt(port.getText().strip()),
+            String name = host.getText().strip();
+            String destination = address.getText().isBlank() ? name : address.getText().strip();
+            int tcpPort = Integer.parseInt(port.getText().strip());
+            var ssh = useSsh.isSelected() ? sshSettings(destination) : null;
+            String endpoint = destination + ":" + tcpPort
+                    + (ssh == null ? "" : " via SSH " + ssh.user() + "@" + ssh.host() + ":" + ssh.port());
+            String pinKey = pinKey(name, destination, tcpPort, ssh);
+            var options = new RdpOptions(name, tcpPort,
                     domain.getText().strip(), user.getText().strip(), current::takePassword,
-                    layout.getValue(), 1280, 720, Duration.ofSeconds(30), authentication.getValue());
-            var ssh = useSsh.isSelected() ? sshSettings() : null;
+                    layout.getValue(), 1280, 720, Duration.ofMinutes(2), authentication.getValue(),
+                    0, destination, (fingerprint, trustedByJvm, subject) ->
+                            approveCertificate(current, pinKey, endpoint, fingerprint, trustedByJvm, subject));
             var display = graphics.getValue();
             current.password.set(password.getText().toCharArray());
             password.clear();
@@ -174,14 +196,133 @@ public final class RdpExample extends Application {
         }
     }
 
-    /** @return SSH settings copied on the JavaFX thread */
-    private SshForward.Settings sshSettings() {
+    /**
+     * Reads SSH routing and authentication settings on the JavaFX thread.
+     * @param destination RDP address relative to the SSH server
+     * @return settings copied from the form
+     */
+    private SshForward.Settings sshSettings(String destination) {
         if (sshKey.getText().isBlank() || knownHosts.getText().isBlank()) {
             throw new IllegalArgumentException("Select an SSH private key and known-hosts file.");
         }
         return new SshForward.Settings(sshHost.getText().strip(), Integer.parseInt(sshPort.getText().strip()),
                 sshUser.getText().strip(), path(sshKey.getText()), path(knownHosts.getText()),
-                forwardHost.getText().strip());
+                destination);
+    }
+
+    /**
+     * Identifies a direct, externally forwarded or app-managed SSH connection.
+     * @param name expected Windows name
+     * @param address network destination as entered in the form
+     * @param port TCP port as entered in the form
+     * @param ssh jump host settings, or null for a direct connection
+     * @return preference key independent of transient tunnel ports and credentials
+     */
+    private static String pinKey(String name, String address, int port, SshForward.Settings ssh) {
+        String identity = name.toLowerCase(Locale.ROOT);
+        String destination = address.toLowerCase(Locale.ROOT);
+        String portText = Integer.toString(port);
+        return ssh == null ? CertificatePins.key("tcp", identity, destination, portText)
+                : CertificatePins.key("ssh", identity, destination, portText, ssh.host().toLowerCase(Locale.ROOT),
+                        Integer.toString(ssh.port()), ssh.user());
+    }
+
+    /**
+     * Resolves the peer's trust on the protocol worker before Windows authentication.
+     * @param current connection attempt owning the approval
+     * @param key connection-specific preference key
+     * @param endpoint display name for the network route
+     * @param fingerprint fingerprint from the completed handshake
+     * @param trustedByJvm whether the configured name and chain passed verification
+     * @param subject subject of the presented certificate
+     * @return whether the worker may proceed to CredSSP
+     * @throws InterruptedException if the session ends while awaiting approval
+     */
+    private boolean approveCertificate(Attempt current, String key, String endpoint,
+                                       String fingerprint, boolean trustedByJvm, String subject)
+            throws InterruptedException {
+        try {
+            String previous = pins.read(key);
+            if (CertificatePins.isTrusted(previous, fingerprint, trustedByJvm)) {
+                return true;
+            }
+            var answer = new CompletableFuture<CertificateDecision>();
+            Platform.runLater(() -> showCertificatePrompt(current, endpoint, subject, previous, fingerprint, answer));
+            var decision = answer.get();
+            if (decision == CertificateDecision.DENY) {
+                current.certificateError = "Windows certificate was not approved.";
+                return false;
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException();
+            }
+            if (decision == CertificateDecision.SAVE) {
+                pins.save(key, previous, fingerprint);
+            }
+            return true;
+        } catch (BackingStoreException | SecurityException | ExecutionException failure) {
+            current.certificateError = "Could not save Windows certificate approval.";
+            return false;
+        }
+    }
+
+    /**
+     * Offers an explicit decision before Windows authentication.
+     * @param current connection attempt owning the dialog
+     * @param endpoint display name for the network route
+     * @param subject subject of the presented certificate
+     * @param previous saved fingerprint, or null on first use
+     * @param fingerprint fingerprint from the completed handshake
+     * @param answer decision awaited by the protocol worker
+     */
+    private void showCertificatePrompt(Attempt current, String endpoint, String subject, String previous,
+                                       String fingerprint, CompletableFuture<CertificateDecision> answer) {
+        if (attempt != current) {
+            answer.complete(CertificateDecision.DENY);
+            return;
+        }
+        var once = new ButtonType("Trust once", ButtonBar.ButtonData.OTHER);
+        var save = new ButtonType("Trust and save", ButtonBar.ButtonData.OTHER);
+        var dialog = new Alert(Alert.AlertType.WARNING, "", once, save, ButtonType.CANCEL);
+        dialog.initOwner(connect.getScene().getWindow());
+        dialog.initModality(Modality.WINDOW_MODAL);
+        dialog.setTitle("Verify Windows certificate");
+        dialog.setHeaderText(previous == null ? "New Windows certificate" : "Windows certificate changed");
+        var fingerprints = new TextArea("Certificate subject: " + subject + "\nConnection: " + endpoint
+                + (previous == null ? "" : "\nSaved SHA-256: " + previous)
+                + "\nPresented SHA-256: " + fingerprint
+                + "\nCompare the fingerprint with the certificate on Windows before trusting it.");
+        fingerprints.setEditable(false);
+        fingerprints.setWrapText(true);
+        fingerprints.setPrefColumnCount(52);
+        fingerprints.setPrefRowCount(7);
+        dialog.getDialogPane().setContent(fingerprints);
+        current.certificateDialog = dialog;
+        status.setText("Waiting for Windows certificate approval…");
+        dialog.setOnHidden(event -> {
+            current.certificateDialog = null;
+            var selected = dialog.getResult();
+            if (attempt != current || selected == null) {
+                answer.complete(CertificateDecision.DENY);
+            } else if (selected == once) {
+                answer.complete(CertificateDecision.ONCE);
+            } else if (selected == save) {
+                answer.complete(CertificateDecision.SAVE);
+            } else {
+                answer.complete(CertificateDecision.DENY);
+            }
+        });
+        dialog.show();
+    }
+
+    /** Scope of the user's certificate approval. */
+    private enum CertificateDecision {
+        /** Ends the attempt before sign-in. */
+        DENY,
+        /** Authorizes this attempt without changing remembered trust. */
+        ONCE,
+        /** Saves the fingerprint and authorizes this attempt. */
+        SAVE
     }
 
     /**
@@ -269,8 +410,11 @@ public final class RdpExample extends Application {
                 disconnect.setText("Disconnect");
                 desktop.requestFocus();
             }
-            case RdpEvent.Ended ended -> finish(ended.reason().name().replace('_', ' ') + " · " + ended.stage()
-                    + (ended.serverCode().isPresent() ? " · 0x" + Long.toHexString(ended.serverCode().getAsLong()) : ""));
+            case RdpEvent.Ended ended -> finish(ended.reason() == RdpEvent.Reason.CERTIFICATE
+                    && attempt != null && attempt.certificateError != null ? attempt.certificateError
+                    : ended.reason().name().replace('_', ' ') + " · " + ended.stage()
+                            + (ended.serverCode().isPresent() ? " · 0x"
+                                    + Long.toHexString(ended.serverCode().getAsLong()) : ""));
             default -> { }
         }
     }
@@ -307,6 +451,10 @@ public final class RdpExample extends Application {
         private Thread forwarding;
         /** RDP session handle owned by the FX thread. */
         private RdpSession session;
+        /** Visible certificate prompt owned by the FX thread. */
+        private Alert certificateDialog;
+        /** Optional message from the protocol worker explaining a declined approval. */
+        private volatile String certificateError;
 
         /** @return the password transferred to the RDP worker */
         char[] takePassword() {
@@ -319,6 +467,9 @@ public final class RdpExample extends Application {
 
         /** Clears unused credentials, closes RDP and wakes the SSH worker. */
         void close() {
+            if (certificateDialog != null) {
+                certificateDialog.hide();
+            }
             char[] unused = password.getAndSet(null);
             if (unused != null) {
                 Arrays.fill(unused, '\0');

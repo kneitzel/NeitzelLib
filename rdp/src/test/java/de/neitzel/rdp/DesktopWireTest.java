@@ -52,6 +52,35 @@ class DesktopWireTest {
         }
     }
 
+    /**
+     * An unnamed NTLM endpoint must send an empty client-supplied target name.
+     * @throws Exception if the challenge cannot be encoded
+     */
+    @Test
+    void encodesAnEmptyNtlmTargetNameForFingerprintOnlyTrust() throws Exception {
+        var target = new RdpOptions("", 3389, "EXAMPLE", "test", () -> new char[] {'x'},
+                RdpOptions.Layout.US, 1280, 720, java.time.Duration.ofSeconds(2),
+                RdpOptions.Authentication.NTLM_V2, 0, "127.0.0.1", (fingerprint, trusted, subject) -> true);
+        byte[] challenge = hex("4e544c4d53535000020000000000000000000000310208200102030405060708"
+                + "0000000000000000100010003000000001000200480002000200440000000000");
+        try (var context = new NtlmContext(target, new char[] {'x'})) {
+            context.step(new byte[0]);
+            var authenticate = ByteBuffer.wrap(context.step(challenge)).order(ByteOrder.LITTLE_ENDIAN);
+            int ntResponseOffset = authenticate.getInt(24);
+            // Skip NTProofStr and the fixed client challenge fields before the AV pairs.
+            authenticate.position(ntResponseOffset + 16 + 28);
+            for (int id; (id = Short.toUnsignedInt(authenticate.getShort())) != 0; ) {
+                int length = Short.toUnsignedInt(authenticate.getShort());
+                if (id == 9) {
+                    assertEquals(0, length);
+                    return;
+                }
+                authenticate.position(authenticate.position() + length);
+            }
+            throw new AssertionError("Missing NTLM target name AV pair");
+        }
+    }
+
     /** Checks the protected security-mode echo and current minimal licensing result. */
     @Test
     void parsesGccAndBaselineLicense() throws Exception {

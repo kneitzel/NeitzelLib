@@ -10,6 +10,7 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.security.spec.PKCS8EncodedKeySpec;
@@ -21,6 +22,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,6 +95,109 @@ class SecureTransportTest {
         checkTls("localhost", "peer.pem", clientTrust(true), SecureTransport.Mode.HYBRID_EX, null, true);
         checkTls("127.0.0.1", "peer.pem", clientTrust(true), SecureTransport.Mode.HYBRID_EX,
                 RdpEvent.Reason.CERTIFICATE, true);
+    }
+
+    /**
+     * Checks an independent TCP address and approves the fingerprint of the peer that completed TLS.
+     * @throws Exception if the loopback transport or certificate fixture fails
+     */
+    @Test
+    void approvesTheLeafFingerprintWhileKeepingTheWindowsName() throws Exception {
+        String fingerprint = HexFormat.ofDelimiter(":").withUpperCase().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(certificate("peer.pem").getEncoded()));
+        var approvals = new java.util.concurrent.atomic.AtomicInteger();
+        checkTls("localhost", "peer.pem", null, SecureTransport.Mode.HYBRID_EX, null, false,
+                options -> options.viaAddress("127.0.0.1").withCertificateApproval((presented, trustedByJvm, subject) -> {
+                    assertEquals(fingerprint, presented);
+                    assertFalse(trustedByJvm);
+                    approvals.incrementAndGet();
+                    return true;
+                }), false);
+        assertEquals(1, approvals.get());
+    }
+
+    /**
+     * Reports trusted CA certificates to the application policy before sign-in.
+     * @throws Exception if the loopback transport or certificate fixture fails
+     */
+    @Test
+    void reportsWhenTheJvmTrustsThePeer() throws Exception {
+        var approvals = new java.util.concurrent.atomic.AtomicInteger();
+        checkTls("localhost", "peer.pem", clientTrust(true), SecureTransport.Mode.HYBRID_EX, null, false,
+                options -> options.viaAddress("127.0.0.1").withCertificateApproval((fingerprint, trustedByJvm, subject) -> {
+                    assertTrue(trustedByJvm);
+                    approvals.incrementAndGet();
+                    return true;
+                }), false);
+        assertEquals(1, approvals.get());
+    }
+
+    /**
+     * An unnamed endpoint must approve its fingerprint even if the CA is already trusted.
+     * @throws Exception if the loopback transport or certificate fixture fails
+     */
+    @Test
+    void requiresFingerprintApprovalWithoutWindowsName() throws Exception {
+        String fingerprint = HexFormat.ofDelimiter(":").withUpperCase().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(certificate("peer.pem").getEncoded()));
+        var approvals = new java.util.concurrent.atomic.AtomicInteger();
+        checkTls("127.0.0.1", "peer.pem", clientTrust(true), SecureTransport.Mode.HYBRID_EX, null, false,
+                options -> unnamed(options, RdpOptions.Authentication.NTLM_V2, (presented, trustedByJvm, subject) -> {
+                    assertEquals(fingerprint, presented);
+                    assertFalse(trustedByJvm);
+                    assertTrue(subject.contains("CN=localhost"));
+                    approvals.incrementAndGet();
+                    return true;
+                }), false);
+        assertEquals(1, approvals.get());
+        checkTls("127.0.0.1", "peer.pem", null, SecureTransport.Mode.HYBRID,
+                RdpEvent.Reason.CERTIFICATE, false, options -> unnamed(options,
+                        RdpOptions.Authentication.NTLM_V2, (presented, trusted, subject) -> false), true);
+    }
+
+    /** Kerberos and connections without an approval policy require an expected Windows name. */
+    @Test
+    void rejectsUnnamedKerberosAndUncheckedNtlm() {
+        var options = options("127.0.0.1", 3389, Duration.ofSeconds(2));
+        assertThrows(IllegalArgumentException.class, () -> unnamed(options, RdpOptions.Authentication.KERBEROS,
+                (fingerprint, trusted, subject) -> true));
+        assertThrows(IllegalArgumentException.class, () -> unnamed(options, RdpOptions.Authentication.NTLM_V2, null));
+    }
+
+    /**
+     * Copies the fixture with a TCP endpoint independent of the Windows identity.
+     * @param options original endpoint settings
+     * @param authentication authentication mechanism to validate
+     * @param approval fingerprint policy supplied to the session
+     * @return fingerprint-only options
+     */
+    private static RdpOptions unnamed(RdpOptions options, RdpOptions.Authentication authentication,
+                                      RdpOptions.CertificateApproval approval) {
+        return new RdpOptions("", options.port(), options.domain(), options.user(), options.password(),
+                options.layout(), options.width(), options.height(), options.timeout(), authentication,
+                0, "127.0.0.1", approval);
+    }
+
+    /**
+     * Checks that rejected, wrong-name and expired certificates stop authentication before credentials.
+     * @throws Exception if the loopback transport or certificate fixture fails
+     */
+    @Test
+    void stopsBeforeCredSspIfTheCertificateCannotBeApproved() throws Exception {
+        var mode = SecureTransport.Mode.HYBRID;
+        var rejected = RdpEvent.Reason.CERTIFICATE;
+        checkTls("localhost", "peer.pem", null, mode, rejected, false,
+                options -> options.viaAddress("127.0.0.1")
+                        .withCertificateApproval((fingerprint, trusted, subject) -> false), true);
+        RdpOptions.CertificateApproval mustNotAsk = (fingerprint, trusted, subject) -> {
+            throw new AssertionError("Invalid certificates must fail before asking the operator");
+        };
+        checkTls("127.0.0.1", "peer.pem", null, mode, rejected, false,
+                options -> options.withCertificateApproval(mustNotAsk), true);
+        checkTls("localhost", "expired.pem", null, mode, rejected, false,
+                options -> options.viaAddress("127.0.0.1").withCertificateApproval(mustNotAsk), true);
+        checkTls("localhost", "expired.pem", null, mode, rejected, false,
+                options -> unnamed(options, RdpOptions.Authentication.NTLM_V2, mustNotAsk), true);
     }
 
     /** Cancels the session during negotiation and during a TLS read. */
@@ -162,6 +268,24 @@ class SecureTransportTest {
      */
     private static void checkTls(String host, String certificate, TrustManager[] trust,
                                  SecureTransport.Mode mode, RdpEvent.Reason failure, boolean forward) throws Exception {
+        checkTls(host, certificate, trust, mode, failure, forward, UnaryOperator.identity(), false);
+    }
+
+    /**
+     * Exercises the transport with optional fingerprint approval and the actual sign-in entry point.
+     * @param host name the client validates
+     * @param certificate test leaf to present
+     * @param trust explicit trust managers for regular TLS cases
+     * @param mode mode returned by the peer
+     * @param failure expected failure or null on success
+     * @param forward whether to use the listener as a forwarded port
+     * @param configure additional route and certificate settings
+     * @param authenticate whether to run the sign-in entry point on the failure path
+     * @throws Exception if the fixture or transport cannot run
+     */
+    private static void checkTls(String host, String certificate, TrustManager[] trust,
+                                 SecureTransport.Mode mode, RdpEvent.Reason failure, boolean forward,
+                                 UnaryOperator<RdpOptions> configure, boolean authenticate) throws Exception {
         var tls = serverContext(certificate);
         try (var listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
              var transport = new SecureTransport()) {
@@ -188,15 +312,24 @@ class SecureTransportTest {
             });
             Thread.startVirtualThread(server);
             int port = listener.getLocalPort();
-            var options = forward ? options(host, 3389, Duration.ofSeconds(2)).viaLocalPort(port)
-                    : options(host, port, Duration.ofSeconds(2));
+            var options = configure.apply(forward ? options(host, 3389, Duration.ofSeconds(2)).viaLocalPort(port)
+                    : options(host, port, Duration.ofSeconds(2)));
             if (failure == null) {
                 var connected = transport.connect(options, ignored -> { }, trust);
                 assertEquals(mode, connected.mode());
                 assertEquals(42, connected.socket().getInputStream().read());
             } else {
-                var error = assertThrows(RdpFailure.class,
-                        () -> transport.connect(options, ignored -> { }, trust));
+                var error = assertThrows(RdpFailure.class, () -> {
+                    if (authenticate) {
+                        transport.authenticate(options, stage -> {
+                            if (stage == RdpEvent.Stage.AUTHENTICATING) {
+                                throw new AssertionError("Certificate rejection must precede CredSSP");
+                            }
+                        });
+                    } else {
+                        transport.connect(options, ignored -> { }, trust);
+                    }
+                });
                 assertEquals(failure, error.reason);
             }
             server.get(3, TimeUnit.SECONDS);

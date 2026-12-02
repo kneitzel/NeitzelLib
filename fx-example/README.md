@@ -138,14 +138,29 @@ primary launcher on Windows or Linux. For a development launch, after
 building the matching reactor artifacts in an isolated Maven repository, use
 `./mvnw -f fx-example/pom.xml javafx:run -Dmain.class=de.neitzel.fx.example.rdp.RdpLauncher`.
 
-Enter the Windows name from its TLS certificate and the direct or forwarded
-TCP port. For a local account, select NTLM_V2 and enter the Windows computer
+**Windows name** is optional with **NTLM_V2** and required with **KERBEROS**.
+For a manual SSH forward, enter the local listener in **Connection address**
+and **TCP port**, for example `127.0.0.1` and `47300`. For **Connect through SSH**,
+enter the RDP address and port as reached from the SSH server. When you
+supply a Windows name, an empty connection address uses that name.
+
+The app proceeds without a dialog if the certificate passes JVM trust
+validation or matches the fingerprint saved for the connection. For an
+unknown certificate or a change to a saved fingerprint, the app shows
+the presented SHA-256 fingerprint before sign-in. Compare it with the
+certificate verified on Windows. Choose **Trust once** for this session or
+**Trust and save** to store the fingerprint per Windows name and connection
+route in local preferences. A change to a saved fingerprint shows both
+fingerprints and requires approval even if the new chain is trusted.
+The certificate must be within its validity period and match the Windows name
+when supplied. With NTLMv2 and no Windows name, trust is based on the
+fingerprint alone, including when the issuing CA is trusted. The dialog shows
+the certificate subject and fingerprint so you can verify the peer.
+
+For a local account, select NTLM_V2 and enter the Windows computer
 name as the domain. For a domain account, select KERBEROS and configure the
-realm and KDC for the Java process. Both paths use CredSSP. The session
-uses the JVM's trust store and checks the Windows name. For an SSH loopback
-forward, arrange local resolution of that Windows name to the forwarded
-address and load its trusted certificate or CA into the JVM trust store.
-Enter the password in the app. The example uses a single aspect-fit desktop
+realm and KDC for the Java process. Both paths use CredSSP. Enter the password
+in the app. The example uses a single aspect-fit desktop
 and the selected US or German keyboard layout.
 
 The **Display** control defaults to **Classic**. Select **RDP graphics (non-AVC)**

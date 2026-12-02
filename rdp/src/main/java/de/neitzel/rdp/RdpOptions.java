@@ -7,7 +7,7 @@ import java.util.Objects;
  * Options for one desktop connection. The password source is called by the protocol
  * worker after TLS verifies the endpoint. Keep it available until authentication completes.
  *
- * @param host Windows identity for TLS and CredSSP, also used for direct TCP
+ * @param host Windows identity for TLS and CredSSP, or empty for fingerprint-only NTLMv2
  * @param port Windows-side TCP port, normally 3389
  * @param domain Windows account domain
  * @param user Windows user name
@@ -18,15 +18,28 @@ import java.util.Objects;
  * @param timeout time allowed to reach the first active desktop
  * @param authentication explicitly selected Windows authentication mechanism
  * @param localForwardPort optional IPv4 loopback TCP port, or zero for direct TCP
+ * @param connectionAddress TCP host name or address when no local forward is selected
+ * @param certificateApproval optional endpoint policy combining JVM trust and leaf fingerprints
  */
 public record RdpOptions(String host, int port, String domain, String user, PasswordSource password,
                          Layout layout, int width, int height, Duration timeout, Authentication authentication,
-                         int localForwardPort) {
+                         int localForwardPort, String connectionAddress, CertificateApproval certificateApproval) {
 
     /** Validates the requested connection and desktop. */
     public RdpOptions {
-        if (Objects.requireNonNull(host).isBlank() || Objects.requireNonNull(user).isBlank()) {
-            throw new IllegalArgumentException("Host and user must be supplied");
+        host = Objects.requireNonNull(host).strip();
+        Objects.requireNonNull(authentication);
+        if (host.isEmpty() && authentication == Authentication.KERBEROS) {
+            throw new IllegalArgumentException("Kerberos requires the Windows name");
+        }
+        if (host.isEmpty() && certificateApproval == null) {
+            throw new IllegalArgumentException("Fingerprint approval is required without a Windows name");
+        }
+        if (Objects.requireNonNull(user).isBlank()) {
+            throw new IllegalArgumentException("A Windows user must be supplied");
+        }
+        if (Objects.requireNonNull(connectionAddress).isBlank()) {
+            throw new IllegalArgumentException("A connection address must be supplied");
         }
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 1 and 65535");
@@ -39,10 +52,30 @@ public record RdpOptions(String host, int port, String domain, String user, Pass
         Objects.requireNonNull(password);
         Objects.requireNonNull(layout);
         Objects.requireNonNull(timeout);
-        Objects.requireNonNull(authentication);
         if (timeout.isNegative() || timeout.isZero()) {
             throw new IllegalArgumentException("Connection timeout must be positive");
         }
+    }
+
+    /**
+     * Configures an endpoint using the JVM trust store.
+     * @param host Windows identity and default TCP address
+     * @param port TCP port
+     * @param domain Windows account domain
+     * @param user Windows user name
+     * @param password transient password source
+     * @param layout keyboard layout
+     * @param width requested desktop width
+     * @param height requested desktop height
+     * @param timeout time allowed to reach the first active desktop
+     * @param authentication selected Windows authentication
+     * @param localForwardPort local listener port, or zero for direct TCP
+     */
+    public RdpOptions(String host, int port, String domain, String user, PasswordSource password,
+                      Layout layout, int width, int height, Duration timeout, Authentication authentication,
+                      int localForwardPort) {
+        this(host, port, domain, user, password, layout, width, height, timeout, authentication,
+                localForwardPort, host, null);
     }
 
     /**
@@ -75,7 +108,29 @@ public record RdpOptions(String host, int port, String domain, String user, Pass
             throw new IllegalArgumentException("Local forward port must be between 1 and 65535");
         }
         return new RdpOptions(host, port, domain, user, password, layout, width, height, timeout,
-                authentication, forwardedPort);
+                authentication, forwardedPort, connectionAddress, certificateApproval);
+    }
+
+    /**
+     * Routes direct TCP independently of the expected Windows name.
+     * @param address TCP host name or IP address
+     * @return connection options using that address and keeping the Windows identity
+     */
+    public RdpOptions viaAddress(String address) {
+        return new RdpOptions(host, port, domain, user, password, layout, width, height, timeout,
+                authentication, 0, address, certificateApproval);
+    }
+
+    /**
+     * Selects an endpoint policy that receives the leaf fingerprint and the JVM trust result.
+     * The certificate must be within its validity period. A configured Windows name is
+     * checked against the certificate.
+     * @param approval policy for authorizing the TLS peer
+     * @return connection options using the supplied policy
+     */
+    public RdpOptions withCertificateApproval(CertificateApproval approval) {
+        return new RdpOptions(host, port, domain, user, password, layout, width, height, timeout,
+                authentication, localForwardPort, connectionAddress, Objects.requireNonNull(approval));
     }
 
     /**
@@ -121,6 +176,22 @@ public record RdpOptions(String host, int port, String domain, String user, Pass
          * @return a fresh mutable array owned by the RDP worker
          */
         char[] acquire();
+    }
+
+    /** Authorizes an endpoint before the worker requests any Windows credential. */
+    @FunctionalInterface
+    public interface CertificateApproval {
+        /**
+         * Decides whether the TLS peer's leaf certificate is trusted after the handshake.
+         * The protocol worker may be interrupted while this method waits for a decision.
+         * @param fingerprint uppercase, colon-separated SHA-256 fingerprint of the DER certificate
+         * @param trustedByJvm whether both the configured Windows name and the chain were validated.
+         *                     Always false in fingerprint-only mode.
+         * @param subject subject distinguished name presented by the TLS peer
+         * @return whether the worker may proceed to CredSSP
+         * @throws InterruptedException if the connection ends while awaiting approval
+         */
+        boolean approve(String fingerprint, boolean trustedByJvm, String subject) throws InterruptedException;
     }
 
     /** Keyboard layouts supported by the first client profile. */

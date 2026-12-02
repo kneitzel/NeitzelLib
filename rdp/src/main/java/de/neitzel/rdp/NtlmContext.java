@@ -105,7 +105,8 @@ final class NtlmContext implements CredSsp.Mechanism {
             throw rejected(RdpEvent.Reason.PROTOCOL);
         }
         fields.put(6, littleEnd(new byte[4]).putInt(littleEnd(avFlags).getInt() | 2).array());
-        fields.put(9, unicode("TERMSRV/" + options.host()));
+        // MS-NLMP encodes an absent client-supplied target name as an empty AV pair.
+        fields.put(9, unicode(options.host().isEmpty() ? "" : "TERMSRV/" + options.host()));
         byte[] clientChallenge = random(8);
         var blob = littleEnd(new byte[36 + targetLength(fields)]);
         blob.put((byte) 1).put((byte) 1).position(8);
