@@ -20,7 +20,10 @@ public interface Avc420Decoder extends AutoCloseable {
     /** Supplies a fresh decoder for each graphics surface receiving AVC data. */
     @FunctionalInterface
     interface Factory {
-        /** @return an owned decoder with no stream history */
+        /**
+         * Creates a decoder for a new graphics surface.
+         * @return an owned decoder with no stream history
+         */
         Avc420Decoder open();
     }
 
