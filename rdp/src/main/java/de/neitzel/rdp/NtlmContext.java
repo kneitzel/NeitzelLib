@@ -223,6 +223,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Computes the encoded size of the NTLM target information pairs.
      * @param pairs encoded AV values
      * @return targets' encoded length without EOL
      */
@@ -325,6 +326,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Derives an NTLM session key for the specified direction and purpose.
      * @param key exported session key
      * @param direction protocol direction string
      * @param purpose signing or sealing
@@ -339,6 +341,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Computes the HMAC over the supplied byte segments in order.
      * @param key HMAC key
      * @param parts message chunks
      * @return NTLM HMAC-MD5
@@ -354,6 +357,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Initializes the RC4 cipher for NTLM session protection.
      * @param key RC4 key
      * @return a fresh RC4 cipher, symmetric for wrapping and unwrapping
      * @throws GeneralSecurityException if RC4 cannot be initialized
@@ -365,6 +369,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Wraps bytes for reading little-endian NTLM fields.
      * @param bytes backing buffer
      * @return little-endian wrapper
      */
@@ -373,6 +378,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Allocates an NTLM packet and writes its signature and message type.
      * @param size message length
      * @param type NTLM message type
      * @return buffer positioned after the fixed signature and message type
@@ -382,6 +388,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Encodes an NTLM string as UTF-16LE.
      * @param text Windows Unicode string
      * @return UTF-16LE bytes
      */
@@ -390,6 +397,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Generates the requested number of random bytes for NTLM.
      * @param length requested random byte count
      * @return independent random data
      */
@@ -410,6 +418,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Creates the terminal failure for the specified NTLM rejection reason.
      * @param reason failure category
      * @return sanitized protocol failure
      */
@@ -418,6 +427,7 @@ final class NtlmContext implements CredSsp.Mechanism {
     }
 
     /**
+     * Converts a cryptographic failure into an authentication mechanism error.
      * @param cause underlying crypto failure
      * @return mechanism failure
      */

@@ -19,7 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Exercises lifecycle and ownership using the same session interface a consumer uses. */
 class SessionConnectionTest {
 
-    /** Publishes geometry before input and preserves event and send order. */
+    /** Creates a test instance for the asynchronous session. */
+    SessionConnectionTest() {
+    }
+
+    /**
+     * Publishes geometry before input and preserves event and send order.
+     * @throws InterruptedException if waiting for session events or output is interrupted
+     */
     @Test
     void publishesOrderedEventsAndDrainsInputInOrder() throws InterruptedException {
         var driver = new FakeDriver(c -> {
@@ -86,7 +93,10 @@ class SessionConnectionTest {
         }
     }
 
-    /** Sends a rapid Unicode burst in smaller writes without splitting a pair or overtaking an Enter. */
+    /**
+     * Sends a rapid Unicode burst in smaller writes without splitting a pair or overtaking an Enter.
+     * @throws InterruptedException if waiting for queued writes is interrupted
+     */
     @Test
     void pacesUnicodeOnTheWriterAndPreservesInputOrder() throws InterruptedException {
         var driver = new FakeDriver(c -> c.publish(new RdpEvent.Activated(new RdpEvent.Desktop(8, 6), true)));
@@ -119,7 +129,10 @@ class SessionConnectionTest {
         }
     }
 
-    /** Aborts once and ignores a notification published during driver exit. */
+    /**
+     * Aborts once and ignores a notification published during driver exit.
+     * @throws InterruptedException if waiting for cancellation is interrupted
+     */
     @Test
     void cancellationIsTerminalAndIdempotent() throws InterruptedException {
         var driver = new FakeDriver(c -> c.publish(new RdpEvent.Progress(RdpEvent.Stage.TLS)));
@@ -138,7 +151,10 @@ class SessionConnectionTest {
         }
     }
 
-    /** A suspended desktop rejects input and reactivation installs new bounds. */
+    /**
+     * A suspended desktop rejects input and reactivation installs new bounds.
+     * @throws InterruptedException if waiting for session activation or input is interrupted
+     */
     @Test
     void replacesInputGeometryAfterSuspension() throws InterruptedException {
         var next = new CountDownLatch(1);
@@ -212,7 +228,10 @@ class SessionConnectionTest {
         }
     }
 
-    /** Terminates an attempt that cannot reach the first desktop by its deadline. */
+    /**
+     * Terminates an attempt that cannot reach the first desktop by its deadline.
+     * @throws InterruptedException if waiting for the terminal event is interrupted
+     */
     @Test
     void reportsDeadlineExpiry() throws InterruptedException {
         var driver = new FakeDriver(c -> { });
@@ -284,7 +303,12 @@ class SessionConnectionTest {
             this.setup = setup;
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Runs the scripted setup and waits for the fixture to be closed.
+         * @param options connection settings supplied by the session
+         * @param connection session used to publish fixture events
+         * @throws InterruptedException if the close wait is interrupted
+         */
         @Override
         public void run(RdpOptions options, SessionConnection connection) throws InterruptedException {
             try {
@@ -295,7 +319,10 @@ class SessionConnectionTest {
             }
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Records an input event with its dispatch time and writer thread.
+         * @param input input event sent by the session
+         */
         @Override
         public synchronized void write(RdpInput input) {
             writer.set(Thread.currentThread());
@@ -303,7 +330,7 @@ class SessionConnectionTest {
             writes.add(input);
         }
 
-        /** {@inheritDoc} */
+        /** Records cancellation and releases the waiting fixture driver. */
         @Override
         public void abort() {
             aborts.incrementAndGet();

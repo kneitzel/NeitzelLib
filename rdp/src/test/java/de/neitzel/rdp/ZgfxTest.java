@@ -13,7 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Verifies bulk decoder output and limits with independently specified wire vectors. */
 class ZgfxTest {
-    /** Decodes the ten-byte overlapping match example in MS-RDPEGFX §3.1.9.1.2.5. */
+
+    /** Creates a test instance for ZGFX decoding. */
+    ZgfxTest() {
+    }
+
+    /**
+     * Decodes the ten-byte overlapping match example in MS-RDPEGFX §3.1.9.1.2.5.
+     * @throws RdpFailure if the compressed overlap fixture cannot be decoded
+     */
     @Test
     void decodesMicrosoftOverlapExample() throws RdpFailure {
         assertArrayEquals("IIIIIIIIII".getBytes(java.nio.charset.StandardCharsets.US_ASCII),
@@ -24,7 +32,10 @@ class ZgfxTest {
                         + "1111010 1111011 1111100 1111101 11111100 11111101 11111110 11111111"))));
     }
 
-    /** Raw and unencoded bytes form valid history for matches from later segments and messages. */
+    /**
+     * Raw and unencoded bytes form valid history for matches from later segments and messages.
+     * @throws RdpFailure if the segment sequence cannot be decoded
+     */
     @Test
     void sharesHistoryAcrossSegmentsAndMessages() throws RdpFailure {
         var decoder = new Zgfx();
@@ -41,7 +52,10 @@ class ZgfxTest {
                 "10001 00000 000000000000011 0000000 00010010 00110100 01010110 10001 00011 0"))));
     }
 
-    /** A wrap retains exactly 2,500,000 bytes, including bytes copied from raw segments. */
+    /**
+     * A wrap retains exactly 2,500,000 bytes, including bytes copied from raw segments.
+     * @throws RdpFailure if the valid history updates cannot be decoded
+     */
     @Test
     void boundsTheCircularHistory() throws RdpFailure {
         var decoder = new Zgfx();
@@ -96,6 +110,7 @@ class ZgfxTest {
     }
 
     /**
+     * Copies the remaining bytes from the decoded graphics buffer.
      * @param buffer decoded output view
      * @return its exact bytes
      */
@@ -106,6 +121,7 @@ class ZgfxTest {
     }
 
     /**
+     * Decodes the hexadecimal ZGFX fixture.
      * @param literal fixture bytes in hexadecimal
      * @return decoded fixture
      */

@@ -14,6 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Exercising the explicit long-term references used by the Windows encoder. */
 class RdpReferenceListsTest {
+
+    /** Creates a test instance for H.264 reference list reordering. */
+    RdpReferenceListsTest() {
+    }
+
     /** Explicit references select a long-term picture ahead of newer short-term pictures. */
     @Test
     void insertsLongTermAndWrapsShortTermReferences() {
@@ -36,7 +41,9 @@ class RdpReferenceListsTest {
         assertThrows(IllegalArgumentException.class, () -> RdpReferenceLists.build(header, shorts, longs, 1));
     }
 
-    /** @param frameNumber identifier for the reference fixture
+    /**
+     * Creates a reference picture with the requested frame number.
+     * @param frameNumber identifier for the reference fixture
      * @return one distinguishable reference picture
      */
     private static Frame frame(int frameNumber) {

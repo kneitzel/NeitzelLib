@@ -17,6 +17,7 @@ final class Avc420Bitmap {
     }
 
     /**
+     * Decodes the AVC420 update and copies its marked regions into the destination surface.
      * @param data bitmap stream including region and quantization metadata
      * @param decoder surface's H.264 stream decoder
      * @param width destination surface width
@@ -106,6 +107,7 @@ final class Avc420Bitmap {
     }
 
     /**
+     * Converts a full-range BT.709 YUV sample to an opaque ARGB pixel.
      * @param y full-range luma sample
      * @param u unsigned U sample as a byte
      * @param v unsigned V sample as a byte
@@ -122,6 +124,7 @@ final class Avc420Bitmap {
     }
 
     /**
+     * Holds the decoded planes and the surface regions updated by the wire command.
      * @param picture decoded planes, or null for a parameter-only update
      * @param regions clipped mask in surface coordinates
      */

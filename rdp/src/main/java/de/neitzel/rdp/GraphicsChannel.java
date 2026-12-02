@@ -4,11 +4,14 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Negotiates and dispatches server graphics messages on a dedicated dynamic channel. */
-@Slf4j
 final class GraphicsChannel implements DynamicChannels.Listener {
+    /** Graphics channel negotiation and dispatch diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(GraphicsChannel.class);
+
     /** Listener name from MS-RDPEGFX §2.1. */
     static final String NAME = "Microsoft::Windows::RDS::Graphics";
     /** Client capability advertisement PDU. */
@@ -43,6 +46,7 @@ final class GraphicsChannel implements DynamicChannels.Listener {
     private boolean confirmed;
 
     /**
+     * Creates a graphics channel handler with the client's AVC offer.
      * @param commands receives commands after capability confirmation
      * @param offer highest variant available to the renderer
      */
@@ -173,6 +177,7 @@ final class GraphicsChannel implements DynamicChannels.Listener {
     @FunctionalInterface
     interface CommandHandler {
         /**
+         * Delivers an incoming graphics command with its bounded payload and response channel.
          * @param command recognized server command
          * @param body command payload without its header
          * @param output writer for responses on this channel
@@ -181,6 +186,7 @@ final class GraphicsChannel implements DynamicChannels.Listener {
         void receive(Command command, ByteBuffer body, Output output) throws IOException;
 
         /**
+         * Receives the AVC profile selected during capability negotiation.
          * @param selected highest allowed H.264 variant
          */
         default void avc(Avc selected) {
@@ -202,7 +208,9 @@ final class GraphicsChannel implements DynamicChannels.Listener {
         /** AVC420, AVC444 and AVC444v2. */
         AVC444_V2;
 
-        /** @param codec required H.264 capability
+        /**
+         * Checks whether this negotiated profile includes the requested AVC codec.
+         * @param codec required H.264 capability
          * @return whether the codec is available in this profile
          */
         boolean includes(Avc codec) {
@@ -214,6 +222,7 @@ final class GraphicsChannel implements DynamicChannels.Listener {
     @FunctionalInterface
     interface Output {
         /**
+         * Sends a graphics command over the negotiated transport.
          * @param id client command identifier
          * @param body command payload without its header
          * @throws IOException if the channel cannot write the reply
@@ -261,6 +270,7 @@ final class GraphicsChannel implements DynamicChannels.Listener {
         MAP_SURFACE_TO_SCALED_WINDOW;
 
         /**
+         * Looks up the graphics command identified by its wire value.
          * @param id server PDU identifier
          * @return recognized server command
          * @throws RdpFailure for an unknown or client-only command

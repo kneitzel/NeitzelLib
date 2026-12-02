@@ -322,6 +322,7 @@ public final class RdpDesktopView extends Region {
     }
 
     /**
+     * Converts a JavaFX mouse event to remote desktop coordinates.
      * @param event local mouse event
      * @param clamp whether an active mouse gesture may extend beyond the desktop
      * @return corresponding pixel, or null outside
@@ -347,6 +348,7 @@ public final class RdpDesktopView extends Region {
     }
 
     /**
+     * Queues an input event on the currently attached session.
      * @param event input event from a focused or pointer interaction
      * @return whether it entered the session queue
      */
@@ -509,6 +511,7 @@ public final class RdpDesktopView extends Region {
     }
 
     /**
+     * Maps a JavaFX mouse button to its RDP equivalent.
      * @param mouse JavaFX button
      * @return corresponding remote button, if supported
      */
@@ -522,6 +525,7 @@ public final class RdpDesktopView extends Region {
     }
 
     /**
+     * Converts the horizontal coordinate to a pixel index.
      * @param point integral remote coordinates
      * @return x coordinate
      */
@@ -530,6 +534,7 @@ public final class RdpDesktopView extends Region {
     }
 
     /**
+     * Converts the vertical coordinate to a pixel index.
      * @param point integral remote coordinates
      * @return y coordinate
      */

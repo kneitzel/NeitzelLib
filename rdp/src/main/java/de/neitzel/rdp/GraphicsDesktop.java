@@ -11,11 +11,14 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Reader-owned single-output surfaces, bitmap cache and logical frame presentation. */
-@Slf4j
 final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
+    /** Graphics updates and frame presentation diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(GraphicsDesktop.class);
+
     /** Capacity advertised by the small-cache profile, measured in 32-bit pixels. */
     private static final int CACHE_PIXELS = 16 * 1024 * 1024 / Integer.BYTES;
     /** Maximum combined area of live surfaces. */
@@ -52,6 +55,7 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
     private int frames;
 
     /**
+     * Creates a desktop renderer for the baseline graphics codecs.
      * @param geometry recipient of graphics geometry changes
      * @param pixels recipient of decoded patches
      */
@@ -60,6 +64,7 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
     }
 
     /**
+     * Creates a desktop renderer that can also open decoders for AVC surfaces.
      * @param geometry recipient of graphics geometry changes
      * @param pixels recipient of decoded patches
      * @param decoder factory for the optional H.264 path
@@ -122,7 +127,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         avc = GraphicsChannel.Avc.NONE;
     }
 
-    /** @param body graphics reset with padded monitor definitions */
+    /**
+     * Applies the new desktop size reported by a graphics reset.
+     * @param body graphics reset with padded monitor definitions
+     * @throws RdpFailure if the reset framing, monitor count, dimensions, or frame state is invalid
+     */
     private void reset(ByteBuffer body) throws RdpFailure {
         if (body.remaining() != 332 || frame != null) {
             throw Zgfx.invalid();
@@ -140,7 +149,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         dirty = bounds();
     }
 
-    /** @param body Start Frame payload */
+    /**
+     * Records the start of a graphics frame.
+     * @param body Start Frame payload
+     * @throws RdpFailure if a frame is already active or the desktop has no size
+     */
     private void startFrame(ByteBuffer body) throws RdpFailure {
         body.getInt(); // Server timestamp.
         if (frame != null || size == null) {
@@ -171,7 +184,10 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
                 .putInt(0).putInt(id).putInt(++frames).flip());
     }
 
-    /** @param target dirty rectangle in desktop coordinates */
+    /**
+     * Composites the mapped surfaces over the dirty desktop region.
+     * @param target dirty rectangle in desktop coordinates
+     */
     private void compose(Rect target) {
         int[] patch = new int[target.width() * target.height()];
         Arrays.fill(patch, BLACK);
@@ -210,7 +226,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         return BLACK | (rb & 0x00ff00ff) | (g & 0xff00);
     }
 
-    /** @param body surface ID, dimensions and format */
+    /**
+     * Allocates an offscreen surface within the negotiated pixel budget.
+     * @param body surface ID, dimensions and format
+     * @throws RdpFailure if the dimensions or format are invalid, the ID is in use, or the pixel budget is exceeded
+     */
     private void create(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         int width = u16(body);
@@ -224,7 +244,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         surfacePixels += area;
     }
 
-    /** @param body deleted surface ID */
+    /**
+     * Removes the designated surface and releases its decoder state.
+     * @param body deleted surface ID
+     * @throws RdpFailure if the specified surface does not exist
+     */
     private void delete(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         var surface = surface(id);
@@ -235,7 +259,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         surface.close();
     }
 
-    /** @param body surface to output mapping */
+    /**
+     * Moves a surface's output mapping and marks its old and new regions for redraw.
+     * @param body surface to output mapping
+     * @throws RdpFailure if the surface does not exist or the output mapping is out of bounds
+     */
     private void map(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         var surface = surface(id);
@@ -251,7 +279,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         mark(id, surface.bounds());
     }
 
-    /** @param body color and fill rectangles */
+    /**
+     * Fills the specified rectangles with the wire color, clipped to the surface.
+     * @param body color and fill rectangles
+     * @throws RdpFailure if the destination surface does not exist
+     */
     private void fill(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         var surface = surface(id);
@@ -272,14 +304,22 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         }
     }
 
-    /** @param body source rectangle and destination points */
+    /**
+     * Copies a surface rectangle to one or more points on the destination surface.
+     * @param body source rectangle and destination points
+     * @throws RdpFailure if either surface is unknown or the source rectangle is invalid
+     */
     private void copy(ByteBuffer body) throws RdpFailure {
         var source = surface(u16(body));
         int destination = u16(body);
         bitmapToPoints(destination, capture(source, rect(body)), body);
     }
 
-    /** @param body surface source rectangle and cache slot */
+    /**
+     * Saves a snapshot of a surface rectangle in the bitmap cache.
+     * @param body surface source rectangle and cache slot
+     * @throws RdpFailure if the source is invalid or the snapshot exceeds the cache pixel budget
+     */
     private void store(ByteBuffer body) throws RdpFailure {
         var source = surface(u16(body));
         body.getLong(); // Cache key for persistent imports.
@@ -295,7 +335,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         cachePixels = used + bitmap.data.length;
     }
 
-    /** @param body cache slot followed by destination surface and points */
+    /**
+     * Draws a cached bitmap at the specified points on a destination surface.
+     * @param body cache slot followed by destination surface and points
+     * @throws RdpFailure if the cache slot or destination surface does not exist
+     */
     private void load(ByteBuffer body) throws RdpFailure {
         var bitmap = cache.get(u16(body));
         if (bitmap == null) {
@@ -304,7 +348,10 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         bitmapToPoints(u16(body), bitmap, body);
     }
 
-    /** @param body bitmap cache slot to discard */
+    /**
+     * Removes the cached bitmap and releases its accounted pixel budget.
+     * @param body bitmap cache slot to discard
+     */
     private void evict(ByteBuffer body) {
         var prior = cache.remove(u16(body));
         if (prior != null) {
@@ -342,7 +389,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         }
     }
 
-    /** @param body rectangular wire bitmap and codec metadata */
+    /**
+     * Decodes a rectangular bitmap command and applies it to its surface.
+     * @param body rectangular wire bitmap and codec metadata
+     * @throws RdpFailure if the bitmap is malformed, out of bounds, or uses an unnegotiated codec
+     */
     private void bitmap(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         var surface = surface(id);
@@ -418,7 +469,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         }
     }
 
-    /** @param body progressive update and context ID */
+    /**
+     * Applies a RemoteFX Progressive update to its surface and records damage.
+     * @param body progressive update and context ID
+     * @throws RdpFailure if the surface or progressive bitmap payload is invalid
+     */
     private void progressive(ByteBuffer body) throws RdpFailure {
         int id = u16(body);
         var surface = surface(id);
@@ -448,12 +503,17 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         }
     }
 
-    /** @return current output bounds */
+    /**
+     * Returns the current desktop bounds relative to the origin.
+     * @return current output bounds
+     */
     private Rect bounds() {
         return new Rect(0, 0, size.width(), size.height());
     }
 
-    /** @param id wire surface ID
+    /**
+     * Looks up a surface by its server-assigned identifier.
+     * @param id wire surface ID
      * @return an existing surface
      * @throws RdpFailure if the surface does not exist
      */
@@ -466,6 +526,7 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
     }
 
     /**
+     * Snapshots a surface region before an overlap-safe copy.
      * @param surface source bitmap
      * @param rect required source bounds
      * @return independent pixels for an overlap-safe copy
@@ -484,6 +545,7 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
     }
 
     /**
+     * Reads raw 32-bit wire pixels and forces opacity when alpha is unavailable.
      * @param data top-down little-endian pixels
      * @param count expected number of pixels
      * @param alpha whether to preserve the alpha byte
@@ -502,6 +564,7 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
     }
 
     /**
+     * Applies an encoded alpha plane to the supplied surface pixels.
      * @param data AlphaCodec stream
      * @param pixels existing source colors
      * @return source colors with decoded alpha
@@ -526,7 +589,9 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         return pixels;
     }
 
-    /** @param data run-length fields
+    /**
+     * Reads a run length from the graphics stream's variable-width encoding.
+     * @param data run-length fields
      * @return decoded count
      */
     static int runLength(ByteBuffer data) {
@@ -540,7 +605,9 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         return count;
     }
 
-    /** @param data pixel format field
+    /**
+     * Decodes the graphics pixel format and reports whether it supplies alpha.
+     * @param data pixel format field
      * @return whether the format supplies alpha
      * @throws RdpFailure for an unknown format
      */
@@ -552,14 +619,18 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         };
     }
 
-    /** @param data rectangle endpoints
+    /**
+     * Reads a graphics rectangle from its four wire coordinates.
+     * @param data rectangle endpoints
      * @return wire rectangle, with exclusive right and bottom
      */
     private static Rect rect(ByteBuffer data) {
         return new Rect(u16(data), u16(data), u16(data), u16(data));
     }
 
-    /** @param width bitmap width
+    /**
+     * Validates the bitmap dimensions and computes the number of pixels.
+     * @param width bitmap width
      * @param height bitmap height
      * @return area within the local bitmap limit
      * @throws RdpFailure for unsupported dimensions
@@ -572,7 +643,9 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         return width * height;
     }
 
-    /** @param data little-endian input
+    /**
+     * Takes a bounded view of the next bytes and advances the input.
+     * @param data little-endian input
      * @param count requested bytes
      * @return bounded slice, advancing the parent
      * @throws RdpFailure for an invalid length
@@ -586,7 +659,9 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         return part;
     }
 
-    /** @param data consumed input
+    /**
+     * Verifies that the command payload was consumed completely.
+     * @param data consumed input
      * @throws RdpFailure when bytes remain
      */
     static void end(ByteBuffer data) throws RdpFailure {
@@ -595,65 +670,92 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         }
     }
 
-    /** @param data source
+    /**
+     * Reads an unsigned byte from the graphics payload.
+     * @param data source
      * @return unsigned octet
      */
     static int u8(ByteBuffer data) {
         return Byte.toUnsignedInt(data.get());
     }
 
-    /** @param data source
+    /**
+     * Reads an unsigned 16-bit value from the graphics payload.
+     * @param data source
      * @return unsigned short
      */
     static int u16(ByteBuffer data) {
         return Short.toUnsignedInt(data.getShort());
     }
 
-    /** @param left left edge
+    /**
+     * Describes pixel bounds with exclusive right and bottom edges.
+     * @param left left edge
      * @param top top edge
      * @param right exclusive right edge
      * @param bottom exclusive bottom edge
      */
     record Rect(int left, int top, int right, int bottom) {
-        /** @return rectangle width */
+        /**
+         * Computes the number of pixel columns, clamping an inverted span to zero.
+         * @return rectangle width
+         */
         int width() { return Math.max(0, right - left); }
-        /** @return rectangle height */
+        /**
+         * Computes the number of pixel rows, clamping an inverted span to zero.
+         * @return rectangle height
+         */
         int height() { return Math.max(0, bottom - top); }
-        /** @return whether no pixels are enclosed */
+        /**
+         * Checks for zero or inverted width or height.
+         * @return whether no pixels are enclosed
+         */
         boolean empty() { return left >= right || top >= bottom; }
-        /** @param rect candidate
+        /**
+         * Tests whether the given nonempty rectangle lies entirely within these bounds.
+         * @param rect candidate
          * @return whether this rectangle contains the non-empty candidate
          */
         boolean contains(Rect rect) {
             return !rect.empty() && left <= rect.left && top <= rect.top && right >= rect.right && bottom >= rect.bottom;
         }
-        /** @param rect clipping region
+        /**
+         * Clips a rectangle to the supplied bounds.
+         * @param rect clipping region
          * @return intersection, possibly empty
          */
         Rect intersect(Rect rect) {
             return new Rect(Math.max(left, rect.left), Math.max(top, rect.top),
                     Math.min(right, rect.right), Math.min(bottom, rect.bottom));
         }
-        /** @param rect other rectangle
+        /**
+         * Computes the bounding rectangle enclosing both rectangles.
+         * @param rect other rectangle
          * @return enclosing bounds
          */
         Rect union(Rect rect) {
             return new Rect(Math.min(left, rect.left), Math.min(top, rect.top),
                     Math.max(right, rect.right), Math.max(bottom, rect.bottom));
         }
-        /** @param x horizontal offset
+        /**
+         * Translates a rectangle by the given offsets.
+         * @param x horizontal offset
          * @param y vertical offset
          * @return translated rectangle
          */
         Rect offset(int x, int y) { return new Rect(left + x, top + y, right + x, bottom + y); }
     }
 
-    /** @param x horizontal origin
+    /**
+     * Stores the desktop location where a surface is mapped.
+     * @param x horizontal origin
      * @param y vertical origin
      */
     private record Mapping(int x, int y) {}
 
-    /** @param width snapshot width
+    /**
+     * Holds a snapshot copied from a surface for later drawing.
+     * @param width snapshot width
      * @param height snapshot height
      * @param data snapshot pixels
      */
@@ -676,7 +778,9 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
         /** Main-view samples retained across AVC444 subframes. */
         Avc444Bitmap avc444;
 
-        /** @param width width in pixels
+        /**
+         * Allocates a surface with the negotiated size and pixel format.
+         * @param width width in pixels
          * @param height height in pixels
          * @param alpha whether contents have alpha
          */
@@ -690,7 +794,10 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
             }
         }
 
-        /** @return local surface bounds */
+        /**
+         * Returns the surface bounds in coordinates relative to the surface origin.
+         * @return local surface bounds
+         */
         Rect bounds() { return new Rect(0, 0, width, height); }
 
         /** Releases the H.264 decoder for this surface. */

@@ -291,6 +291,7 @@ final class CredSsp {
          * @param input peer token
          * @return outgoing token, if any
          * @throws GSSException on negotiation failure
+         * @throws IOException if the authentication token cannot be processed
          */
         byte[] step(byte[] input) throws GSSException, IOException;
 
@@ -302,7 +303,10 @@ final class CredSsp {
         default void close() throws RdpFailure {
         }
 
-        /** @return whether the context can seal delegation messages */
+        /**
+         * Reports whether the authentication context can protect the delegation messages.
+         * @return whether the context can seal delegation messages
+         */
         boolean established();
 
         /**

@@ -16,6 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Known wire values for the desktop and input profile. */
 class DesktopWireTest {
 
+    /** Creates a test instance for desktop protocol wire fixtures. */
+    DesktopWireTest() {
+    }
+
     /** Compares RFC 1320 published digest examples, including a multi-block message. */
     @Test
     void checksMd4Vectors() {
@@ -26,7 +30,10 @@ class DesktopWireTest {
                 Md4.digest("1234567890".repeat(8).getBytes(StandardCharsets.US_ASCII)));
     }
 
-    /** Rejects a capability mismatch and checks signing and sealing state with a valid challenge. */
+    /**
+     * Rejects a capability mismatch and checks signing and sealing state with a valid challenge.
+     * @throws Exception if the fixture cannot build or process the NTLM challenge
+     */
     @Test
     void requiresNtlmExtendedSecurityAndBoundsTheChallenge() throws Exception {
         byte[] challenge = hex("4e544c4d53535000020000000000000000000000310208200102030405060708"
@@ -81,7 +88,10 @@ class DesktopWireTest {
         }
     }
 
-    /** Checks the protected security-mode echo and current minimal licensing result. */
+    /**
+     * Checks the protected security-mode echo and current minimal licensing result.
+     * @throws Exception if the GCC or licensing fixture cannot be processed
+     */
     @Test
     void parsesGccAndBaselineLicense() throws Exception {
         byte[] response = gccResponse();
@@ -109,7 +119,10 @@ class DesktopWireTest {
                 assertThrows(RdpFailure.class, () -> Mcs.checkLicense(hex("8000000001030400"))).reason);
     }
 
-    /** Assembles fragmented TPKT data and rejects a conflicting channel join reply. */
+    /**
+     * Assembles fragmented TPKT data and rejects a conflicting channel join reply.
+     * @throws Exception if the fixture cannot complete the MCS channel joins
+     */
     @Test
     void joinsTheUserAndIoChannels() throws Exception {
         byte[] joined = hex("0300000b02f0802e0000030300000f02f0803e00000303ec03ec"
@@ -127,7 +140,10 @@ class DesktopWireTest {
                         false));
     }
 
-    /** Joins the mapped carrier and keeps its traffic distinct from global and fast-path output. */
+    /**
+     * Joins the mapped carrier and keeps its traffic distinct from global and fast-path output.
+     * @throws Exception if the fixture cannot complete the MCS exchange or route the channel data
+     */
     @Test
     void joinsAndRoutesDynamicCarrier() throws Exception {
         byte[] response = hex("7f66440a01000201003000043a000500147c00012e14760a01010001c0004d63446e24"
@@ -159,6 +175,7 @@ class DesktopWireTest {
     }
 
     /**
+     * Builds the server GCC response used by the wire tests.
      * @return successful server settings with the negotiated protocol request echoed
      */
     private static byte[] gccResponse() {
@@ -167,6 +184,7 @@ class DesktopWireTest {
     }
 
     /**
+     * Wraps wire bytes in a stream that returns fragmented reads.
      * @param data peer bytes
      * @return a network-like stream that only returns one byte per bulk read
      */
@@ -180,7 +198,10 @@ class DesktopWireTest {
         });
     }
 
-    /** Exercises padded raw source rows and overlapping rectangles in one update. */
+    /**
+     * Exercises padded raw source rows and overlapping rectangles in one update.
+     * @throws Exception if the padded bitmap update cannot be decoded
+     */
     @Test
     void decodesPaddedBottomUpRectangles() throws Exception {
         var desktop = new DesktopUpdates(new RdpEvent.Desktop(2, 2));
@@ -195,7 +216,10 @@ class DesktopWireTest {
         assertArrayEquals(new int[] {0xff00ff00}, changes.getLast().argb());
     }
 
-    /** Uses compressed color runs, previous-scanline references and one optional compression header. */
+    /**
+     * Uses compressed color runs, previous-scanline references and one optional compression header.
+     * @throws Exception if the valid compressed bitmap fixture cannot be decoded
+     */
     @Test
     void decodesInterleavedRleAndRejectsTruncation() throws Exception {
         var desktop = new DesktopUpdates(new RdpEvent.Desktop(2, 2));
@@ -208,7 +232,10 @@ class DesktopWireTest {
         assertThrows(RdpFailure.class, () -> BitmapDecoder.decode(little("3f00f8"), 2, 2, 2, true));
     }
 
-    /** Resolves a masked pointer and its cached form, preserving hotspot and colors. */
+    /**
+     * Resolves a masked pointer and its cached form, preserving hotspot and colors.
+     * @throws Exception if the pointer fixture cannot be decoded
+     */
     @Test
     void resolvesPointerCacheAndMasks() throws Exception {
         var desktop = new DesktopUpdates(new RdpEvent.Desktop(2, 2));
@@ -221,7 +248,10 @@ class DesktopWireTest {
         assertThrows(RdpFailure.class, () -> desktop.pointer(little("070000001400")));
     }
 
-    /** Reassembles one split pointer update and rejects a fragment without a first packet. */
+    /**
+     * Reassembles one split pointer update and rejects a fragment without a first packet.
+     * @throws Exception if the valid fragments cannot be processed
+     */
     @Test
     void reassemblesFastPathBeforeDispatch() throws Exception {
         var received = new java.util.ArrayList<RdpEvent>();
@@ -235,7 +265,10 @@ class DesktopWireTest {
         assertThrows(RdpFailure.class, () -> output.receive(hex("1802000400"), received::add));
     }
 
-    /** Rejects incompatible depth and advertises the required bitmap and order flags. */
+    /**
+     * Rejects incompatible depth and advertises the required bitmap and order flags.
+     * @throws Exception if the capability exchange cannot be processed
+     */
     @Test
     void agreesOnlyImplementedCapabilities() throws Exception {
         String demand = "ea03010004002600524450000200000002001c0018000100010001000005d002"
@@ -297,6 +330,7 @@ class DesktopWireTest {
     }
 
     /**
+     * Creates the desktop wire tests' default connection options.
      * @return default fixture options
      */
     private static RdpOptions options() {
@@ -305,6 +339,7 @@ class DesktopWireTest {
     }
 
     /**
+     * Decodes hexadecimal fixture data into a little-endian buffer.
      * @param value expected wire bytes
      * @return little-endian fixture decoder
      */
@@ -313,6 +348,7 @@ class DesktopWireTest {
     }
 
     /**
+     * Decodes a whitespace-separated hexadecimal wire fixture.
      * @param value expected wire bytes
      * @return decoded hexadecimal value
      */

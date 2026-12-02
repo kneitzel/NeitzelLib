@@ -25,6 +25,7 @@ final class Avc444Bitmap {
     private final int chromaStride;
 
     /**
+     * Creates a reconstruction buffer for one AVC444 surface.
      * @param bounds destination surface in local coordinates
      */
     Avc444Bitmap(Rect bounds) {
@@ -144,6 +145,7 @@ final class Avc444Bitmap {
     }
 
     /**
+     * Recovers one subsampled chroma value from the main average and auxiliary detail.
      * @param picture auxiliary view
      * @param v2 whether to use the AVC444v2 layout
      * @param x even surface column
@@ -159,6 +161,7 @@ final class Avc444Bitmap {
     }
 
     /**
+     * Reads an auxiliary chroma detail sample using the selected AVC444 layout.
      * @param picture auxiliary view in coded coordinates
      * @param v2 whether to use the AVC444v2 layout
      * @param x surface column

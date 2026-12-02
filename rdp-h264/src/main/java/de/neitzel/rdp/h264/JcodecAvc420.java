@@ -130,6 +130,7 @@ public final class JcodecAvc420 implements Avc420Decoder {
     }
 
     /**
+     * Checks for an Annex B start code at the buffer's current position.
      * @param data Annex B input
      * @return whether the first nonzero byte ends a start code
      */
@@ -143,6 +144,7 @@ public final class JcodecAvc420 implements Avc420Decoder {
     }
 
     /**
+     * Parses and stores an in-band sequence or picture parameter set.
      * @param type sequence or picture parameter NAL type
      * @param data parameter NAL without its header
      * @throws IOException if the parameters are malformed or unsupported
@@ -165,6 +167,7 @@ public final class JcodecAvc420 implements Avc420Decoder {
     }
 
     /**
+     * Prepares the decoding state for the next picture's coded geometry.
      * @param sequence sequence selected by the picture
      * @param idr whether this picture can start independent reference history
      * @throws IOException if a new coded sequence begins without an IDR
@@ -210,6 +213,7 @@ public final class JcodecAvc420 implements Avc420Decoder {
     }
 
     /**
+     * Keeps the parsed sequence settings and the NAL unit needed by the decoder.
      * @param parsed checked SPS metadata
      * @param encoded copy of the encoded SPS payload for JCodec
      */
@@ -217,6 +221,7 @@ public final class JcodecAvc420 implements Avc420Decoder {
     }
 
     /**
+     * Keeps the parsed picture settings and the NAL unit needed by the decoder.
      * @param parsed checked PPS metadata
      * @param encoded copy of the encoded PPS payload for JCodec
      */

@@ -8,6 +8,11 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Independent sample for the nested note editor. */
 public final class NotePreviewProvider implements PreviewProvider<Note, ViewDependencies> {
+
+    /** Creates the note preview provider. */
+    public NotePreviewProvider() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public Class<Note> modelType() {

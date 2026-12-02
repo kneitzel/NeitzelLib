@@ -11,11 +11,14 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.OptionalLong;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** MCS and GCC exchange for one RDP desktop and its dynamic channel carrier. */
-@Slf4j
 final class Mcs {
+    /** MCS channel negotiation and traffic diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(Mcs.class);
+
     /** GCC T.124 identifier in its aligned PER representation. */
     private static final byte[] GCC = hex("000500147c0001");
     /** Conference Create Request for the fixed RDP conference name and client H.221 key. */
@@ -383,6 +386,7 @@ final class Mcs {
     }
 
     /**
+     * Returns the user channel identifier established during MCS attachment.
      * @return joined user channel ID
      */
     int userId() {
@@ -452,6 +456,7 @@ final class Mcs {
     }
 
     /**
+     * Encodes a Packed Encoding Rules length determinant.
      * @param length length below the ALIGNED PER fragmentation threshold
      * @return encoded determinant
      */
@@ -464,6 +469,7 @@ final class Mcs {
     }
 
     /**
+     * Maps the configured remote keyboard layout to its wire identifier.
      * @param options keyboard selection
      * @return Windows keyboard layout identifier
      */
@@ -472,6 +478,7 @@ final class Mcs {
     }
 
     /**
+     * Verifies the next byte against an expected protocol marker.
      * @param input byte source
      * @param expected expected byte value
      * @throws IOException for a different byte or failed read
@@ -483,6 +490,7 @@ final class Mcs {
     }
 
     /**
+     * Wraps wire bytes in a little-endian buffer.
      * @param bytes backing array
      * @return little-endian wrapper
      */
@@ -491,6 +499,7 @@ final class Mcs {
     }
 
     /**
+     * Concatenates the supplied byte sequences in order.
      * @param parts byte arrays to concatenate
      * @return the joined bytes
      */
@@ -503,6 +512,7 @@ final class Mcs {
     }
 
     /**
+     * Decodes the hexadecimal representation of a wire fixture.
      * @param literal hexadecimal encoding
      * @return decoded bytes
      */
@@ -536,7 +546,10 @@ final class Mcs {
     record Output(Lane lane, byte[] data) {
     }
 
-    /** @return an invalid MCS or RDP message error */
+    /**
+     * Creates the protocol failure used for malformed MCS or RDP messages.
+     * @return an invalid MCS or RDP message error
+     */
     private static RdpFailure protocolError() {
         return new RdpFailure(RdpEvent.Reason.PROTOCOL, OptionalLong.empty(), null);
     }

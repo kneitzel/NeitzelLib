@@ -30,6 +30,10 @@ import de.neitzel.rdp.RdpEvent.Stage;
 /** Opens a direct RDP connection through X.224 negotiation and a fresh TLS handshake. */
 final class SecureTransport implements AutoCloseable {
 
+    /** Creates an unattached transport. */
+    SecureTransport() {
+    }
+
     /** TPKT and X.224 Connection Request with SSL, HYBRID and HYBRID_EX offered. */
     private static final byte[] REQUEST = {
         3, 0, 0, 19, 14, (byte) 0xe0, 0, 0, 0, 0, 0, 1, 0, 8, 0, 11, 0, 0, 0

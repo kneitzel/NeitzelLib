@@ -7,6 +7,11 @@ import java.util.Set;
 
 /** Encodes slow-path Input Event PDU bodies for the current desktop. */
 final class InputEvents {
+
+    /** Creates an instance with no input state. */
+    InputEvents() {
+    }
+
     /** Physical keys whose press has already been sent in this activation. */
     private final Set<Integer> held = new HashSet<>();
 
@@ -62,6 +67,7 @@ final class InputEvents {
     }
 
     /**
+     * Encodes the committed text as Unicode key-down and key-up events.
      * @param committed text to send as UTF-16 code units
      * @return Unicode make/break input batch
      */
@@ -76,6 +82,7 @@ final class InputEvents {
     }
 
     /**
+     * Encodes a wheel movement within the signed range of each wire event.
      * @param amount signed wheel rotation, bounded by the public input contract
      * @return one or more wire wheel events
      */
@@ -91,6 +98,7 @@ final class InputEvents {
     }
 
     /**
+     * Encodes a single pointer event with its flags and coordinates.
      * @param flags mouse action flags
      * @param x absolute remote x
      * @param y absolute remote y
@@ -127,6 +135,7 @@ final class InputEvents {
     }
 
     /**
+     * Allocates an event buffer and writes its slow-path event header.
      * @param count number of fixed-size events
      * @return buffer positioned after the input batch header
      */

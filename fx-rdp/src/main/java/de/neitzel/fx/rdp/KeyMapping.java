@@ -17,6 +17,7 @@ final class KeyMapping {
     }
 
     /**
+     * Maps a JavaFX key press to a scan code for the remote keyboard layout.
      * @param code JavaFX virtual key
      * @param layout selected Windows layout
      * @return physical make transition, or null for an unmapped key
@@ -31,6 +32,7 @@ final class KeyMapping {
     }
 
     /**
+     * Looks up the scan code for a key whose position differs on the German layout.
      * @param key JavaFX virtual key
      * @return German physical position
      */
@@ -45,6 +47,7 @@ final class KeyMapping {
     }
 
     /**
+     * Builds the default US keyboard scan-code table.
      * @return common Scan 1 positions
      */
     private static Map<KeyCode, Integer> us() {

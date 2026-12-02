@@ -10,7 +10,11 @@ import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 
-/** Owns one authenticated SSH connection and its local RDP forward. */
+/**
+ * Owns one authenticated SSH connection and its local RDP forward.
+ * @param session authenticated SSH session that owns the forward
+ * @param localPort allocated loopback port accepting forwarded connections
+ */
 record SshForward(Session session, int localPort) implements AutoCloseable {
     /** Maximum time for SSH connection and authentication. */
     private static final int CONNECT_TIMEOUT_MILLIS = 15_000;
@@ -59,6 +63,7 @@ record SshForward(Session session, int localPort) implements AutoCloseable {
     }
 
     /**
+     * Describes the SSH host, authentication files, and remote forwarding destination.
      * @param host SSH host name
      * @param port SSH TCP port
      * @param user SSH account name

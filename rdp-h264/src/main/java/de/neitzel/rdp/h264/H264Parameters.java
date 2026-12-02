@@ -15,6 +15,7 @@ final class H264Parameters {
     }
 
     /**
+     * Parses an H.264 sequence parameter set and validates the supported coded format.
      * @param data SPS NAL payload without its NAL header
      * @return the bounded SPS identifier and coded geometry
      * @throws IOException if the sequence is outside the supported RDP profile
@@ -71,7 +72,9 @@ final class H264Parameters {
         return new Sequence(id, width, height, frameBits, orderType, orderBits, deltaAlwaysZero);
     }
 
-    /** @param bits scaling-list flags and coefficient deltas
+    /**
+     * Consumes the scaling lists declared by a sequence parameter set.
+     * @param bits scaling-list flags and coefficient deltas
      * @throws IOException if a scaling list is truncated
      */
     private static void scalingMatrices(Bits bits) throws IOException {
@@ -128,6 +131,7 @@ final class H264Parameters {
     }
 
     /**
+     * Parses the picture parameter set fields used by the RDP decoder.
      * @param data PPS NAL payload without its NAL header
      * @return PPS and referenced SPS identifiers
      * @throws IOException if the picture structure is unsupported
@@ -151,6 +155,7 @@ final class H264Parameters {
     }
 
     /**
+     * Reads the leading slice fields and leaves the bit reader positioned at the remaining header.
      * @param data slice NAL payload without its NAL header
      * @return slice start and referenced PPS
      * @throws IOException for a truncated slice header
@@ -162,7 +167,9 @@ final class H264Parameters {
         return new Slice(address, bits.ue(255), type, bits);
     }
 
-    /** @param description local description of an invalid stream
+    /**
+     * Creates a decoding exception with a description of the unsupported or malformed data.
+     * @param description local description of an invalid stream
      * @return checked decode failure
      */
     static IOException invalid(String description) {
@@ -170,6 +177,7 @@ final class H264Parameters {
     }
 
     /**
+     * Stores the sequence settings needed to size pictures and interpret frame numbering.
      * @param id SPS identifier
      * @param width coded width
      * @param height coded height
@@ -183,6 +191,7 @@ final class H264Parameters {
     }
 
     /**
+     * Stores the picture settings and their referenced sequence.
      * @param id PPS identifier
      * @param sequence referenced SPS identifier
      * @param bottomOrder whether an additional order-count delta is present
@@ -192,6 +201,7 @@ final class H264Parameters {
     }
 
     /**
+     * Stores the leading slice header fields and a reader for the rest of the slice.
      * @param address address of the first macroblock
      * @param parameters referenced PPS identifier
      * @param type slice type modulo five
@@ -249,12 +259,16 @@ final class H264Parameters {
         /** Unread bits in the current byte. */
         private int left;
 
-        /** @param input NAL payload */
+        /**
+         * Starts a bit reader at the current position of the input buffer.
+         * @param input NAL payload
+         */
         Bits(ByteBuffer input) {
             this.input = input.duplicate();
         }
 
         /**
+         * Reads a fixed-width field from the bitstream.
          * @param count bits to read
          * @return unsigned value
          * @throws IOException if the field is incomplete
@@ -287,6 +301,7 @@ final class H264Parameters {
         }
 
         /**
+         * Reads an unsigned Exp-Golomb value within the caller's limit.
          * @param max largest supported unsigned Exp-Golomb value
          * @return decoded value
          * @throws IOException for invalid or truncated input
@@ -307,6 +322,7 @@ final class H264Parameters {
         }
 
         /**
+         * Reads a signed Exp-Golomb value.
          * @return signed Exp-Golomb value
          * @throws IOException for invalid or truncated input
          */

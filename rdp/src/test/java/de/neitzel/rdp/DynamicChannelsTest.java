@@ -17,7 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Exercises the dynamic carrier at the same interface as the RDP reader. */
 class DynamicChannelsTest {
-    /** Joins a registered channel after split caps and permits reuse of a refused ID. */
+
+    /** Creates a test instance for dynamic channel fixtures. */
+    DynamicChannelsTest() {
+    }
+
+    /**
+     * Joins a registered channel after split caps and permits reuse of a refused ID.
+     * @throws Exception if sending or routing channel data fails unexpectedly
+     */
     @Test
     void negotiatesCreatesRoutesAndClosesChannels() throws Exception {
         var sent = new ArrayList<byte[]>();
@@ -53,7 +61,10 @@ class DynamicChannelsTest {
         }
     }
 
-    /** Splits larger sends at the DVC packet size and preserves each payload byte. */
+    /**
+     * Splits larger sends at the DVC packet size and preserves each payload byte.
+     * @throws Exception if writing the fragmented channel message fails
+     */
     @Test
     void fragmentsOutboundMessages() throws Exception {
         var sent = new ArrayList<byte[]>();
@@ -84,7 +95,10 @@ class DynamicChannelsTest {
         assertEquals(1, capture.closed);
     }
 
-    /** Malformed static framing and invalid DVC messages fail before reaching a listener. */
+    /**
+     * Malformed static framing and invalid DVC messages fail before reaching a listener.
+     * @throws Exception if establishing the fixture channel fails
+     */
     @Test
     void rejectsInvalidFramingAndBounds() throws Exception {
         for (byte[] malformed : List.of(chunk(4, 2, hex("50000100")), chunk(1601, 1, hex("50")),
@@ -116,6 +130,7 @@ class DynamicChannelsTest {
     }
 
     /**
+     * Builds a dynamic channel chunk with its length and flags.
      * @param total announced static-channel message size
      * @param flags fragment and control flags
      * @param data chunk payload
@@ -127,6 +142,7 @@ class DynamicChannelsTest {
     }
 
     /**
+     * Decodes the hexadecimal channel fixture.
      * @param literal hexadecimal bytes
      * @return decoded fixture
      */
@@ -136,6 +152,11 @@ class DynamicChannelsTest {
 
     /** Captures the channel interface and lifecycle observed by a listener. */
     private static final class Capture implements DynamicChannels.Listener {
+
+        /** Creates a listener that has observed no channel events yet. */
+        private Capture() {
+        }
+
         /** Most recently opened channel. */
         private DynamicChannels.Channel channel;
         /** Complete messages in wire order. */
@@ -143,20 +164,30 @@ class DynamicChannelsTest {
         /** Number of closure callbacks. */
         private int closed;
 
-        /** {@inheritDoc} */
+        /**
+         * Remembers the channel announced by the open callback.
+         * @param channel newly opened channel
+         */
         @Override
         public void opened(DynamicChannels.Channel channel) {
             this.channel = channel;
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Checks the channel and records its complete message.
+         * @param channel source channel
+         * @param data complete reassembled message
+         */
         @Override
         public void receive(DynamicChannels.Channel channel, byte[] data) {
             assertEquals(this.channel, channel);
             messages.add(data);
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Counts the closure callbacks for the captured channel.
+         * @param channel channel that closed
+         */
         @Override
         public void closed(DynamicChannels.Channel channel) {
             assertEquals(this.channel, channel);

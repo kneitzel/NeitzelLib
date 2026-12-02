@@ -9,11 +9,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalLong;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Uncompressed DVC negotiation and message framing over the drdynvc static channel. */
-@Slf4j
 final class DynamicChannels implements AutoCloseable {
+    /** Dynamic channel negotiation and routing diagnostics. */
+    private static final Logger log = LoggerFactory.getLogger(DynamicChannels.class);
+
     /** Maximum size of an uncompressed DVC PDU, including its DVC header. */
     private static final int PDU_LIMIT = 1600;
     /** Maximum application message retained per open DVC. */
@@ -258,7 +261,10 @@ final class DynamicChannels implements AutoCloseable {
         }
     }
 
-    /** @return an invalid dynamic channel protocol error */
+    /**
+     * Creates the protocol failure used for invalid dynamic channel messages.
+     * @return an invalid dynamic channel protocol error
+     */
     private static RdpFailure invalid() {
         return new RdpFailure(RdpEvent.Reason.PROTOCOL, OptionalLong.empty(), null);
     }
@@ -267,6 +273,7 @@ final class DynamicChannels implements AutoCloseable {
     @FunctionalInterface
     interface Sender {
         /**
+         * Sends one encoded dynamic channel chunk to the underlying transport.
          * @param chunk complete static-channel fragment
          * @throws IOException if the transport is unavailable
          */
@@ -309,6 +316,7 @@ final class DynamicChannels implements AutoCloseable {
         private ByteBuffer message;
 
         /**
+         * Initializes a server-assigned dynamic channel and its listener.
          * @param id server channel ID
          * @param idWidth wire size code
          * @param listener owner of the channel

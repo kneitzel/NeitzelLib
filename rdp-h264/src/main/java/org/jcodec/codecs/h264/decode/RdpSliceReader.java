@@ -16,6 +16,7 @@ final class RdpSliceReader extends SliceReader {
     /** Maximum macroblock count allowed by the next slice address. */
     private int limit;
     /**
+     * Creates a slice reader with the selected entropy decoders and picture mapping.
      * @param cabac entropy model for CABAC streams
      * @param cavlc entropy readers for CAVLC streams
      * @param arithmetic CABAC bitstream or null for CAVLC
@@ -48,7 +49,10 @@ final class RdpSliceReader extends SliceReader {
                 left, top, x, y, macroblockX);
     }
 
-    /** @param address exclusive next slice address or the end of the picture */
+    /**
+     * Sets the exclusive macroblock boundary for the slice.
+     * @param address exclusive next slice address or the end of the picture
+     */
     void endAt(int address) {
         limit = address - getSliceHeader().firstMbInSlice;
     }
@@ -63,7 +67,9 @@ final class RdpSliceReader extends SliceReader {
         return decoded;
     }
 
-    /** @param type parsed macroblock type, or null for a skipped block
+    /**
+     * Tests whether the macroblock type uses intra prediction.
+     * @param type parsed macroblock type, or null for a skipped block
      * @return whether the block can supply a constrained intra predictor
      */
     static boolean isIntra(MBType type) {

@@ -24,7 +24,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Exercises real H.264 frames through the Java graphics surface and its frame acknowledgments. */
 class Avc420GraphicsTest {
-    /** First frame is gray across the surface. The next two change only their declared regions. */
+
+    /** Creates a test instance for the AVC graphics fixtures. */
+    Avc420GraphicsTest() {
+    }
+
+    /**
+     * First frame is gray across the surface. The next two change only their declared regions.
+     * @throws Exception if the video fixture cannot be read or submitting the graphics commands fails
+     */
     @Test
     void presentsPredictiveFramesWithTheRdpRegionMask() throws Exception {
         byte[][] frames = frames();
@@ -49,7 +57,10 @@ class Avc420GraphicsTest {
         }
     }
 
-    /** Rejects unnegotiated updates and invalid metadata before any frame is acknowledged. */
+    /**
+     * Rejects unnegotiated updates and invalid metadata before any frame is acknowledged.
+     * @throws Exception if setting up the graphics peer fails
+     */
     @Test
     void rejectsUnnegotiatedAndIncompleteUpdates() throws Exception {
         var peer = new Peer();
@@ -68,7 +79,10 @@ class Avc420GraphicsTest {
         }
     }
 
-    /** A new surface or coded IDR uses independent reference storage. */
+    /**
+     * A new surface or coded IDR uses independent reference storage.
+     * @throws Exception if the coded-size fixtures cannot be read or decoded
+     */
     @Test
     void restartsOnAnIdrWithDifferentCodedGeometry() throws Exception {
         byte[][] frames = frames();
@@ -102,6 +116,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Verifies rendered colors for the combined and auxiliary-only AVC444 updates.
      * @param codec wire codec ID
      * @param fixture H.264 stream used by this layout
      * @param both reference colors after a main-plus-auxiliary update
@@ -148,7 +163,10 @@ class Avc420GraphicsTest {
         }
     }
 
-    /** Rejects an unnegotiated variant, invalid LC and inconsistent subframe boundaries. */
+    /**
+     * Rejects an unnegotiated variant, invalid LC and inconsistent subframe boundaries.
+     * @throws Exception if setting up the graphics peer or reading the fixture fails
+     */
     @Test
     void refusesInvalidAvc444WireData() throws Exception {
         var peer = new Peer();
@@ -167,6 +185,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Compares selected pixels in the latest rendered patch with the expected colors.
      * @param peer receiver of the output pixels
      * @param expected reference colors
      * @param coordinates pairs of x and y output coordinates
@@ -179,6 +198,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Encodes an AVC444 update with one or two subframes.
      * @param operation AVC444 LC operation
      * @param first wrapped main or auxiliary view
      * @param second wrapped auxiliary view for LC 0
@@ -191,6 +211,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Builds an AVC subframe with its region metadata and Annex B payload.
      * @param annexB access unit
      * @param rectangles affected regions
      * @return AVC420 bitmap stream for a standalone picture or an AVC444 subframe
@@ -206,6 +227,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Compares the color channels within the test's rounding tolerance.
      * @param expected reference opaque RGB from full-range BT.709
      * @param actual rendered color
      */
@@ -217,7 +239,9 @@ class Avc420GraphicsTest {
         }
     }
 
-    /** @return the three independently delimited encoded access units
+    /**
+     * Loads the predictive AVC420 fixture as individual access units.
+     * @return the three independently delimited encoded access units
      * @throws IOException if the fixture is missing
      */
     private static byte[][] frames() throws IOException {
@@ -225,6 +249,7 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Splits a fixture into its expected number of access units.
      * @param fixture Annex B stream with access unit delimiters
      * @param pictures number of expected delimiter NALs
      * @return one byte array per access unit
@@ -249,7 +274,9 @@ class Avc420GraphicsTest {
         return result;
     }
 
-    /** @param name test stream filename
+    /**
+     * Loads an encoded video fixture from the classpath.
+     * @param name test stream filename
      * @return encoded bytes
      * @throws IOException if the fixture cannot be read
      */
@@ -260,7 +287,9 @@ class Avc420GraphicsTest {
         }
     }
 
-    /** @param size wire buffer size
+    /**
+     * Allocates a little-endian wire buffer.
+     * @param size wire buffer size
      * @return little-endian fixture buffer
      */
     private static ByteBuffer little(int size) {
@@ -276,20 +305,29 @@ class Avc420GraphicsTest {
         /** The production renderer with the optional Java decoder. */
         final GraphicsDesktop renderer = new GraphicsDesktop(size -> { }, this::pixels, JcodecAvc420::new);
 
-        /** @throws IOException if the fixture cannot initialize its graphics surface */
+        /**
+         * Sets up a graphics peer with an H.264 decoder for the test surface.
+         * @throws IOException if the fixture cannot initialize its graphics surface
+         */
         Peer() throws IOException {
             send(RESET_GRAPHICS, little(332).putInt(32).putInt(32).putInt(1));
             createSurface();
         }
 
-        /** Creates and maps the surface. @throws IOException if the renderer rejects the surface */
+        /**
+         * Creates and maps the surface. @throws IOException if the renderer rejects the surface
+         * @throws IOException if the graphics peer rejects the surface command
+         */
         void createSurface() throws IOException {
             send(CREATE_SURFACE, little(7).putShort((short) 1).putShort((short) 32).putShort((short) 32)
                     .put((byte) 0x20));
             send(MAP_SURFACE_TO_OUTPUT, little(12).putShort((short) 1));
         }
 
-        /** @param patch stable published pixels */
+        /**
+         * Records the latest rendered pixel patch.
+         * @param patch stable published pixels
+         */
         private void pixels(RdpEvent.Pixels patch) {
             int[] pixels = patch.argb();
             for (int row = 0; row < patch.height(); row++) {
@@ -297,7 +335,9 @@ class Avc420GraphicsTest {
             }
         }
 
-        /** @param id frame identifier
+        /**
+         * Sends an AVC420 update inside a complete graphics frame.
+         * @param id frame identifier
          * @param annexB access unit
          * @param rectangles affected regions
          * @throws IOException if the frame cannot be rendered
@@ -308,7 +348,9 @@ class Avc420GraphicsTest {
             send(END_FRAME, little(4).putInt(id));
         }
 
-        /** @param annexB access unit
+        /**
+         * Sends an AVC420 bitmap update to the test surface.
+         * @param annexB access unit
          * @param rectangles affected regions
          * @throws IOException if the update cannot be applied
          */
@@ -316,7 +358,9 @@ class Avc420GraphicsTest {
             wireBitmap(11, subframe(annexB, rectangles));
         }
 
-        /** @param id frame identifier
+        /**
+         * Sends a bitmap update for the selected AVC codec inside a complete graphics frame.
+         * @param id frame identifier
          * @param codec wire codec ID
          * @param bitmap encoded bitmap
          * @throws IOException if the graphics frame is refused
@@ -327,7 +371,9 @@ class Avc420GraphicsTest {
             send(END_FRAME, little(4).putInt(id));
         }
 
-        /** @param codec wire codec ID
+        /**
+         * Encodes and sends a wire-to-surface AVC bitmap.
+         * @param codec wire codec ID
          * @param bitmap encoded bitmap
          * @throws IOException if the update cannot be applied
          */
@@ -336,7 +382,9 @@ class Avc420GraphicsTest {
                     .put((byte) 0x20).putLong(0).putInt(bitmap.length).put(bitmap));
         }
 
-        /** @param command server command
+        /**
+         * Sends a graphics command with its payload ready for reading.
+         * @param command server command
          * @param body wire payload
          * @throws IOException if processing fails
          */

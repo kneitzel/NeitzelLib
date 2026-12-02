@@ -9,7 +9,9 @@ final class PlanarBitmap {
     /** Utility class. */
     private PlanarBitmap() {}
 
-    /** @param data framed planar bitmap
+    /**
+     * Decodes an RDP planar bitmap, preserving its alpha plane when requested.
+     * @param data framed planar bitmap
      * @param width bitmap width
      * @param height bitmap height
      * @param preserveAlpha whether to use the optional alpha plane
@@ -47,7 +49,9 @@ final class PlanarBitmap {
         return pixels;
     }
 
-    /** @param data plane bytes
+    /**
+     * Reads a raw or run-length-encoded color plane.
+     * @param data plane bytes
      * @param width number of samples in a line
      * @param height number of lines
      * @param rle whether the plane uses scanline RLE

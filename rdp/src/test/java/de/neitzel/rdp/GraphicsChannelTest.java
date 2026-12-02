@@ -18,10 +18,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Exercises graphics capability and command framing through the DVC transport. */
 class GraphicsChannelTest {
+
+    /** Creates a test instance for graphics channel negotiation. */
+    GraphicsChannelTest() {
+    }
+
     /** A valid confirmation of the advertised 8.1 small-cache profile. */
     private static final String CONFIRM_81 = "1300000014000000050108000400000002000000";
 
-    /** Offers raw capabilities and dispatches multiple graphics commands split across bulk segments. */
+    /**
+     * Offers raw capabilities and dispatches multiple graphics commands split across bulk segments.
+     * @throws IOException if the fixture's valid negotiation or command exchange fails
+     */
     @Test
     void negotiatesThroughDvcAndDispatchesBoundedCommands() throws IOException {
         var frames = new ArrayList<Integer>();
@@ -59,7 +67,10 @@ class GraphicsChannelTest {
         }
     }
 
-    /** Closes on incompatible flags and permits another attempt after an unrecognized capability version. */
+    /**
+     * Closes on incompatible flags and permits another attempt after an unrecognized capability version.
+     * @throws IOException if the fixture cannot initialize the channel
+     */
     @Test
     void refusesUnsupportedCapabilitySelections() throws IOException {
         try (var peer = new Peer((command, body, output) -> {
@@ -79,7 +90,10 @@ class GraphicsChannelTest {
         }
     }
 
-    /** A length error, early or repeated confirmation, or unknown command yields a protocol outcome. */
+    /**
+     * A length error, early or repeated confirmation, or unknown command yields a protocol outcome.
+     * @throws IOException if the valid setup commands cannot be processed
+     */
     @Test
     void rejectsMalformedAndOutOfSequenceCommands() throws IOException {
         for (String malformed : List.of("0b00000008000000", "1300000014000000050108000500000002000000",
@@ -101,7 +115,10 @@ class GraphicsChannelTest {
         }
     }
 
-    /** Offers only AVC420 and accepts either selection on a connection that has a decoder. */
+    /**
+     * Offers only AVC420 and accepts either selection on a connection that has a decoder.
+     * @throws IOException if the fixture cannot negotiate the offered capabilities
+     */
     @Test
     void enablesAvcOnlyWhenTheServerConfirmsTheOffer() throws IOException {
         var selected = new ArrayList<GraphicsChannel.Avc>();
@@ -131,7 +148,10 @@ class GraphicsChannelTest {
         }
     }
 
-    /** Selects distinct AVC444 profiles and accepts newer graphics with AVC disabled. */
+    /**
+     * Selects distinct AVC444 profiles and accepts newer graphics with AVC disabled.
+     * @throws IOException if the fixture cannot complete a graphics capability exchange
+     */
     @Test
     void negotiatesAvc444VariantsAndFallback() throws IOException {
         var selected = new ArrayList<GraphicsChannel.Avc>();
@@ -162,6 +182,7 @@ class GraphicsChannelTest {
     }
 
     /**
+     * Decodes the hexadecimal graphics fixture.
      * @param sequence fixture bytes in hexadecimal
      * @return decoded fixture
      */
@@ -177,6 +198,7 @@ class GraphicsChannelTest {
         private final DynamicChannels channels;
 
         /**
+         * Starts a graphics peer with the baseline capability offer.
          * @param handler consumer tracking dispatched commands
          * @throws IOException if the carrier cannot negotiate its capabilities
          */
@@ -185,6 +207,7 @@ class GraphicsChannelTest {
         }
 
         /**
+         * Starts a graphics peer with the supplied decoder capabilities.
          * @param handler consumer tracking dispatched commands
          * @param offer highest available H.264 variant
          * @throws IOException if the carrier cannot negotiate its capabilities
@@ -206,6 +229,7 @@ class GraphicsChannelTest {
         }
 
         /**
+         * Feeds an encoded dynamic channel message to the production receiver.
          * @param message payload for the graphics listener
          * @throws IOException if receiving the message fails
          */
@@ -214,6 +238,7 @@ class GraphicsChannelTest {
         }
 
         /**
+         * Handles a graphics channel PDU from the peer.
          * @param pdu DVC packet before static-channel framing
          * @throws IOException if the packet is refused
          */

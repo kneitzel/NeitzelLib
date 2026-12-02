@@ -30,6 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Checks the actual FX node's paint, input and attachment seams. */
 @FxTest
 class RdpDesktopViewTest {
+
+    /** Creates a test instance for the desktop view. */
+    RdpDesktopViewTest() {
+    }
+
     /**
      * Delivers termination after queued events when shutdown interrupts the reader.
      * @param fx JavaFX fixture
@@ -256,6 +261,7 @@ class RdpDesktopViewTest {
     }
 
     /**
+     * Creates a vertical scroll event for the desktop view.
      * @param deltaY fractional scrolling delta in local pixels
      * @return JavaFX wheel fixture over the remote image
      */
@@ -267,6 +273,7 @@ class RdpDesktopViewTest {
     }
 
     /**
+     * Finds the view's image node for coordinate-based assertions.
      * @param view display under test
      * @return embedded FX image node
      */
@@ -275,6 +282,7 @@ class RdpDesktopViewTest {
     }
 
     /**
+     * Creates a primary-button mouse event at the specified view coordinates.
      * @param type event type
      * @param x local x
      * @param y local y
@@ -287,6 +295,11 @@ class RdpDesktopViewTest {
 
     /** Session doubles admit and record all events. */
     private static final class FakeSession implements RdpSession {
+
+        /** Creates a session that records input without opening a network connection. */
+        private FakeSession() {
+        }
+
         /** Input observed on the FX thread. */
         private final List<RdpInput> sent = new ArrayList<>();
 

@@ -323,12 +323,18 @@ final class SessionConnection implements RdpSession {
         }
     }
 
-    /** @return whether the driver can still start */
+    /**
+     * Reports whether the session is still eligible to process work.
+     * @return whether the driver can still start
+     */
     private synchronized boolean running() {
         return ended == null;
     }
 
-    /** @return the recorded outcome once the attempt has ended */
+    /**
+     * Returns the recorded terminal outcome.
+     * @return the recorded outcome once the attempt has ended
+     */
     private synchronized Ended terminalResult() {
         return ended;
     }

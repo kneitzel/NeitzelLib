@@ -8,6 +8,11 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Optional test-source preview adapter; it never enters the application distribution. */
 public final class DeskPreviewProvider implements PreviewProvider<Person, ViewDependencies> {
+
+    /** Creates the desk preview provider. */
+    public DeskPreviewProvider() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public Class<Person> modelType() {

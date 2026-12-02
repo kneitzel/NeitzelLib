@@ -443,6 +443,11 @@ public final class RdpExample extends Application {
 
     /** Owns the live handles and transient Windows credential for one connection. */
     private static final class Attempt {
+
+        /** Starts a connection attempt with no active session or stored password. */
+        private Attempt() {
+        }
+
         /** Password for the protocol worker's single use. */
         private final AtomicReference<char[]> password = new AtomicReference<>();
         /** Releases the tunnel worker when the desktop attempt ends. */
@@ -456,7 +461,11 @@ public final class RdpExample extends Application {
         /** Optional message from the protocol worker explaining a declined approval. */
         private volatile String certificateError;
 
-        /** @return the password transferred to the RDP worker */
+        /**
+         * Transfers ownership of the stored password and clears the reference held by this attempt.
+         * @throws IllegalStateException if the password has already been taken or cleared
+         * @return the password transferred to the RDP worker
+         */
         char[] takePassword() {
             var secret = password.getAndSet(null);
             if (secret == null) {
@@ -501,7 +510,10 @@ public final class RdpExample extends Application {
         /** Label shown in the connection form. */
         private final String label;
 
-        /** @param label human-readable display choice */
+        /**
+         * Associates a connection display mode with its user-facing label.
+         * @param label human-readable display choice
+         */
         Display(String label) {
             this.label = label;
         }

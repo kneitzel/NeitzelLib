@@ -16,7 +16,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises graphics surfaces and codec output through the renderer's command interface. */
 class GraphicsDesktopTest {
-    /** Moves, caches and clips pixels, then acknowledges the frame only after publishing. */
+
+    /** Creates a test instance for the graphics desktop renderer. */
+    GraphicsDesktopTest() {
+    }
+
+    /**
+     * Moves, caches and clips pixels, then acknowledges the frame only after publishing.
+     * @throws IOException if sending the graphics commands fails
+     */
     @Test
     void presentsClippedSurfacesAndAcknowledgesCompletedFrames() throws IOException {
         var peer = new Peer(4, 2);
@@ -68,7 +76,10 @@ class GraphicsDesktopTest {
         assertEquals(List.of(1, 1), peer.ack);
     }
 
-    /** Exercises ClearCodec layers and a glyph cache hit without assuming alpha bytes on the wire. */
+    /**
+     * Exercises ClearCodec layers and a glyph cache hit without assuming alpha bytes on the wire.
+     * @throws RdpFailure if the valid ClearCodec fixture cannot be decoded
+     */
     @Test
     void decodesClearCodecRunsAndPalettes() throws RdpFailure {
         var clear = new ClearCodec();
@@ -83,7 +94,10 @@ class GraphicsDesktopTest {
         assertArrayEquals(new int[] {0xff000000, 0xffffffff}, new ClearCodec().decode(palette, 2, 1));
     }
 
-    /** Covers raw and delta-planar forms and a raw NSCodec color plane. */
+    /**
+     * Covers raw and delta-planar forms and a raw NSCodec color plane.
+     * @throws RdpFailure if a valid color-plane fixture cannot be decoded
+     */
     @Test
     void decodesPlanarAndNsColorPlanes() throws RdpFailure {
         assertArrayEquals(new int[] {0xff120000, 0xff248800},
@@ -94,7 +108,10 @@ class GraphicsDesktopTest {
                 NsBitmap.decode(bytes("0100000001000000010000000000000001000000640201"), 1, 1));
     }
 
-    /** An all-zero tile is midgray and useful for verifying an independent LL3-only refinement. */
+    /**
+     * An all-zero tile is midgray and useful for verifying an independent LL3-only refinement.
+     * @throws RdpFailure if either valid progressive update cannot be decoded
+     */
     @Test
     void decodesAndRefinesProgressiveTile() throws RdpFailure {
         var codec = new ProgressiveBitmap();
@@ -124,7 +141,9 @@ class GraphicsDesktopTest {
                 64, 64, surface, damage::add));
     }
 
-    /** @param type Progressive tile command
+    /**
+     * Builds a progressive wire block with the requested type and quantization data.
+     * @param type Progressive tile command
      * @param tile tile body
      * @param quantized whether the first pass has an LL3 refinement table
      * @return framed Progressive command payload
@@ -147,14 +166,18 @@ class GraphicsDesktopTest {
         return ByteBuffer.wrap(frame.toByteArray()).order(ByteOrder.LITTLE_ENDIAN);
     }
 
-    /** @param literal packet bytes in hexadecimal
+    /**
+     * Wraps a hexadecimal wire fixture in a little-endian buffer.
+     * @param literal packet bytes in hexadecimal
      * @return little-endian fixture
      */
     private static ByteBuffer bytes(String literal) {
         return ByteBuffer.wrap(HexFormat.of().parseHex(literal)).order(ByteOrder.LITTLE_ENDIAN);
     }
 
-    /** @param length requested fixture length
+    /**
+     * Allocates a little-endian buffer for constructing wire commands.
+     * @param length requested fixture length
      * @return little-endian writable buffer
      */
     private static ByteBuffer little(int length) {
@@ -175,7 +198,9 @@ class GraphicsDesktopTest {
             events.add("pixels");
         });
 
-        /** @param width desktop width
+        /**
+         * Creates a graphics test peer with the requested desktop size.
+         * @param width desktop width
          * @param height desktop height
          * @throws IOException if desktop reset fails
          */
@@ -184,7 +209,9 @@ class GraphicsDesktopTest {
             renderer.receive(RESET_GRAPHICS, reset.rewind(), this::ack);
         }
 
-        /** @param command server command
+        /**
+         * Delivers a graphics command with the hexadecimal fixture as its payload.
+         * @param command server command
          * @param body wire payload in hexadecimal
          * @throws IOException if processing fails
          */
@@ -192,7 +219,9 @@ class GraphicsDesktopTest {
             renderer.receive(command, bytes(body), this::ack);
         }
 
-        /** @param command response code
+        /**
+         * Records the frame acknowledgment sent by the graphics renderer.
+         * @param command response code
          * @param body decoded acknowledgment fields
          */
         void ack(int command, ByteBuffer body) {

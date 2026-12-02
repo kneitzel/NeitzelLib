@@ -10,7 +10,9 @@ final class NsBitmap {
     /** Utility class. */
     private NsBitmap() {}
 
-    /** @param data encoded NSCodec bitmap
+    /**
+     * Decodes an NSCodec bitmap into opaque pixels.
+     * @param data encoded NSCodec bitmap
      * @param width bitmap width
      * @param height bitmap height
      * @return decoded ARGB values
@@ -34,7 +36,9 @@ final class NsBitmap {
         return PlanarBitmap.ycocg(width, height, stride, chromaStride, sampling == 1, loss, luma, co, cg, alpha);
     }
 
-    /** @param data raw or run-length encoded plane
+    /**
+     * Expands one run-length-encoded NSCodec color plane.
+     * @param data raw or run-length encoded plane
      * @param count expected number of samples
      * @return decoded plane
      * @throws RdpFailure for an inconsistent run or a truncated plane

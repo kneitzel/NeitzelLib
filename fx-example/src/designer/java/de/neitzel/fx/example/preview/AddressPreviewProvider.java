@@ -8,6 +8,11 @@ import de.neitzel.fx.view.ViewDependencies;
 
 /** Independent samples for the nested, repeated and table-row Address components. */
 public final class AddressPreviewProvider implements PreviewProvider<Address, ViewDependencies> {
+
+    /** Creates the address preview provider. */
+    public AddressPreviewProvider() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public Class<Address> modelType() {

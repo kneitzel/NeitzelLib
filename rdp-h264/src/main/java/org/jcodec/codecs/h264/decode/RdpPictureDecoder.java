@@ -70,6 +70,7 @@ public final class RdpPictureDecoder implements AutoCloseable {
     }
 
     /**
+     * Copies the NAL payload while removing emulation-prevention bytes.
      * @param bytes escaped NAL payload
      * @return a mutable, unescaped copy
      */
@@ -120,6 +121,7 @@ public final class RdpPictureDecoder implements AutoCloseable {
     }
 
     /**
+     * Parses the header and prepares a reader for one slice.
      * @param data writable VCL NAL unit including its header
      * @return slice reader positioned at the macroblock layer
      */
@@ -147,6 +149,7 @@ public final class RdpPictureDecoder implements AutoCloseable {
     }
 
     /**
+     * Decodes the picture's slices and determines each slice's macroblock range.
      * @param slices slices of one decoded picture
      * @param deblock shared frame metadata written to distinct slice areas
      * @param target shared output picture written to distinct slice areas
@@ -175,6 +178,7 @@ public final class RdpPictureDecoder implements AutoCloseable {
     }
 
     /**
+     * Builds the slice's reference lists and decodes its macroblocks into the target frame.
      * @param slice parsed slice and its entropy reader
      * @param deblock picture metadata
      * @param target output picture
@@ -247,7 +251,9 @@ public final class RdpPictureDecoder implements AutoCloseable {
         }
     }
 
-    /** @param frameNumber current frame number
+    /**
+     * Evicts the oldest short-term reference when the sliding window is full.
+     * @param frameNumber current frame number
      * @param maximum maximum short-term references in the sliding window
      */
     private void evictOldest(int frameNumber, int maximum) {
@@ -280,7 +286,9 @@ public final class RdpPictureDecoder implements AutoCloseable {
         }
     }
 
-    /** @param id short-term frame number, possibly before wraparound
+    /**
+     * Removes a short-term reference from its frame-number slot.
+     * @param id short-term frame number, possibly before wraparound
      * @return removed picture, if present
      */
     private Frame removeShort(int id) {
@@ -290,13 +298,18 @@ public final class RdpPictureDecoder implements AutoCloseable {
         return picture;
     }
 
-    /** @param id long-term reference identifier */
+    /**
+     * Removes and recycles the picture at a long-term reference index.
+     * @param id long-term reference identifier
+     */
     private void removeLong(int id) {
         recycle(longs.get(id));
         longs.remove(id);
     }
 
-    /** @param id destination long-term reference identifier
+    /**
+     * Replaces the picture at a long-term reference index.
+     * @param id destination long-term reference identifier
      * @param picture reference to retain
      */
     private void saveLong(int id, Frame picture) {
@@ -308,7 +321,10 @@ public final class RdpPictureDecoder implements AutoCloseable {
         longs.put(id, picture);
     }
 
-    /** @param picture reference which can be overwritten for the next picture */
+    /**
+     * Returns frame storage to the pool for reuse.
+     * @param picture reference which can be overwritten for the next picture
+     */
     private void recycle(Frame picture) {
         if (picture != null && reusable.isEmpty()) {
             reusable.add(picture);

@@ -183,6 +183,7 @@ final class DesktopUpdates {
     }
 
     /**
+     * Reads an unsigned 16-bit value from the wire input.
      * @param input little-endian data
      * @return unsigned 16-bit field
      */

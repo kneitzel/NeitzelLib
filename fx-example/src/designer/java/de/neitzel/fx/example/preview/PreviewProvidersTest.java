@@ -16,6 +16,11 @@ import java.util.concurrent.*;
 
 /** Exercises the Person Desk preview providers against the example's FXML and dependency lifecycle. */
 class PreviewProvidersTest {
+
+    /** Creates a test instance for the designer preview providers. */
+    PreviewProvidersTest() {
+    }
+
     /**
      * Starts the JavaFX toolkit before exercising the fixture.
      *

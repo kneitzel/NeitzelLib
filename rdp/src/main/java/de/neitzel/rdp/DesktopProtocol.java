@@ -274,6 +274,7 @@ final class DesktopProtocol implements SessionConnection.Driver {
     }
 
     /**
+     * Reads an unsigned 16-bit value from the wire buffer.
      * @param buffer wire data
      * @return unsigned 16-bit field
      */
@@ -282,6 +283,7 @@ final class DesktopProtocol implements SessionConnection.Driver {
     }
 
     /**
+     * Sets the wire buffer's byte order for little-endian fields.
      * @param buffer wire data
      * @return little-endian wrapper
      */
@@ -421,6 +423,7 @@ final class DesktopProtocol implements SessionConnection.Driver {
         }
 
         /**
+         * Allocates a capability record and writes its type and wire length.
          * @param type capability type
          * @param size capability size including the header
          * @return zero-initialized capability positioned at the payload

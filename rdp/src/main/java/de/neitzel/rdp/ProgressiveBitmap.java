@@ -9,6 +9,11 @@ import static de.neitzel.rdp.GraphicsDesktop.*;
 
 /** RemoteFX Progressive framing, entropy decoding and refinement for one surface context. */
 final class ProgressiveBitmap {
+
+    /** Creates a decoder with no progressive tile state. */
+    ProgressiveBitmap() {
+    }
+
     /** Number of pixels and wavelet coefficients in one tile component. */
     private static final int COEFFICIENTS = 4096;
     /** Subband sizes in HL1, LH1, HH1 through LL3 order for the regular transform. */
@@ -25,6 +30,7 @@ final class ProgressiveBitmap {
     private final Map<Integer, Map<Integer, Pass>> contexts = new HashMap<>();
 
     /**
+     * Decodes a progressive graphics update for the specified codec context.
      * @param context codec context ID for progressive passes
      * @param data framed RemoteFX Progressive payload
      * @param width target surface width
@@ -148,7 +154,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param rect clipped area to copy
+    /**
+     * Renders the decoded tiles intersecting the requested rectangle into the surface.
+     * @param rect clipped area to copy
      * @param width surface stride
      * @param surface target pixels
      * @throws RdpFailure if no decoded tile covers the requested area
@@ -172,6 +180,7 @@ final class ProgressiveBitmap {
     }
 
     /**
+     * Applies a first or refinement pass to a progressive tile.
      * @param type tile block type
      * @param body tile metadata and entropy streams
      * @param base quantization tables
@@ -262,7 +271,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param x tile column
+    /**
+     * Packs tile coordinates into a key for the tile cache.
+     * @param x tile column
      * @param y tile row
      * @return packed coordinates
      */
@@ -270,14 +281,18 @@ final class ProgressiveBitmap {
         return y << 16 | x;
     }
 
-    /** @param fixed 11.21 fixed-point color component
+    /**
+     * Converts a fixed-point channel value to a clipped eight-bit sample.
+     * @param fixed 11.21 fixed-point color component
      * @return clipped RGB sample
      */
     private static int channel(long fixed) {
         return Math.clamp(fixed >> 21, 0, 255);
     }
 
-    /** @param data packed quantizers
+    /**
+     * Reads and validates the quantization settings for the progressive bands.
+     * @param data packed quantizers
      * @param min minimum permitted factor
      * @param max maximum permitted factor
      * @return factors in coefficient order
@@ -300,7 +315,9 @@ final class ProgressiveBitmap {
         return quant;
     }
 
-    /** @param state coefficient state for this component
+    /**
+     * Decodes the first pass of a progressive transform component.
+     * @param state coefficient state for this component
      * @param signs coefficient signs for subsequent refinement
      * @param bands sizes of the ten subbands
      * @param shifts coefficient dequantization shifts
@@ -329,7 +346,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param values coefficient state for this component
+    /**
+     * Refines transform coefficients from the sparse and raw refinement streams.
+     * @param values coefficient state for this component
      * @param signs coefficient signs of the current context
      * @param bands sizes of the ten subbands
      * @param previousShifts current coefficient dequantization shifts
@@ -369,7 +388,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param bits RLGR1 component bits
+    /**
+     * Expands the run-length Golomb-Rice stream into transform coefficients.
+     * @param bits RLGR1 component bits
      * @param coefficients fixed-size component output
      * @throws RdpFailure for an invalid code or run
      */
@@ -425,7 +446,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param samples coefficient buffer overwritten with spatial samples
+    /**
+     * Applies the inverse wavelet transform to a component's samples.
+     * @param samples coefficient buffer overwritten with spatial samples
      * @param extrapolated whether the band dimensions use Reduce-Extrapolate
      */
     private static void inverse(short[] samples, boolean extrapolated) {
@@ -495,7 +518,9 @@ final class ProgressiveBitmap {
         }
     }
 
-    /** @param value interpolated coefficient
+    /**
+     * Clips an intermediate transform value to the signed 16-bit range.
+     * @param value interpolated coefficient
      * @return saturated signed 16-bit value
      */
     private static int clamp16(int value) {
@@ -511,6 +536,11 @@ final class ProgressiveBitmap {
 
     /** Persistent difference coefficients and display pixels for one surface tile. */
     private static final class Tile {
+
+        /** Creates an empty progressive tile for decoding. */
+        private Tile() {
+        }
+
         /** Persistent coefficients. */
         final short[][] values = new short[3][COEFFICIENTS];
         /** Most recent spatial pixels. */
@@ -526,17 +556,25 @@ final class ProgressiveBitmap {
         /** Number of bits already read. */
         private int position;
 
-        /** @param data bounded component bytes */
+        /**
+         * Creates a bit reader for the progressive payload.
+         * @param data bounded component bytes
+         */
         Bits(ByteBuffer data) {
             this.data = data;
         }
 
-        /** @return unconsumed bit count */
+        /**
+         * Reports how many bits remain unread.
+         * @return unconsumed bit count
+         */
         int remaining() {
             return data.remaining() * 8 - position;
         }
 
-        /** @param count bits to read
+        /**
+         * Consumes a fixed number of bits from the progressive payload.
+         * @param count bits to read
          * @return unsigned value
          * @throws RdpFailure for truncated input
          */
@@ -563,12 +601,17 @@ final class ProgressiveBitmap {
         /** Whether a magnitude follows the current run. */
         private boolean magnitude;
 
-        /** @param data SRL bytes */
+        /**
+         * Initializes the sparse refinement stream reader.
+         * @param data SRL bytes
+         */
         Srl(ByteBuffer data) {
             bits = new Bits(data);
         }
 
-        /** @param count refinement bits for the current subband
+        /**
+         * Reads a signed sparse refinement symbol.
+         * @param count refinement bits for the current subband
          * @return next signed coefficient refinement
          * @throws RdpFailure for truncated input
          */

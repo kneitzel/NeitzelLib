@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** Exercises CredSSP ordering and payloads against a controlled peer. */
 class CredSspTest {
 
+    /** Creates a test instance for the CredSSP exchange fixtures. */
+    CredSspTest() {
+    }
+
     /** Public-key bits represented by the certificate fixture below. */
     private static final byte[] KEY = {23, 45, 67};
 
@@ -31,26 +35,38 @@ class CredSspTest {
     /** Initial request carries only version and the first GSS token. */
     private static final String INITIAL = "3010a003020106a10930073005a003040101";
 
-    /** Accepts authenticated transcripts with either post-CredSSP transport handoff. */
+    /**
+     * Accepts authenticated transcripts with either post-CredSSP transport handoff.
+     * @throws Exception if the fixture exchange fails
+     */
     @Test
     void handsOffAfterBothNlaModes() throws Exception {
         exchange(SecureTransport.Mode.HYBRID, false, 0);
         exchange(SecureTransport.Mode.HYBRID_EX, false, 0);
     }
 
-    /** Rejects a server proof mismatch before delegating the password. */
+    /**
+     * Rejects a server proof mismatch before delegating the password.
+     * @throws Exception if the fixture cannot perform the binding exchange
+     */
     @Test
     void neverDelegatesWhenBindingDiffers() throws Exception {
         exchange(SecureTransport.Mode.HYBRID_EX, true, 0);
     }
 
-    /** Preserves an early authorization failure after authentication. */
+    /**
+     * Preserves an early authorization failure after authentication.
+     * @throws Exception if setting up the authorization-denial exchange fails
+     */
     @Test
     void returnsEarlyAuthorizationDenial() throws Exception {
         exchange(SecureTransport.Mode.HYBRID_EX, false, 5);
     }
 
-    /** Rejects older versions and surfaces Windows authentication errors. */
+    /**
+     * Rejects older versions and surfaces Windows authentication errors.
+     * @throws Exception if the failure-reply fixture cannot be processed
+     */
     @Test
     void preservesPeerFailureAndRefusesLegacyBinding() throws Exception {
         var old = failsOnReply("3005a003020104");
@@ -150,6 +166,7 @@ class CredSspTest {
     }
 
     /**
+     * Runs a CredSSP exchange with the supplied failure reply and captures the resulting error.
      * @param hex encoded TSRequest reply
      * @return the failure reported by CredSSP
      */
@@ -163,6 +180,7 @@ class CredSspTest {
     }
 
     /**
+     * Computes the fixture's directional channel-binding hash.
      * @param direction direction of the binding
      * @param nonce nonce produced by the client
      * @return expected SHA-256 proof
@@ -175,7 +193,10 @@ class CredSspTest {
         return sha.digest(KEY);
     }
 
-    /** @return an account with single-character fields for the credential assertion */
+    /**
+     * Creates the single-character account used by the delegation fixture.
+     * @return an account with single-character fields for the credential assertion
+     */
     private static RdpOptions options() {
         return new RdpOptions("localhost", 3389, "D", "u", () -> new char[] {'x'},
                 RdpOptions.Layout.US, 1280, 720, Duration.ofSeconds(2));
@@ -183,10 +204,19 @@ class CredSspTest {
 
     /** Controlled two-step mechanism with identity protection for inspecting test payloads. */
     private static final class FixtureMechanism implements CredSsp.Mechanism {
+
+        /** Creates a fixture that has not established its authentication context. */
+        private FixtureMechanism() {
+        }
+
         /** Whether the final outgoing token has been generated. */
         private boolean ready;
 
-        /** {@inheritDoc} */
+        /**
+         * Advances the scripted token exchange and marks the context ready on the second step.
+         * @param input incoming fixture token, or an empty array for the first step
+         * @return the next outgoing fixture token
+         */
         @Override
         public byte[] step(byte[] input) {
             if (input.length == 0) {
@@ -197,19 +227,30 @@ class CredSspTest {
             return new byte[] {3};
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Reports whether the fixture has emitted its final token.
+         * @return whether the scripted authentication is established
+         */
         @Override
         public boolean established() {
             return ready;
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Copies the outgoing fixture message for inspection by the test.
+         * @param plaintext outgoing message
+         * @return an independent copy of the message
+         */
         @Override
         public byte[] wrap(byte[] plaintext) {
             return plaintext.clone();
         }
 
-        /** {@inheritDoc} */
+        /**
+         * Copies the incoming fixture message for the test to inspect.
+         * @param token incoming message
+         * @return an independent copy of the message
+         */
         @Override
         public byte[] unwrap(byte[] token) {
             return token.clone();

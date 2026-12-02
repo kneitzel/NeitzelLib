@@ -7,6 +7,11 @@ import static de.neitzel.rdp.GraphicsDesktop.*;
 
 /** ClearCodec's residual, vertical-band and subcodec layers and session caches. */
 final class ClearCodec {
+
+    /** Creates a decoder with empty vertical-bar caches. */
+    ClearCodec() {
+    }
+
     /** Full vertical bars (maximum height 52). */
     private final int[][] bars = new int[32768][];
     /** Foreground portions of vertical bars (maximum height 52). */
@@ -36,6 +41,7 @@ final class ClearCodec {
     }
 
     /**
+     * Decodes a ClearCodec bitmap, applying the residual, band, and subcodec layers.
      * @param data encoded ClearCodec bitmap
      * @param width target rectangle width
      * @param height target rectangle height
@@ -78,7 +84,9 @@ final class ClearCodec {
         return pixels;
     }
 
-    /** @param data color/run pairs
+    /**
+     * Expands the residual color runs into the destination pixels.
+     * @param data color/run pairs
      * @param pixels target bitmap
      * @throws RdpFailure if runs fail to fill the bitmap
      */
@@ -98,7 +106,9 @@ final class ClearCodec {
         }
     }
 
-    /** @param data vertical bands
+    /**
+     * Applies the vertical bands to the bitmap.
+     * @param data vertical bands
      * @param pixels target bitmap
      * @param width line stride in pixels
      * @param height number of rows
@@ -124,7 +134,9 @@ final class ClearCodec {
         }
     }
 
-    /** @param data next vertical bar entry
+    /**
+     * Reads or reconstructs a vertical bar, using the codec cache when requested.
+     * @param data next vertical bar entry
      * @param rows full bar height
      * @param background band color outside the foreground
      * @return a complete bar
@@ -168,7 +180,9 @@ final class ClearCodec {
         return full;
     }
 
-    /** @param data encoded local patches
+    /**
+     * Decodes the subcodec patches and copies them into the destination bitmap.
+     * @param data encoded local patches
      * @param pixels target bitmap
      * @param width line stride in pixels
      * @param height number of rows
@@ -199,7 +213,9 @@ final class ClearCodec {
         }
     }
 
-    /** @param data packed BGR data
+    /**
+     * Reads an uncompressed sequence of packed pixels.
+     * @param data packed BGR data
      * @param count expected pixels
      * @return decoded bitmap
      * @throws RdpFailure for an inconsistent data size
@@ -215,7 +231,9 @@ final class ClearCodec {
         return pixels;
     }
 
-    /** @param data RLEX palette and run/suite pairs
+    /**
+     * Expands a palette-indexed RLEX bitmap.
+     * @param data RLEX palette and run/suite pairs
      * @param count expected pixels
      * @return decoded bitmap
      * @throws RdpFailure for invalid palette references or lengths
@@ -250,7 +268,9 @@ final class ClearCodec {
         return pixels;
     }
 
-    /** @param data little-endian BGR triple
+    /**
+     * Reads an opaque pixel in wire BGR order.
+     * @param data little-endian BGR triple
      * @return opaque ARGB pixel
      */
     private static int bgr(ByteBuffer data) {

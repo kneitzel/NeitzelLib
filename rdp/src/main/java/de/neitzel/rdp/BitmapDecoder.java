@@ -135,6 +135,7 @@ final class BitmapDecoder {
     }
 
     /**
+     * Decodes the run length encoded in an interleaved bitmap opcode.
      * @param data compressed stream following the header
      * @param header first order byte
      * @param code classified RLE order
@@ -158,6 +159,7 @@ final class BitmapDecoder {
     }
 
     /**
+     * Reads a packed 16-bit or 24-bit pixel in wire order.
      * @param data wire input
      * @param bytes width of the color word
      * @return little-endian color word
@@ -169,6 +171,7 @@ final class BitmapDecoder {
     }
 
     /**
+     * Reads an unsigned byte and rejects a truncated bitmap stream.
      * @param input input bytes
      * @return unsigned byte value
      * @throws RdpFailure if compressed data is truncated
@@ -181,6 +184,7 @@ final class BitmapDecoder {
     }
 
     /**
+     * Converts a packed wire pixel to opaque ARGB.
      * @param pixel raw RGB565 or BGR wire color word
      * @param bytes two for RGB565 or three for BGR
      * @return opaque ARGB pixel
@@ -197,6 +201,7 @@ final class BitmapDecoder {
     }
 
     /**
+     * Creates the protocol error reported for malformed bitmap data.
      * @return sanitized bitmap error
      */
     static RdpFailure invalid() {

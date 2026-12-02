@@ -7,6 +7,11 @@ import java.util.OptionalLong;
 
 /** Reassembles RDP 8 bulk data and retains its LZ77 history for one graphics channel. */
 final class Zgfx {
+
+    /** Creates a decoder with an empty compression history. */
+    Zgfx() {
+    }
+
     /** Maximum decoded bytes in a segment specified by MS-RDPEGFX. */
     private static final int SEGMENT_LIMIT = 65535;
     /** Maximum encoded segment size including the header and trailer. */
@@ -211,6 +216,7 @@ final class Zgfx {
     }
 
     /**
+     * Tests whether a literal fits the ZGFX short-code form.
      * @param value literal decoded using the general literal prefix
      * @return whether the wire format reserves that encoding in favor of a shorter one
      */
@@ -219,12 +225,18 @@ final class Zgfx {
                 || value == 0x66 || value == 0x80 || value == 0xff;
     }
 
-    /** @return an explicit malformed graphics protocol result */
+    /**
+     * Creates the protocol failure reported for malformed graphics data.
+     * @return an explicit malformed graphics protocol result
+     */
     static RdpFailure invalid() {
         return new RdpFailure(RdpEvent.Reason.PROTOCOL, OptionalLong.empty(), null);
     }
 
-    /** @return the static prefix lookup for literals, matches and unencoded runs */
+    /**
+     * Builds the ZGFX prefix-code lookup table.
+     * @return the static prefix lookup for literals, matches and unencoded runs
+     */
     private static Token[] tokens() {
         var table = new Token[256];
         add(table, "0", 8, 0, false);
@@ -294,6 +306,7 @@ final class Zgfx {
         private int position;
 
         /**
+         * Creates a reader over the segment's valid bits, excluding the indicated padding.
          * @param input bit stream and one-byte padding count
          * @throws RdpFailure if the trailer is missing or invalid
          */
@@ -309,18 +322,25 @@ final class Zgfx {
             }
         }
 
-        /** @return number of encoded bits left */
+        /**
+         * Reports how many payload bits remain.
+         * @return number of encoded bits left
+         */
         private int remaining() {
             return end - position;
         }
 
-        /** @return up to eight upcoming bits, with zeros appended for the final token lookup */
+        /**
+         * Peeks at the next bits without advancing the segment reader.
+         * @return up to eight upcoming bits, with zeros appended for the final token lookup
+         */
         private int lookahead() {
             int count = Math.min(8, remaining());
             return value(position, count) << (8 - count);
         }
 
         /**
+         * Reads and consumes a fixed-width bit field.
          * @param count number of bits to consume
          * @return unsigned value in wire order
          * @throws RdpFailure for a truncated field
@@ -332,6 +352,7 @@ final class Zgfx {
         }
 
         /**
+         * Advances the segment reader by the specified bit count.
          * @param count number of encoded bits to advance
          * @throws RdpFailure if there are too few bits
          */
@@ -343,6 +364,7 @@ final class Zgfx {
         }
 
         /**
+         * Reads a byte-aligned range from the compressed segment.
          * @param count byte count of the unencoded run
          * @return a byte-aligned view of the run
          * @throws RdpFailure if padding or data are truncated

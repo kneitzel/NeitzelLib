@@ -18,6 +18,7 @@ final class RdpReferenceLists {
     private RdpReferenceLists() {}
 
     /**
+     * Builds the short- and long-term reference lists for the slice.
      * @param header slice with desired active reference counts and edit commands
      * @param shorts short-term references indexed by frame number
      * @param longs long-term references indexed by long-term picture number
@@ -68,6 +69,7 @@ final class RdpReferenceLists {
     }
 
     /**
+     * Applies list reordering and sizes the result to the active reference count.
      * @param header slice supplying the modification commands
      * @param index which reference list to modify
      * @param order initialized reference order

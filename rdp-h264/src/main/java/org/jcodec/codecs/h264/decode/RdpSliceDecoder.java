@@ -22,6 +22,7 @@ final class RdpSliceDecoder {
     private RdpSliceDecoder() {}
 
     /**
+     * Decodes the slice's macroblocks into the target frame and records deblocking information.
      * @param reader entropy-decoded macroblocks in slice order
      * @param shortRefs short-term reference pictures
      * @param longRefs long-term reference pictures
@@ -99,6 +100,7 @@ final class RdpSliceDecoder {
     }
 
     /**
+     * Copies the decoded macroblock's planes to its destination in the picture.
      * @param source decoded macroblock
      * @param target coded output frame
      * @param x destination macroblock column
@@ -117,6 +119,7 @@ final class RdpSliceDecoder {
     }
 
     /**
+     * Filters neighbor availability through the slice mapper and the recorded macroblock types.
      * @param source mapper with normal geometric and slice availability
      * @param types decoded block types in raster order
      * @param width coded width in macroblocks
