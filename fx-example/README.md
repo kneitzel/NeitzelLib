@@ -40,7 +40,7 @@ includes its own Java runtime. Start `PersonDesk.app` on macOS,
 The same build also produces a runnable JAR:
 
 ```bash
-java -jar fx-example/target/fx-example-1.0.9.jar
+java -jar fx-example/target/fx-example-1.0.10-SNAPSHOT.jar
 ```
 
 Keep the adjacent `target/libs` directory with the JAR: the manifest refers to those copied runtime dependencies. A desktop session is required. This example has no `module-info.java`; it is a classpath application.
