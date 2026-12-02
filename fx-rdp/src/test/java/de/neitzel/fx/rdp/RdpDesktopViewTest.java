@@ -1,0 +1,305 @@
+package de.neitzel.fx.rdp;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalLong;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import de.neitzel.fx.test.FxFixture;
+import de.neitzel.fx.test.FxTest;
+import de.neitzel.rdp.RdpEvent;
+import de.neitzel.rdp.RdpInput;
+import de.neitzel.rdp.RdpOptions;
+import de.neitzel.rdp.RdpSession;
+import javafx.geometry.Point2D;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Checks the actual FX node's paint, input and attachment seams. */
+@FxTest
+class RdpDesktopViewTest {
+    /**
+     * Delivers termination after queued events when shutdown interrupts the reader.
+     * @param fx JavaFX fixture
+     * @throws Exception if a fixture thread fails
+     */
+    @Test
+    void deliversTerminationWhenTheReaderIsInterruptedAndTheQueueIsFull(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var received = new ArrayList<RdpEvent>();
+        var attachment = fx.call(() -> view.begin(RdpOptions.Layout.US, received::add));
+        var progress = new RdpEvent.Progress(RdpEvent.Stage.ACTIVATING);
+        var ended = new RdpEvent.Ended(RdpEvent.Stage.ACTIVE, RdpEvent.Reason.CLOSED, OptionalLong.empty());
+        fx.run(() -> {
+            for (int i = 0; i < 256; i++) {
+                attachment.accept(progress);
+            }
+            var reader = Thread.startVirtualThread(() -> {
+                Thread.currentThread().interrupt();
+                attachment.accept(ended);
+            });
+            assertTrue(reader.join(Duration.ofSeconds(2)));
+        });
+        fx.run(() -> {
+            assertEquals(257, received.size());
+            assertEquals(progress, received.getFirst());
+            assertEquals(ended, received.getLast());
+            assertNull(image(view).getImage());
+        });
+    }
+
+    /**
+     * Applies byte backpressure even if only one pixel notification is queued.
+     * @param fx JavaFX fixture
+     * @throws Exception if a fixture thread fails
+     */
+    @Test
+    void boundsQueuedPixelPayloadByBytes(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var attachment = fx.call(() -> view.begin(RdpOptions.Layout.US, ignored -> { }));
+        var fullPatch = new RdpEvent.Pixels(0, 0, 2048, 2048, new int[2048 * 2048]);
+        var smallPatch = new RdpEvent.Pixels(0, 0, 1, 1, new int[] {0xff123456});
+        var next = new CountDownLatch(1);
+        var reader = Thread.ofVirtual().unstarted(() -> {
+            attachment.accept(fullPatch);
+            next.countDown();
+            attachment.accept(smallPatch);
+        });
+        try {
+            fx.run(() -> {
+                reader.start();
+                assertTrue(next.await(2, TimeUnit.SECONDS));
+                assertFalse(reader.join(Duration.ofMillis(200)), "The pixel byte limit should pause the reader");
+            });
+            assertTrue(reader.join(Duration.ofSeconds(2)), "The FX drain should release byte capacity");
+        } finally {
+            reader.interrupt();
+        }
+    }
+
+    /**
+     * Verifies ordered updates with a cursor mask and discarded stale attachment.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void paintsAndRetiresOldUpdates(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var attachment = fx.call(() -> view.begin(RdpOptions.Layout.US, event -> { }));
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(2, 1), false));
+        attachment.accept(new RdpEvent.Pixels(0, 0, 2, 1, new int[] {0xff123456, 0xff654321}));
+        attachment.accept(new RdpEvent.Pixels(1, 0, 1, 1, new int[] {0xff234567}));
+        attachment.accept(new RdpEvent.Pointer.Shape(1, 1, 0, 0, new int[] {0xffffff}, new int[] {0xffffff}));
+        attachment.accept(new RdpEvent.Pointer.Position(0, 0));
+        fx.run(() -> {
+            assertEquals(0xffedcba9, image(view).getImage().getPixelReader().getArgb(0, 0));
+            assertEquals(0xff234567, image(view).getImage().getPixelReader().getArgb(1, 0));
+        });
+        attachment.accept(new RdpEvent.Pointer.SystemPointer(false));
+        fx.run(() -> {
+            assertEquals(0xff123456, image(view).getImage().getPixelReader().getArgb(0, 0));
+            var next = view.begin(RdpOptions.Layout.US, ignored -> { });
+            attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(2, 1), false));
+            next.accept(new RdpEvent.Activated(new RdpEvent.Desktop(1, 1), false));
+        });
+        fx.run(() -> assertEquals(1, image(view).getImage().getWidth()));
+    }
+
+    /**
+     * Exercises remote coordinates and an out-of-image drag release.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void mapsLetterboxingAndPreservesButtonTransitions(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var session = new FakeSession();
+        var attachment = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.US, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(1600, 900), false));
+        fx.run(() -> {
+            view.resize(1000, 1000);
+            view.layout();
+            assertEquals(new Point2D(800, 450), view.remotePoint(500, 500, false));
+            assertEquals(new Point2D(0, 0), view.remotePoint(0, 218.75, false));
+            assertNull(view.remotePoint(500, 200, false));
+            view.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 500, 200));
+            view.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 500, 500));
+            view.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, 1001, 900));
+            view.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, 1001, 900));
+        });
+        assertEquals(List.of(new RdpInput.Click(800, 450, RdpInput.Button.PRIMARY, true),
+                new RdpInput.Move(1599, 899), new RdpInput.Click(1599, 899, RdpInput.Button.PRIMARY, false)),
+                session.sent);
+    }
+
+    /**
+     * Exercises German layout, Unicode single delivery and held key release when detached.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void sendsTextOnceAndReleasesModifier(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var session = new FakeSession();
+        var attachment = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.GERMAN, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(10, 10), true));
+        fx.run(() -> {
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "a", KeyCode.A, false, false, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "ä", "", KeyCode.UNDEFINED, false, false, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "a", KeyCode.A, false, false, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.CONTROL, false, true, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "a", KeyCode.A, false, true, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "a", KeyCode.A, false, true, false, false));
+            view.detach();
+        });
+        assertEquals(List.of(new RdpInput.Text("ä"), new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, true),
+                new RdpInput.Key(0x1e, RdpInput.KeyPrefix.NONE, true),
+                new RdpInput.Key(0x1e, RdpInput.KeyPrefix.NONE, false),
+                new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, false)), session.sent);
+        assertEquals(0x2c, KeyMapping.press(KeyCode.Y, RdpOptions.Layout.GERMAN).code());
+        assertEquals(0x15, KeyMapping.press(KeyCode.Z, RdpOptions.Layout.GERMAN).code());
+        assertEquals(RdpInput.KeyPrefix.E0, KeyMapping.press(KeyCode.LEFT, RdpOptions.Layout.US).prefix());
+    }
+
+    /**
+     * Preserves ordinary Alt shortcuts and lets an explicit AltGraph key produce committed text.
+     * @param fx JavaFX fixture
+     * @throws Exception if a fixture thread fails
+     */
+    @Test
+    void routesAltShortcutsAndAltGraphTextSeparately(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var session = new FakeSession();
+        var attachment = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.GERMAN, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(10, 10), true));
+        fx.run(() -> {
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ALT, false, false, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "f", KeyCode.F, false, false, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "f", "", KeyCode.UNDEFINED, false, false, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "f", KeyCode.F, false, false, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ALT, false, false, false, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ALT_GRAPH, false, true, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "q", KeyCode.Q, false, true, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "@", "", KeyCode.UNDEFINED, false, true, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "q", KeyCode.Q, false, true, true, false));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ALT_GRAPH, false, false, false, false));
+        });
+        assertEquals(List.of(new RdpInput.Key(0x38, RdpInput.KeyPrefix.NONE, true),
+                new RdpInput.Key(0x21, RdpInput.KeyPrefix.NONE, true),
+                new RdpInput.Key(0x21, RdpInput.KeyPrefix.NONE, false),
+                new RdpInput.Key(0x38, RdpInput.KeyPrefix.NONE, false),
+                new RdpInput.Key(0x38, RdpInput.KeyPrefix.E0, true), new RdpInput.Text("@"),
+                new RdpInput.Key(0x38, RdpInput.KeyPrefix.E0, false)), session.sent);
+    }
+
+    /**
+     * Uses scene focus to release a held modifier and verifies partial wheel rotation.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void releasesOnFocusLossAndAccumulatesWheel(FxFixture fx) throws Exception {
+        var session = new FakeSession();
+        var view = fx.call(RdpDesktopView::new);
+        var outside = fx.call(javafx.scene.control.TextField::new);
+        var attachment = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.US, ignored -> { });
+            next.bind(session);
+            var stage = new javafx.stage.Stage();
+            var root = new javafx.scene.layout.VBox(view, outside);
+            javafx.scene.layout.VBox.setVgrow(view, javafx.scene.layout.Priority.ALWAYS);
+            stage.setScene(new javafx.scene.Scene(root, 400, 400));
+            stage.show();
+            stage.requestFocus();
+            return next;
+        });
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(400, 300), false));
+        fx.run(view::requestFocus);
+        fx.await("desktop focus", view::isFocused);
+        fx.run(() -> {
+            var root = view.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            session.sent.clear();
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.CONTROL, false, true, false, false));
+            view.fireEvent(scroll(0.2));
+            view.fireEvent(scroll(0.2));
+            view.fireEvent(scroll(-40));
+            outside.requestFocus();
+        });
+        assertEquals(List.of(new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, true), new RdpInput.Wheel(1),
+                new RdpInput.Wheel(-119), new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, false)), session.sent);
+    }
+
+    /**
+     * @param deltaY fractional scrolling delta in local pixels
+     * @return JavaFX wheel fixture over the remote image
+     */
+    private static javafx.scene.input.ScrollEvent scroll(double deltaY) {
+        return new javafx.scene.input.ScrollEvent(javafx.scene.input.ScrollEvent.SCROLL,
+                150, 150, 150, 150, false, false, false, false, false, false,
+                0, deltaY, 0, deltaY, javafx.scene.input.ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                javafx.scene.input.ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null);
+    }
+
+    /**
+     * @param view display under test
+     * @return embedded FX image node
+     */
+    private static ImageView image(RdpDesktopView view) {
+        return (ImageView) view.getChildrenUnmodifiable().getFirst();
+    }
+
+    /**
+     * @param type event type
+     * @param x local x
+     * @param y local y
+     * @return primary mouse fixture event
+     */
+    private static MouseEvent mouse(javafx.event.EventType<MouseEvent> type, double x, double y) {
+        return new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1, false, false, false, false,
+                type != MouseEvent.MOUSE_RELEASED, false, false, false, false, false, null);
+    }
+
+    /** Session doubles admit and record all events. */
+    private static final class FakeSession implements RdpSession {
+        /** Input observed on the FX thread. */
+        private final List<RdpInput> sent = new ArrayList<>();
+
+        /** {@inheritDoc} */
+        @Override
+        public Submission send(RdpInput input) {
+            sent.add(input);
+            return Submission.QUEUED;
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        public void close() {
+        }
+    }
+}

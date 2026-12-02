@@ -21,6 +21,7 @@
 
         <!-- Dependency versions -->
         <designer.version>0.1.0</designer.version>
+        <jsch.version>2.28.8</jsch.version>
 
         <!-- Plugin versions -->
         <build.helper.maven.plugin>3.8.0</build.helper.maven.plugin>
@@ -28,6 +29,26 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>de.neitzel.lib</groupId>
+            <artifactId>rdp</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.neitzel.lib</groupId>
+            <artifactId>fx-rdp</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.neitzel.lib</groupId>
+            <artifactId>rdp-h264</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.mwiede</groupId>
+            <artifactId>jsch</artifactId>
+            <version>${jsch.version}</version>
+        </dependency>
         <dependency><groupId>de.neitzel.lib</groupId><artifactId>data-grid-jdbc</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>${h2.version}</version></dependency>
         <dependency>
@@ -118,6 +139,7 @@
                                     </restrict>
                                 </copy>
                                 <delete dir="${project.build.directory}/app"/>
+                                <echo file="${project.build.directory}/rdp-launcher.properties">main-class=de.neitzel.fx.example.rdp.RdpLauncher</echo>
                                 <condition property="jpackage.executable" value="${java.home}/bin/jpackage.exe" else="${java.home}/bin/jpackage">
                                     <os family="windows"/>
                                 </condition>
@@ -132,6 +154,8 @@
                                     <arg value="${project.build.finalName}.jar"/>
                                     <arg value="--main-class"/>
                                     <arg value="${main.class}"/>
+                                    <arg value="--add-launcher"/>
+                                    <arg value="NeitzelRdp=${project.build.directory}/rdp-launcher.properties"/>
                                     <arg value="--jlink-options"/>
                                     <arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --bind-services"/>
                                     <arg value="--java-options"/>

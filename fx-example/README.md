@@ -128,3 +128,27 @@ Check XML test reports as for the normal build. Follow `docs/user-guide/quick-st
 FXML documents carry `neitzel-model` processing instructions for discovery. The preview provider offers `desk`, `address`, `visit`, `row` and `note` samples for the corresponding documents. Every session receives fresh sample Models and an injection context; the preview does not install the application's message popups. Open the document, Build and Refresh, choose its matching sample, then start interactive preview. Editing the preview's data does not save those values into the application source.
 
 The role choices are populated in `DeskController.initialize()` rather than using an application-enum `fx:constant` in FXML, because the current Designer projection cannot resolve that application constant. This is a Designer limitation, not a restriction of NeitzelLib or ordinary FXMLLoader. The regular application still shows the same Role values.
+
+## Remote Desktop example
+
+Build the application image with `./mvnw -pl fx-example -am clean verify`.
+Start the `NeitzelRdp` launcher from the PersonDesk application image. The
+launcher is in `PersonDesk.app/Contents/MacOS/` on macOS and alongside the
+primary launcher on Windows or Linux. For a development launch, after
+building the matching reactor artifacts in an isolated Maven repository, use
+`./mvnw -f fx-example/pom.xml javafx:run -Dmain.class=de.neitzel.fx.example.rdp.RdpLauncher`.
+
+Enter the Windows name from its TLS certificate and the direct or forwarded
+TCP port. For a local account, select NTLM_V2 and enter the Windows computer
+name as the domain. For a domain account, select KERBEROS and configure the
+realm and KDC for the Java process. Both paths use CredSSP. The session
+uses the JVM's trust store and checks the Windows name. For an SSH loopback
+forward, arrange local resolution of that Windows name to the forwarded
+address and load its trusted certificate or CA into the JVM trust store.
+Enter the password in the app. The example uses a single aspect-fit desktop
+and the selected US or German keyboard layout.
+
+The **Display** control defaults to **Classic**. Select **RDP graphics (non-AVC)**
+for 32-bit baseline graphics, **RDP graphics (AVC420)** for H.264 AVC420, or
+**RDP graphics (AVC444)** to also offer AVC444 and AVC444v2. Both H.264 choices
+use the pure Java decoder and accept baseline graphics if the server selects it.

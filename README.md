@@ -54,6 +54,16 @@ Optional mapped JDBC DataGrid source, initially qualified with H2. See [data-gri
 
 JavaFX docking, saved HTML/SingleFile viewing, standalone bars and optional MVVM bindings from FXML views to ordinary Java models. Docking works with plain JavaFX and standard FXMLLoader without initializing MVVM. See [fx/README.md](fx/README.md) and the [docking guide](fx/docs/docking.md).
 
+### rdp and fx-rdp
+
+[RDP sessions](rdp/README.md) provide NLA authentication, bitmap output and
+keyboard and mouse input in Java. The opt-in [FX desktop view](fx-rdp/README.md)
+displays and controls a session. The [desktop example](fx-example/README.md#remote-desktop-example)
+ships a separate launcher in the application image.
+
+The optional [`rdp-h264` adapter](rdp-h264/README.md) adds pure Java H.264 decoding
+for AVC420, AVC444 and AVC444v2 graphics.
+
 ### fx-test
 
 JavaFX fixtures for JUnit Jupiter. Add `de.neitzel.lib:fx-test` at the same version as `fx` with Maven scope `test`. Annotate the class with `@FxTest` and accept an `FxFixture` parameter in each test. Use `fx.run` for actions, `fx.call` for values and `fx.await("dialog closed", () -> !dialog.isShowing())` to wait from the test thread. `fx.loadWithDependencies(fxml, model, dependencies)` uses the production ViewLoader and a fresh ViewModelContext per test.
