@@ -104,20 +104,44 @@ The [complete quick start](fx/docs/quick-start.md) includes local installation, 
 
 Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 3.9.11 or later. Surefire fails the build if tests fail.
 
-## CI and snapshot publishing
+## CI and publishing
 
 GitHub Actions builds and tests the full Maven reactor with Java 25 on pull
 requests targeting `main` and on pushes to `main`. The current `main` commit
-publishes Maven snapshots after the reactor passes. [Gitea Maven package registry](https://gitea.neitzel.de/konrad/-/packages?type=maven)
+publishes Maven snapshots after the reactor passes if the project version ends
+in `-SNAPSHOT`. A release-version commit on `main` runs verification. [Maven CI/CD workflow](.github/workflows/maven.yml) · [Gitea Maven package registry](https://gitea.neitzel.de/konrad/-/packages?type=maven)
 
-Set the `GITEA_MAVEN_TOKEN` repository secret in GitHub Actions to a Gitea
-personal access token with package write permission for `konrad`. If the secret
-is missing, the workflow reports the publishing failure after running the build.
-[GitHub Actions secrets settings](https://github.com/kneitzel/NeitzelLib/settings/secrets/actions)
+Both publishing workflows use the `GITEA_MAVEN_TOKEN` GitHub Actions secret.
+It holds a Gitea personal access token with package write permission for
+`konrad`. [GitHub Actions secrets settings](https://github.com/kneitzel/NeitzelLib/settings/secrets/actions)
 
 To consume snapshots, enable `<snapshots>` in the repository configuration
-below and use the `-SNAPSHOT` version from the parent POM. Release versions
-follow the tagged release process. [GitHub releases](https://github.com/kneitzel/NeitzelLib/releases)
+below and use the `-SNAPSHOT` version from the parent POM.
+
+### Publish a tagged release
+
+Once the release version is approved, land the matching non-snapshot POM
+versions through a pull request. Push an annotated `vMAJOR.MINOR.PATCH` tag for
+that exact commit on `main`. For example, an approved `1.2.3` uses `v1.2.3`.
+To preview the native archives before tagging, run **Tagged release** manually
+from Actions. Manual runs build the archives without publishing.
+
+```bash
+git tag -a v1.2.3 <merged-commit-sha> -m 'NeitzelLib 1.2.3'
+git push origin refs/tags/v1.2.3
+```
+
+The tag starts parallel PersonDesk app image builds for macOS ARM64, Linux x64
+and Windows x64. Once all three finish, the macOS verification job runs the
+full reactor tests and deploys the Maven release to Gitea. A final job creates
+the GitHub release with generated notes, the three archives and `SHA256SUMS.txt`.
+GitHub provides source archives for the tag. [Tagged release workflow](.github/workflows/release.yml) · [GitHub releases](https://github.com/kneitzel/NeitzelLib/releases)
+
+If the GitHub release job fails after Maven deploy succeeds, retry the failed
+job. If Maven deploy fails during upload, inspect the registry before retrying.
+Gitea rejects duplicate filenames, and some modules may already be available.
+
+For source repositories hosted on Gitea, see the [Gitea Actions example](docs/gitea-actions.md).
 
 ## Changes in 1.0.7
 
