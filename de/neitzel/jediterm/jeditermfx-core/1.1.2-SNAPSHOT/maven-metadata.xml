@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata modelVersion="1.1.0">
+  <groupId>de.neitzel.jediterm</groupId>
+  <artifactId>jeditermfx-core</artifactId>
+  <versioning>
+    <lastUpdated>20261203154748</lastUpdated>
+    <snapshot>
+      <timestamp>20261203.154748</timestamp>
+      <buildNumber>1</buildNumber>
+    </snapshot>
+    <snapshotVersions>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>1.1.2-20261203.154748-1</value>
+        <updated>20261203154748</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>jar</extension>
+        <value>1.1.2-20261203.154748-1</value>
+        <updated>20261203154748</updated>
+      </snapshotVersion>
+    </snapshotVersions>
+  </versioning>
+  <version>1.1.2-SNAPSHOT</version>
+</metadata>
