@@ -104,6 +104,21 @@ The [complete quick start](fx/docs/quick-start.md) includes local installation, 
 
 Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 3.9.11 or later. Surefire fails the build if tests fail.
 
+## CI and snapshot publishing
+
+GitHub Actions builds and tests the full Maven reactor with Java 25 on pull
+requests targeting `main` and on pushes to `main`. The current `main` commit
+publishes Maven snapshots after the reactor passes. [Gitea Maven package registry](https://gitea.neitzel.de/konrad/-/packages?type=maven)
+
+Set the `GITEA_MAVEN_TOKEN` repository secret in GitHub Actions to a Gitea
+personal access token with package write permission for `konrad`. If the secret
+is missing, the workflow reports the publishing failure after running the build.
+[GitHub Actions secrets settings](https://github.com/kneitzel/NeitzelLib/settings/secrets/actions)
+
+To consume snapshots, enable `<snapshots>` in the repository configuration
+below and use the `-SNAPSHOT` version from the parent POM. Release versions
+follow the tagged release process. [GitHub releases](https://github.com/kneitzel/NeitzelLib/releases)
+
 ## Changes in 1.0.7
 
 - Use `fx` and `fx-test` with an application-supplied `ViewDependencies` adapter.
