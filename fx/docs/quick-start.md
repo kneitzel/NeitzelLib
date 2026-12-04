@@ -11,7 +11,7 @@ For the separated FX runtime introduced in 1.0.7 and its managed loader, see
 Install a JDK 25. Use the library's Maven wrapper (3.9.11), or a separate Maven installation version 3.9.11 or newer. Check `java -version` and `./mvnw -version` before building; on macOS, select the JDK with `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` if necessary.
 
 ```bash
-git clone --branch v1.0.6 https://gitea.neitzel.de/konrad/NeitzelLib.git
+git clone --branch v1.0.6 https://github.com/kneitzel/NeitzelLib.git
 cd NeitzelLib
 ./mvnw -pl fx-example -am install
 ./mvnw -f fx-example/pom.xml javafx:run
@@ -68,8 +68,8 @@ hello-fx/
   </properties>
   <repositories>
     <repository>
-      <id>gitea-neitzellib</id>
-      <url>https://gitea.neitzel.de/api/packages/konrad/maven</url>
+      <id>neitzel-maven</id>
+      <url>https://raw.githubusercontent.com/kneitzel/NeitzelLib/maven</url>
     </repository>
   </repositories>
   <dependencies>

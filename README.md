@@ -14,8 +14,7 @@ explore, copy, modify, or improve whatever you find helpful.
 
 ## License
 
-This is free and unencumbered software released into the public domain. Please see the [License](LICENSE.md) for
-details.
+This project is licensed under the [MIT License](LICENSE.md). Earlier versions were published under the Unlicense.
 
 ---
 
@@ -131,14 +130,14 @@ Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 
 
 ## Use a release from Maven
 
-To use release `1.0.9`, add the Gitea registry to the consuming project's POM and use the release
+To use release `1.0.9`, add the GitHub-hosted Maven repository to the consuming project's POM and use the release
 version for the module you need:
 
 ```xml
 <repositories>
     <repository>
-        <id>gitea-neitzellib</id>
-        <url>https://gitea.neitzel.de/api/packages/konrad/maven</url>
+        <id>neitzel-maven</id>
+        <url>https://raw.githubusercontent.com/kneitzel/NeitzelLib/maven</url>
         <snapshots><enabled>false</enabled></snapshots>
     </repository>
 </repositories>
@@ -152,8 +151,10 @@ version for the module you need:
 ```
 
 The POM and transitive NeitzelLib modules resolve from the same registry.
-See the [Gitea releases](https://gitea.neitzel.de/konrad/NeitzelLib/releases)
+See the [GitHub releases](https://github.com/kneitzel/NeitzelLib/releases)
 for the source tags and release notes.
+
+The [Maven artifact branch](https://github.com/kneitzel/NeitzelLib/tree/maven) serves the published artifacts over HTTPS.
 
 ## Java source conventions
 
