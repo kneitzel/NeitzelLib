@@ -68,8 +68,8 @@ hello-fx/
   </properties>
   <repositories>
     <repository>
-      <id>neitzel-maven</id>
-      <url>https://raw.githubusercontent.com/kneitzel/NeitzelLib/maven</url>
+      <id>gitea-neitzellib</id>
+      <url>https://gitea.neitzel.de/api/packages/konrad/maven</url>
     </repository>
   </repositories>
   <dependencies>
