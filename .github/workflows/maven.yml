@@ -27,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          java-package: jdk+jmods
           overwrite-settings: false
 
       - name: Check whether this run can publish
