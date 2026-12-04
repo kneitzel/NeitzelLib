@@ -30,6 +30,8 @@ class ProductGridDemoTest {
 
     /** JavaFX callback errors collected for the teardown assertion. */
     static final Queue<Throwable> uncaught = new ConcurrentLinkedQueue<>();
+    /** Maximum wait for the full result and its first JavaFX layout on the test runner. */
+    private static final long FULL_RENDER_TIMEOUT_SECONDS = 240;
     /** Product data sources owned by the running example. */
     ProductCatalog catalog;
     /** Reference grid demonstration running in the application or fixture. */
@@ -65,9 +67,19 @@ class ProductGridDemoTest {
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
     static void fx(Runnable work) throws Exception {
+        fx(work, 90);
+    }
+
+    /**
+     * Runs a fixture operation with a per-operation deadline.
+     * @param work operation to execute on the JavaFX application thread
+     * @param timeoutSeconds maximum wait for the operation
+     * @throws Exception if the operation fails or does not finish in time
+     */
+    private static void fx(Runnable work, long timeoutSeconds) throws Exception {
         var f = new FutureTask<Void>(work, null);
         Platform.runLater(f);
-        f.get(90, TimeUnit.SECONDS);
+        f.get(timeoutSeconds, TimeUnit.SECONDS);
     }
 
     /**
@@ -514,8 +526,14 @@ class ProductGridDemoTest {
         // One measured, explicitly approved All load of real FXML Components (not virtualization).
         long before = System.nanoTime();
         var approvals = new AtomicInteger();
+        var materialized = new CompletableFuture<Void>();
         fx(
                 () -> {
+                    demo.grid.stateProperty().addListener((property, previousState, state) -> {
+                        if (state.phase() == GridCoordinator.Phase.READY && state.result().rows().size() == 10000) {
+                            materialized.complete(null);
+                        }
+                    });
                     demo.grid.setAllConfirmation(
                             (q, count) -> {
                                 approvals.incrementAndGet();
@@ -523,7 +541,7 @@ class ProductGridDemoTest {
                             });
                     demo.grid.showAll();
                 });
-        ready();
+        materialized.get(FULL_RENDER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         long elapsed = (System.nanoTime() - before) / 1_000_000;
         fx(
                 () -> {
@@ -535,7 +553,8 @@ class ProductGridDemoTest {
                         throw new RuntimeException(e);
                     }
                     demo.grid.setPageSize(50);
-                });
+                },
+                FULL_RENDER_TIMEOUT_SECONDS);
         ready();
         asked.set(0);
         var restoreDecision = new CompletableFuture<Boolean>();

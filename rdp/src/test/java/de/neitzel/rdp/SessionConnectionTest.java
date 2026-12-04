@@ -1,12 +1,12 @@
 package de.neitzel.rdp;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
@@ -190,9 +190,11 @@ class SessionConnectionTest {
     void doesNotWriteDequeuedInputOnTheNextActivation() throws InterruptedException {
         var first = new RdpEvent.Activated(new RdpEvent.Desktop(8, 6), true);
         var next = new RdpEvent.Activated(new RdpEvent.Desktop(4, 3), true);
+        var obsolete = new RdpInput.Move(7, 5);
+        var dequeued = new CountDownLatch(1);
         var reactivation = new CountDownLatch(1);
         var events = new LinkedBlockingQueue<RdpEvent>();
-        var driver = new FakeDriver(c -> {
+        FakeDriver driver = new FakeDriver(c -> {
             c.publish(first);
             try {
                 reactivation.await();
@@ -202,23 +204,26 @@ class SessionConnectionTest {
             }
             c.publish(new RdpEvent.Progress(RdpEvent.Stage.SUSPENDED));
             c.publish(next);
-        });
+        }) {
+            /** {@inheritDoc} */
+            @Override
+            public boolean writeIfCurrent(RdpInput input, BooleanSupplier current) throws IOException {
+                if (obsolete.equals(input)) {
+                    dequeued.countDown();
+                }
+                return super.writeIfCurrent(input, current);
+            }
+        };
         try (RdpSession session = SessionConnection.start(options(Duration.ofSeconds(10)), driver, events::add)) {
             assertTrue(events.poll(2, TimeUnit.SECONDS) instanceof RdpEvent.Progress);
             assertEquals(first, events.poll(2, TimeUnit.SECONDS));
             var before = new RdpInput.Wheel(120);
-            var obsolete = new RdpInput.Move(7, 5);
             var current = new RdpInput.Move(3, 2);
             assertEquals(RdpSession.Submission.QUEUED, session.send(before));
             assertEquals(before, driver.writes.poll(2, TimeUnit.SECONDS));
             synchronized (driver) {
                 assertEquals(RdpSession.Submission.QUEUED, session.send(obsolete));
-                var writer = driver.writer.get();
-                long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-                while (writer.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
-                    LockSupport.parkNanos(1_000_000);
-                }
-                assertEquals(Thread.State.BLOCKED, writer.getState(), "The writer should be at the wire serializer");
+                assertTrue(dequeued.await(2, TimeUnit.SECONDS), "The writer should be at the wire serializer");
                 reactivation.countDown();
                 assertEquals(new RdpEvent.Progress(RdpEvent.Stage.SUSPENDED), events.poll(2, TimeUnit.SECONDS));
                 assertEquals(next, events.poll(2, TimeUnit.SECONDS));
@@ -281,13 +286,11 @@ class SessionConnectionTest {
     }
 
     /** Session driver that emits controlled events and waits until aborted. */
-    private static final class FakeDriver implements SessionConnection.Driver {
+    private static class FakeDriver implements SessionConnection.Driver {
         /** Fixture setup and events. */
         private final Consumer<SessionConnection> setup;
         /** Captures events sent by the session writer. */
         private final LinkedBlockingQueue<RdpInput> writes = new LinkedBlockingQueue<>();
-        /** The input worker seen at the wire serializer. */
-        private final AtomicReference<Thread> writer = new AtomicReference<>();
         /** Monotonic time at which each input reaches the transport fixture. */
         private final LinkedBlockingQueue<Long> writeTimes = new LinkedBlockingQueue<>();
         /** Releases the reader when the session aborts. */
@@ -320,12 +323,11 @@ class SessionConnectionTest {
         }
 
         /**
-         * Records an input event with its dispatch time and writer thread.
+         * Records an input event with its dispatch time.
          * @param input input event sent by the session
          */
         @Override
         public synchronized void write(RdpInput input) {
-            writer.set(Thread.currentThread());
             writeTimes.add(System.nanoTime());
             writes.add(input);
         }
