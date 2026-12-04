@@ -16,7 +16,7 @@ concurrency:
 jobs:
   maven:
     name: Build Maven reactor
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,11 +28,6 @@ jobs:
           distribution: temurin
           java-version: '25'
           overwrite-settings: false
-
-      - name: Install virtual desktop for JavaFX tests
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends openbox x11-utils xauth xvfb
 
       - name: Check whether this run can publish
         id: publication
@@ -49,7 +44,7 @@ jobs:
 
       - name: Verify the reactor
         if: steps.publication.outputs.publish != 'true'
-        run: xvfb-run -a bash .github/maven-with-desktop.sh clean verify
+        run: ./mvnw -B -ntp clean verify
 
       - name: Verify and publish Maven snapshots to Gitea
         if: steps.publication.outputs.publish == 'true'
@@ -57,9 +52,9 @@ jobs:
           GITEA_MAVEN_TOKEN: ${{ secrets.GITEA_MAVEN_TOKEN }}
         run: |
           if [[ -z "$GITEA_MAVEN_TOKEN" ]]; then
-            xvfb-run -a bash .github/maven-with-desktop.sh clean verify
+            ./mvnw -B -ntp clean verify
             echo '::error::Set the GITEA_MAVEN_TOKEN Actions secret to publish Maven snapshots.'
             exit 1
           fi
-          xvfb-run -a bash .github/maven-with-desktop.sh --settings .github/maven-settings.xml \
+          ./mvnw -B -ntp --settings .github/maven-settings.xml \
             clean deploy -DdeployAtEnd=true -Dmaven.deploy.skip=releases
