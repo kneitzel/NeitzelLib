@@ -514,8 +514,14 @@ class ProductGridDemoTest {
         // One measured, explicitly approved All load of real FXML Components (not virtualization).
         long before = System.nanoTime();
         var approvals = new AtomicInteger();
+        var materialized = new CompletableFuture<Void>();
         fx(
                 () -> {
+                    demo.grid.stateProperty().addListener((property, previousState, state) -> {
+                        if (state.phase() == GridCoordinator.Phase.READY && state.result().rows().size() == 10000) {
+                            materialized.complete(null);
+                        }
+                    });
                     demo.grid.setAllConfirmation(
                             (q, count) -> {
                                 approvals.incrementAndGet();
@@ -523,7 +529,7 @@ class ProductGridDemoTest {
                             });
                     demo.grid.showAll();
                 });
-        ready();
+        materialized.get(4, TimeUnit.MINUTES);
         long elapsed = (System.nanoTime() - before) / 1_000_000;
         fx(
                 () -> {
