@@ -29,10 +29,10 @@ jobs:
           java-version: '25'
           overwrite-settings: false
 
-      - name: Install virtual display for JavaFX tests
+      - name: Install virtual desktop for JavaFX tests
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth
+          sudo apt-get install -y --no-install-recommends openbox x11-utils xauth xvfb
 
       - name: Check whether this run can publish
         id: publication
@@ -49,7 +49,7 @@ jobs:
 
       - name: Verify the reactor
         if: steps.publication.outputs.publish != 'true'
-        run: xvfb-run -a ./mvnw -B -ntp clean verify
+        run: xvfb-run -a bash .github/maven-with-desktop.sh clean verify
 
       - name: Verify and publish Maven snapshots to Gitea
         if: steps.publication.outputs.publish == 'true'
@@ -57,9 +57,9 @@ jobs:
           GITEA_MAVEN_TOKEN: ${{ secrets.GITEA_MAVEN_TOKEN }}
         run: |
           if [[ -z "$GITEA_MAVEN_TOKEN" ]]; then
-            xvfb-run -a ./mvnw -B -ntp clean verify
+            xvfb-run -a bash .github/maven-with-desktop.sh clean verify
             echo '::error::Set the GITEA_MAVEN_TOKEN Actions secret to publish Maven snapshots.'
             exit 1
           fi
-          xvfb-run -a ./mvnw -B -ntp --settings .github/maven-settings.xml \
+          xvfb-run -a bash .github/maven-with-desktop.sh --settings .github/maven-settings.xml \
             clean deploy -DdeployAtEnd=true -Dmaven.deploy.skip=releases
