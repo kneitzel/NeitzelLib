@@ -108,6 +108,9 @@ Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 
 
 ## Native test infrastructure
 
+Use the [application guide](docs/native-tests.md) to prepare a JavaFX MVVM
+application for Native Image and choose what to verify in the packaged binary.
+
 Use the [Linux ARM64 native test guide](native-tests/README.md) to run the JVM
 and native JUnit contracts, qualify a separately packaged consumer and inspect
 the CI reports. The [native support matrix](native-tests/support-matrix.md)
