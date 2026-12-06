@@ -1,0 +1,93 @@
+{
+  "reflection": [
+    {
+      "condition": {
+        "typeReached": "javax.mail.Session"
+      },
+      "type": "com.sun.mail.imap.IMAPSSLStore",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.mail.Session",
+            "javax.mail.URLName"
+          ]
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "javax.activation.MailcapCommandMap"
+      },
+      "type": "com.sun.mail.handlers.multipart_mixed",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "javax.activation.MailcapCommandMap"
+      },
+      "type": "com.sun.mail.handlers.text_plain",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "javax.activation.MailcapCommandMap"
+      },
+      "type": "javax.activation.MailcapCommandMap"
+    },
+    {
+      "condition": {
+        "typeReached": "java.awt.datatransfer.DataFlavor"
+      },
+      "type": "java.awt.Image"
+    }
+  ],
+  "resources": [
+    {
+      "condition": {
+        "typeReached": "javax.mail.Session"
+      },
+      "glob": "META-INF/javamail.address.map"
+    },
+    {
+      "condition": {
+        "typeReached": "javax.mail.Session"
+      },
+      "glob": "META-INF/javamail.default.address.map"
+    },
+    {
+      "condition": {
+        "typeReached": "javax.mail.Session"
+      },
+      "glob": "META-INF/javamail.default.providers"
+    },
+    {
+      "condition": {
+        "typeReached": "javax.mail.Session"
+      },
+      "glob": "META-INF/javamail.providers"
+    },
+    {
+      "condition": {
+        "typeReached": "javax.activation.MailcapCommandMap"
+      },
+      "glob": "META-INF/mailcap"
+    },
+    {
+      "condition": {
+        "typeReached": "java.net.InetAddress"
+      },
+      "glob": "META-INF/services/java.net.spi.InetAddressResolverProvider"
+    }
+  ]
+}

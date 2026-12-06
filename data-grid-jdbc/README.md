@@ -12,6 +12,19 @@ var source = new JdbcGridSource<Long, Product>(
 
 The projection includes the stable key and all mapped physical columns. Identifiers accept only simple ASCII names, supplied by developers; SQL expressions, arbitrary joins and user-provided identifiers are intentionally unavailable. Filter operands and paging values use bound parameters. Custom conditions without a translator are explicitly rejected, never dropped. Date/time and boolean mappings are outside this initial adapter.
 
+## Native H2 applications
+
+The Linux ARM64 qualification uses H2 **2.5.252** with the application's
+ordinary `JdbcConnectionPool`. The driver supplies its service descriptor,
+reflection metadata and resource metadata. The product example supplies one
+additional [version-scoped metadata file](../fx-example/src/main/resources/META-INF/native-image/de.neitzel.lib/fx-example-h2-2.5.252/reachability-metadata.json)
+for H2's optional `org.locationtech.jts.geom.Geometry` lookup. This allows
+the lookup to fail with the expected class-not-found result when JTS is absent.
+Consumers using this version and path can include that entry in their own
+application metadata under `META-INF/native-image/<groupId>/<artifactId>/`.
+Keep H2 and its version-scoped registration on the consumer side of the
+adapter boundary. [Native build and verification](../native-tests/fixtures/jdbc-catalog/README.md)
+
 ## Matching and consistency
 
 Text mappings require a companion key column maintained with Java `Locale.ROOT` lowercasing whenever original values change. Store original text unchanged; checklist equality uses it. The adapter does not repair inconsistent application data or use SQL LOWER. Text sorting uses comparison keys; nulls sort last in either direction, followed by the stable key ascending. The H2 dialect rejects configured linguistic collation; default OFF collation is qualified against Java String comparison, including supplementary Unicode and combining marks. LIKE escapes `%`, `_` and the escape character `!`; all operands remain literal.

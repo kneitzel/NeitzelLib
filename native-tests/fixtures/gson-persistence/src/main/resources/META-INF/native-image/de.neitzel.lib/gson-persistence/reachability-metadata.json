@@ -1,0 +1,18 @@
+{
+  "reflection": [
+    {
+      "type": "de.neitzel.lib.nativecheck.persistence.PersistenceProbe$BasePreferences",
+      "allDeclaredFields": true
+    },
+    {
+      "type": "de.neitzel.lib.nativecheck.persistence.PersistenceProbe$Preferences",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

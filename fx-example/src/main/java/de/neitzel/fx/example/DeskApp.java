@@ -16,7 +16,6 @@ import de.neitzel.fx.view.MessagePopup;
 import de.neitzel.fx.view.ViewLoader;
 import de.neitzel.fx.view.ViewModelContext;
 import de.neitzel.injection.ApplicationContext;
-import de.neitzel.injection.annotation.Config;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -30,11 +29,8 @@ import java.util.Set;
 /**
  * Opens the person desk for one ordinary {@link Person}.
  * <p>
- * {@link Config} names the package the container scans. The same package would be used without
- * the annotation, because this class lives there. The attribute is set so the annotation is what
- * chooses the package.
+ * Maven generates the component index used by the desktop and native variants of the desk.
  */
-@Config(basePackage = "de.neitzel.fx.example")
 public class DeskApp extends Application {
 
     /**
@@ -74,7 +70,7 @@ public class DeskApp extends Application {
      * @return application dependencies used when loading Person Desk views
      */
     public static NeitzelViewDependencies dependencies(Person person) {
-        var context = new ApplicationContext(DeskApp.class);
+        var context = ApplicationContext.fromIndex(DeskApp.class.getClassLoader());
         context.getComponent(VisitActions.class).setPerson(person);
         return new NeitzelViewDependencies(context,
                 Set.of(AddressForm.class, NoteForm.class, VisitForm.class, VisitRow.class));

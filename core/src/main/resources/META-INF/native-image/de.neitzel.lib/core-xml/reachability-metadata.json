@@ -1,0 +1,12 @@
+{
+  "resources": [
+    {
+      "condition": {"typeReached": "de.neitzel.core.util.XmlUtils"},
+      "glob": "META-INF/services/javax.xml.parsers.DocumentBuilderFactory"
+    },
+    {
+      "condition": {"typeReached": "de.neitzel.core.util.XmlUtils"},
+      "glob": "META-INF/services/javax.xml.transform.TransformerFactory"
+    }
+  ]
+}

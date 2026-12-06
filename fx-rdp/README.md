@@ -17,3 +17,7 @@ event preserves the Unicode text path. Ordinary Alt and Ctrl+Alt shortcuts
 use scan codes.
 
 See [the runnable example](../fx-example/README.md#remote-desktop-example).
+
+The [packaged graphics and lifecycle probe](../native-tests/fixtures/rdp-graphics/README.md)
+describes the Linux ARM64 Native Image configuration and separate baseline
+and AVC420 test inputs.

@@ -46,6 +46,10 @@ samples for chroma-only updates, and publishes the masked RGB patches.
 Run `./mvnw -pl rdp -am clean verify` from the NeitzelLib checkout. For a
 JavaFX example, see [Remote Desktop example](../fx-example/README.md#remote-desktop-example).
 
+[Packaged authentication qualification](../native-tests/fixtures/rdp-auth/README.md)
+exercises the same entry point with production TLS, NTLMv2 and the JDK JAAS/GSS
+providers against controlled peers. Its Kerberos realm is local to the fixture.
+
 ## Ownership
 
 One protocol worker publishes ordered notifications. A listener should return

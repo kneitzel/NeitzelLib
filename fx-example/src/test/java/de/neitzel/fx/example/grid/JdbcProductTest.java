@@ -138,6 +138,14 @@ class JdbcProductTest {
                                                 : null)),
                         List.of(),
                         new PageRequest.All());
+        parity(
+                List.of(
+                        new NumericFilter("quantity", NumericFilter.Operator.RANGE,
+                                BigDecimal.valueOf(Long.MIN_VALUE), BigDecimal.valueOf(Long.MAX_VALUE)),
+                        new NumericFilter("price", NumericFilter.Operator.RANGE,
+                                new BigDecimal("-9999999999.99"), new BigDecimal("9999999999.99"))),
+                List.of(new SortKey("price", SortKey.Direction.DESCENDING)),
+                new PageRequest.Paged(1, 25));
         for (String col : List.of("name", "category", "quantity", "price"))
             for (boolean missing : List.of(true, false))
                 parity(
@@ -372,6 +380,25 @@ class JdbcProductTest {
      */
     @Test
     void failuresCancellationAndExecutorRejectionReleaseResources() throws Exception {
+        var page = query(List.of(), List.of(), new PageRequest.Paged(0, 50));
+        var owned = new ProductCatalog(25);
+        try (owned) {
+            var timedOut = new Tracking(owned.database);
+            timedOut.beforeRows = () -> {
+                throw new SQLTimeoutException("Injected statement timeout");
+            };
+            var timeout = assertThrows(ExecutionException.class,
+                    () -> result(source(owned, timedOut, ProductCatalog::read), page));
+            assertInstanceOf(SQLTimeoutException.class, timeout.getCause());
+            timedOut.assertReleased();
+        }
+        assertTrue(owned.workers.isTerminated());
+        assertThrows(IllegalStateException.class, () -> {
+            try (var connection = owned.database.getConnection()) {
+                fail("A closed catalog must reject new connections");
+            }
+        });
+
         var tracking = new Tracking(catalog.database);
         var source =
                 source(
@@ -544,9 +571,22 @@ class JdbcProductTest {
      */
     JdbcGridSource<Long, Product> source(
             Tracking tracking, JdbcGridSource.RowMapper<Long, Product> mapper) {
+        return source(catalog, tracking, mapper);
+    }
+
+    /**
+     * Builds a tracked source using the supplied catalog's executor and resources.
+     *
+     * @param owner catalog owning the worker executor
+     * @param tracking fixture supplying the wrapped connection pool
+     * @param mapper reads products or injects a mapping failure
+     * @return grid source used by the resource checks
+     */
+    JdbcGridSource<Long, Product> source(
+            ProductCatalog owner, Tracking tracking, JdbcGridSource.RowMapper<Long, Product> mapper) {
         return new JdbcGridSource<>(
                 tracking.proxy(),
-                catalog.workers,
+                owner.workers,
                 JdbcDialect.h2(),
                 "products",
                 "id",
@@ -560,7 +600,7 @@ class JdbcProductTest {
     @FunctionalInterface
     interface SqlAction {
         /**
-         * Runs the fixture operation on the JavaFX application thread.
+         * Runs the fixture operation at the instrumented JDBC call.
          *
          * @throws SQLException if the database rejects the query or JDBC resource access fails
          */
@@ -587,6 +627,8 @@ class JdbcProductTest {
         final List<Throwable> problems = new CopyOnWriteArrayList<>();
         /** Hook executed after the query's count step. */
         SqlAction afterCount = () -> {};
+        /** Hook executed before a query materializes its product rows. */
+        SqlAction beforeRows = () -> {};
 
         /**
          * Initializes the tracking fixture for {@code JdbcProductTest}.
@@ -656,16 +698,19 @@ class JdbcProductTest {
         PreparedStatement statement(PreparedStatement s, String sql) {
             statements.incrementAndGet();
             boolean count = sql.startsWith("SELECT COUNT");
-            if (sql.startsWith("SELECT id")) rowQueries.incrementAndGet();
+            boolean rows = sql.startsWith("SELECT id");
+            if (rows) rowQueries.incrementAndGet();
             return wrap(
                     PreparedStatement.class,
                     s,
                     (object, method, args) -> {
                         if (method.getName().equals("close")) statements.decrementAndGet();
                         if (method.getName().equals("cancel")) cancels.incrementAndGet();
-                        if (method.getName().equals("executeQuery")
-                                && !sql.contains("INFORMATION_SCHEMA"))
-                            assertEquals(3, s.getQueryTimeout());
+                        if (method.getName().equals("executeQuery")) {
+                            if (!sql.contains("INFORMATION_SCHEMA"))
+                                assertEquals(3, s.getQueryTimeout());
+                            if (rows) beforeRows.run();
+                        }
                         Object value = invoke(s, method, args);
                         if (value instanceof ResultSet rs) {
                             results.incrementAndGet();

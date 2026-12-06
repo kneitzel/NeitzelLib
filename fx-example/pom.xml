@@ -25,6 +25,7 @@
 
         <!-- Plugin versions -->
         <build.helper.maven.plugin>3.8.0</build.helper.maven.plugin>
+        <exec.maven.plugin>3.8.0</exec.maven.plugin>
         <maven.antrun.plugin>3.2.0</maven.antrun.plugin>
     </properties>
 
@@ -70,7 +71,58 @@
 
     <build>
         <finalName>${jar.filename}</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes><exclude>META-INF/native-image/de.neitzel.lib/fx-example-h2-*/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <includes><include>META-INF/native-image/de.neitzel.lib/fx-example-h2-${h2.version}/**</include></includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>remove-previous-h2-native-metadata</id>
+                        <phase>initialize</phase>
+                        <goals><goal>clean</goal></goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.outputDirectory}</directory>
+                                    <includes><include>META-INF/native-image/de.neitzel.lib/fx-example-h2-*/**</include></includes>
+                                    <followSymlinks>false</followSymlinks>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.maven.plugin}</version>
+                <executions>
+                    <execution>
+                        <id>generate-component-index</id>
+                        <phase>process-classes</phase>
+                        <goals><goal>java</goal></goals>
+                        <configuration>
+                            <mainClass>de.neitzel.injection.ComponentIndexGenerator</mainClass>
+                            <arguments>
+                                <argument>${project.build.outputDirectory}</argument>
+                                <argument>de.neitzel.fx.example</argument>
+                                <argument>${project.groupId}</argument>
+                                <argument>${project.artifactId}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>

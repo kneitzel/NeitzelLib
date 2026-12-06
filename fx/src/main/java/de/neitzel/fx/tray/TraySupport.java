@@ -119,8 +119,9 @@ public final class TraySupport implements AutoCloseable {
             }
             onFx(() -> {
                 if (closed) return;
-                available.set(installed != null && failure == null);
-                if (available.get()) Platform.setImplicitExit(false);
+                boolean supported = installed != null && failure == null;
+                if (supported) Platform.setImplicitExit(false);
+                available.set(supported);
             });
         });
     }

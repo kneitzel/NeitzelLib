@@ -9,6 +9,7 @@
 | `jmap.quota`, `jmap.sharing`, `jmap.contacts`, `jmap.sieve` | Optional standard extensions for Quota (RFC 9425), Principals and sharing notifications (RFC 9670), Contacts (RFC 9610) and Sieve (RFC 9661). Discover support for the selected account before use. |
 | `jmap.stalwart.directory`, `jmap.stalwart.management` | Stalwart registry objects under `urn:stalwart:jmap`. `StalwartDirectory` reads domain relationships. `StalwartManagement`, `RegistryWriter` and `StalwartTelemetry` expose operations with their own rights, schema constraints and outcomes. |
 | `stalwart.http` | Stalwart HTTP endpoints for native sign-in, identity and grants, schema, health and server-side MX diagnostics. `StalwartAccess` selects the corresponding HTTP operation. |
+| `imap` | IMAPS folder polling and new-message events through `ImapAccountMonitor`. |
 | `http` | Shared HTTP infrastructure such as the event-stream parser. |
 
 The JavaDoc identifies the protocol origin and applicable capability on the API types.
@@ -382,3 +383,29 @@ server-generated public zone proposal (registry `x:Domain/get`, permission
 `sysDomainGet`). Its `DomainZone.zoneFile()` retains the original zone text.
 An omitted property is null. A confirmed empty string is preserved. Ordinary
 domain listings use their existing lightweight projection.
+
+## JMAP and Stalwart in Native Image
+
+JMAP requests and responses, blob metadata and the tested Stalwart management
+operations use explicit JSON wire values. They require no application DTO
+reflection setup. The `net` artifact registers the JDK's optional name
+resolver service lookup for hostname-based requests in a strict image. TLS
+uses the JDK trust configuration. The
+[packaged HTTP fixture](../native-tests/fixtures/jmap-http/README.md) covers
+discovery credentials, error envelopes, blobs, schema changes and TLS
+verification on Linux ARM64.
+
+## IMAPS in Native Image
+
+`ImapAccountMonitor` opens an IMAPS store using JavaMail and polls monitored
+folders. With the current JavaMail dependency, configure the JVM truststore
+and `mail.imaps.ssl.checkserveridentity` for the expected server. Supply the
+certificate chain through the environment's normal trust configuration.
+
+The `net` JAR carries conditional Native Image metadata for the packaged
+IMAPS store and the tested multipart and plain-text handlers. Applications
+with other mail protocols, MIME content handlers or custom providers need
+metadata for the additional runtime paths they use. The
+[packaged IMAPS fixture](../native-tests/fixtures/imap-mail/README.md) lists the
+qualified JavaMail and Activation resources and shows how to reproduce the
+trusted session, certificate rejection, MIME retrieval and close checks.

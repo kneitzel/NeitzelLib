@@ -1,6 +1,7 @@
 package de.neitzel.net.jmap;
 
-import java.util.LinkedHashMap;
+import com.google.gson.JsonObject;
+
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -95,10 +96,10 @@ public final class JmapRequest {
      * @return wire JSON for this envelope
      */
     String json() {
-        var result = new LinkedHashMap<String, Object>();
-        result.put("using", using);
-        result.put("methodCalls", methodCalls.stream().map(JmapInvocation::wire).toList());
-        if (createdIds != null) result.put("createdIds", createdIds);
+        var result = new JsonObject();
+        result.add("using", JmapJson.element(using));
+        result.add("methodCalls", JmapJson.element(methodCalls.stream().map(JmapInvocation::wire).toList()));
+        if (createdIds != null) result.add("createdIds", JmapJson.element(createdIds));
         return JmapJson.CODEC.toJson(result);
     }
 }

@@ -32,15 +32,26 @@ From the NeitzelLib root with JDK 25:
 
 The first command installs the checkout’s Maven artifacts; the second runs only the application module. Do not combine `javafx:run` with `-am`, since the parent has no JavaFX launcher. See the [quick start](../fx/docs/quick-start.md) for test reports.
 
-Build the native PersonDesk application on the target operating system with
+Build the PersonDesk application image on the target operating system with
 `./mvnw -pl fx-example -am clean package`. The image in `fx-example/target/app/`
-includes its own Java runtime. Start `PersonDesk.app` on macOS,
+is created by `jpackage` and includes its own Java runtime. Start `PersonDesk.app` on macOS,
 `PersonDesk/bin/PersonDesk` on Linux, or `PersonDesk/PersonDesk.exe` on Windows.
+
+The [native Person Desk fixture](../native-tests/fixtures/person-desk/README.md)
+builds the Desk as a GraalVM executable on Linux ARM64. The [JavaFX native
+reference app](../native-tests/fixtures/fx-reference-app/README.md) provides a
+smaller starting point for another application.
+
+The ordinary Maven build also generates the Person Desk's component index and
+injection reachability metadata from its compiled classes. Both launch modes
+use the index through `DeskApp.dependencies(person)`. Run `process-classes` or
+a later Maven phase before launching from compiled output. See the
+[container configuration](../injection/README.md#use-a-component-index).
 
 The same build also produces a runnable JAR:
 
 ```bash
-java -jar fx-example/target/fx-example-1.0.10-SNAPSHOT.jar
+java -jar fx-example/target/fx-example-1.0.10.jar
 ```
 
 Keep the adjacent `target/libs` directory with the JAR: the manifest refers to those copied runtime dependencies. A desktop session is required. This example has no `module-info.java`; it is a classpath application.

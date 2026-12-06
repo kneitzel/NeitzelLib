@@ -1,0 +1,13 @@
+{
+  "reflection": [
+    {
+      "type": "java.lang.Thread",
+      "methods": [{"name": "getContextClassLoader", "parameterTypes": []}]
+    },
+    {"type": "java.lang.ObjectBeanInfo"},
+    {"type": "java.lang.ObjectCustomizer"}
+  ],
+  "resources": [
+    {"glob": "log4j.default.properties"}
+  ]
+}

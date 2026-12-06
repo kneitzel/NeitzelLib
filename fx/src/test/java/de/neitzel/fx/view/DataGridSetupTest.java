@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import de.neitzel.fx.grid.filter.FilterColumn;
 import de.neitzel.grid.*;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.scene.*;
 import javafx.scene.control.*;
@@ -423,51 +424,77 @@ class DataGridSetupTest {
         loaded(h);
         var stage = new AtomicReference<Stage>();
         var guard = new CompletableFuture<Boolean>();
+        var ownerPresented = new CompletableFuture<Void>();
         var popup = new AtomicReference<Window>();
-        DataGridTest.fx(
-                () -> {
-                    h.grid.configureFilter("a", FilterColumn.text());
-                    var window = new Stage();
-                    window.setScene(new Scene(h.grid, 600, 400));
-                    window.show();
-                    stage.set(window);
-                    ((Button) h.grid.lookup(".filter-button")).fire();
-                    popup.set(
-                            Window.getWindows().stream()
-                                    .filter(
-                                            w ->
-                                                    w != window
-                                                            && w.getScene()
-                                                                            .getRoot()
-                                                                            .lookup("#filter-ok")
-                                                                    != null)
-                                    .findFirst()
-                                    .orElseThrow());
-                    h.grid.snapshotSetup();
-                    assertTrue(popup.get().isShowing());
-                    h.grid.setEditGuard(q -> guard);
-                    h.grid.restoreSetup(h.candidate(new PageRequest.Paged(0, 25)));
-                });
-        DataGridTest.drain();
-        DataGridTest.fx(
-                () -> {
-                    assertTrue(popup.get().isShowing());
-                    guard.complete(false);
-                });
-        DataGridTest.drain();
-        DataGridTest.fx(
-                () -> {
-                    assertTrue(popup.get().isShowing());
-                    h.grid.setEditGuard(q -> CompletableFuture.completedFuture(true));
-                    h.grid.restoreSetup(h.candidate(new PageRequest.Paged(0, 25)));
-                });
-        DataGridTest.drain();
-        DataGridTest.fx(
-                () -> {
-                    assertFalse(popup.get().isShowing());
-                    assertEquals(2, h.source.queries.size());
+        try {
+            DataGridTest.fx(
+                    () -> {
+                        h.grid.configureFilter("a", FilterColumn.text());
+                        var window = new Stage();
+                        window.setScene(new Scene(h.grid, 600, 400));
+                        stage.set(window);
+                        window.show();
+                        new AnimationTimer() {
+                            /** Counts presentation pulses before the filter is opened. */
+                            private int frames;
+
+                            /** {@inheritDoc} */
+                            @Override public void handle(long now) {
+                                if (++frames < 2) return;
+                                stop();
+                                ownerPresented.complete(null);
+                            }
+                        }.start();
+                    });
+            // Present the owner before opening its auto-hiding popup on a later pulse.
+            ownerPresented.get(10, TimeUnit.SECONDS);
+            DataGridTest.fx(
+                    () -> {
+                        var window = stage.get();
+                        ((Button) h.grid.lookup(".filter-button")).fire();
+                        popup.set(
+                                Window.getWindows().stream()
+                                        .filter(
+                                                w ->
+                                                        w != window
+                                                                && w.getScene()
+                                                                                .getRoot()
+                                                                                .lookup("#filter-ok")
+                                                                        != null)
+                                        .findFirst()
+                                        .orElseThrow());
+                        h.grid.snapshotSetup();
+                        assertTrue(popup.get().isShowing());
+                        h.grid.setEditGuard(q -> guard);
+                        h.grid.restoreSetup(h.candidate(new PageRequest.Paged(0, 25)));
+                    });
+            DataGridTest.drain();
+            DataGridTest.fx(
+                    () -> {
+                        assertTrue(popup.get().isShowing());
+                        guard.complete(false);
+                    });
+            DataGridTest.drain();
+            DataGridTest.fx(
+                    () -> {
+                        assertTrue(popup.get().isShowing());
+                        h.grid.setEditGuard(q -> CompletableFuture.completedFuture(true));
+                        h.grid.restoreSetup(h.candidate(new PageRequest.Paged(0, 25)));
+                    });
+            DataGridTest.drain();
+            DataGridTest.fx(
+                    () -> {
+                        assertFalse(popup.get().isShowing());
+                        assertEquals(2, h.source.queries.size());
+                    });
+        } finally {
+            DataGridTest.fx(() -> {
+                try {
                     h.grid.close();
-                    stage.get().close();
-                });
+                } finally {
+                    if (stage.get() != null) stage.get().close();
+                }
+            });
+        }
     }
 }

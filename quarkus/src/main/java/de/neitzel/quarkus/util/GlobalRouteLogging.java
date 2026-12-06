@@ -27,15 +27,14 @@ public class GlobalRouteLogging {
     }
 
     /**
-     * Logs all details of the incoming route request, including the method and URI, as well as all headers present in the request.
-     * This method is designed to be used within a Vert.x Web application to log details for every incoming route globally.
+     * Logs the method, path and header names of an incoming route and continues the route chain.
      *
      * @param rc The routing context containing information about the current request and response.
      */
     @RouteFilter(100)
     void logAll(RoutingContext rc) {
-        log.info("⬅️  {} {}", rc.request().method(), rc.request().uri());
-        rc.request().headers().forEach(h -> log.info("Header {}: {}", h.getKey(), h.getValue()));
-        rc.next(); // wichtig: weiterreichen
+        log.info("⬅️  {} {}", rc.request().method(), rc.request().path());
+        rc.request().headers().names().forEach(name -> log.info("Header {}", name));
+        rc.next();
     }
 }

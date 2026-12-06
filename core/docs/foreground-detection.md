@@ -2,7 +2,7 @@
 
 `de.neitzel.core.desktop.ForegroundDetector.system()` supplies a local foreground
 snapshot and a separate application/window inventory. It belongs to core and is
-available transitively to NeitzelLib FX clients. The native bridge is JNA 5.13.0,
+available transitively to NeitzelLib FX clients. The native bridge is JNA 5.19.1,
 packaged as an ordinary runtime dependency; no project-specific native compiler
 or helper binary is required.
 
@@ -36,6 +36,9 @@ permissions, or log observed titles.
   alive by itself. Window enumeration may take longer than foreground observation.
 
 ## Platforms and permissions
+
+These are the observable backend contracts. The tested platform and runtime
+combinations are recorded below.
 
 **macOS:** AppKit `NSWorkspace` supplies regular GUI applications and foreground
 bundle identity (`macos.bundleId`). Application rules require no Accessibility
@@ -73,10 +76,12 @@ detection is working. No compositor extensions or bridges are installed.
 Public capability/lifecycle tests run with `mvn -pl core
 -Dtest=ForegroundDetectorTest test`. Surefire fails the build when a test fails.
 
-Native opt-in smoke check: add `-Ddesktop.native.tests=true` in a graphical
+JVM platform smoke check: add `-Ddesktop.native.tests=true` in a graphical
 session with an identifiable external application foreground. It validates focus
 identity and inventories without printing window titles. It is intentionally not
-enabled on headless CI.
+enabled on headless CI. The
+[packaged fixture](../../native-tests/fixtures/core-desktop/README.md)
+also drives a real X11 window and a disposable macOS window.
 
 On 2026-11-08, macOS arm64/JDK 21 public tests and the native smoke check passed:
 foreground bundle identity was available and 12 regular GUI applications were
@@ -87,6 +92,21 @@ permission identity, deliberate focus switching, Windows native behavior, and
 Linux/X11 native behavior have not been verified by that check. They require
 their own native application acceptance checks; compilation is not evidence of
 native support working.
+
+Qualification on 2026-12-06:
+
+| Platform | Runtime | Observed foreground behavior |
+|---|---|---|
+| Debian 13.8 ARM64, X11 | Temurin JVM 25.0.5.1 | Real Xvfb window, owner identity and title, inventory, stale-window callback, and unavailable-helper fallback. |
+| Debian 13.8 ARM64, X11 | GraalVM CE 25.6.5.1 | The same five packaged foreground cases, including no-display and Wayland fallback. JNA and libX11 loaded on demand. |
+| macOS 27.2.1 ARM64 | Homebrew JVM 25.0.5.1 | AppKit identity and Accessibility inventory smoke completed. The separate controlled-window activation was blocked by the locked console. |
+| macOS ARM64 | GraalVM Native Image | Open. |
+| Windows and other architectures | JVM and GraalVM Native Image | Open. |
+
+Full Wayland observation remains unsupported. The
+[provider checks](../../native-tests/fixtures/core-desktop/README.md#jdk-provider-cases)
+record image, audio and XML independently. Hardware playback requires
+an explicit test run.
 
 ## Primary API references
 

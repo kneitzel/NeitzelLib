@@ -90,3 +90,13 @@ binding or live `Messages.observable(...)` translations. Style classes are
 The tests cover SVG/CSS/WebP rendering through WebView snapshot pixels, offline
 opening, per-viewer grants, replacement/close, loopback network requests, error
 handling, and ordinary FXML loading. They require a graphical JavaFX session.
+
+## GraalVM Native Image
+
+Include OpenJFX Web and Media in the desktop distribution when using
+`HtmlViewer`. Maven resolves the TwelveMonkeys ImageIO WebP provider through
+`fx`. Keep that provider when assembling a distribution manually. The `fx`
+JAR supplies the ImageIO service lookup and raster JNI metadata used by the
+provider and the viewer's PNG preparation. See the [saved HTML native
+fixture](../../native-tests/fixtures/html-viewer/README.md) for the tested
+Linux ARM64 toolchain, shared-library dependencies, and reproduction commands.

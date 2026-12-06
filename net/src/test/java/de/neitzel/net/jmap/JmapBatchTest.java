@@ -4,10 +4,13 @@ import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -59,6 +62,23 @@ class JmapBatchTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    /** Preserves the byte-counted wire envelope and the distinction between absent and empty creation IDs. */
+    @Test
+    void preservesExactWireEncodingForNestedValues() {
+        var arguments = new LinkedHashMap<String, Object>();
+        arguments.put("text", "<Grüße&>\u2028\u2029");
+        arguments.put("missing", null);
+        arguments.put("nested", Arrays.asList(true, new BigDecimal("1.2300"), new BigDecimal("1E+4"), null, Map.of("name", "v")));
+        var calls = List.of(new JmapInvocation("Core/echo", arguments, "1"));
+        String envelope = "{\"using\":[\"urn:ietf:params:jmap:core\"],\"methodCalls\":[[\"Core/echo\","
+                + "{\"text\":\"\\u003cGrüße\\u0026\\u003e\\u2028\\u2029\",\"missing\":null,"
+                + "\"nested\":[true,1.2300,1E+4,null,{\"name\":\"v\"}]},\"1\"]]";
+        assertEquals(envelope + "}", new JmapRequest(List.of(), calls, null).json());
+        assertEquals(envelope + ",\"createdIds\":{}}", new JmapRequest(List.of(), calls, Map.of()).json());
+        assertEquals(envelope + ",\"createdIds\":{\"temp\":\"server\"}}",
+                new JmapRequest(List.of(), calls, Map.of("temp", "server")).json());
     }
 
     /** Checks that independent calls split while result and creation references stay with their producers. */

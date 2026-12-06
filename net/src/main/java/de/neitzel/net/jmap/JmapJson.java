@@ -2,12 +2,16 @@ package de.neitzel.net.jmap;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.Strictness;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -58,6 +62,32 @@ final class JmapJson {
         if (primitive.isNumber()) return primitive.getAsBigDecimal();
         if (primitive.isBoolean()) return primitive.getAsBoolean();
         return primitive.getAsString();
+    }
+
+    /**
+     * Encodes a frozen wire value without looking up adapters for its Java collection classes.
+     * @param value value from the JMAP JSON data model
+     * @return JSON tree retaining member order, order of array items and explicit nulls
+     * @throws IllegalArgumentException if the value cannot be represented as JSON
+     */
+    static JsonElement element(Object value) {
+        return switch (value) {
+            case null -> JsonNull.INSTANCE;
+            case Map<?, ?> object -> {
+                var result = new JsonObject();
+                object.forEach((key, child) -> result.add((String) key, element(child)));
+                yield result;
+            }
+            case List<?> array -> {
+                var result = new JsonArray();
+                array.forEach(child -> result.add(element(child)));
+                yield result;
+            }
+            case String text -> new JsonPrimitive(text);
+            case Boolean bool -> new JsonPrimitive(bool);
+            case Number number -> new JsonPrimitive(number);
+            default -> throw new IllegalArgumentException("Unsupported JSON value");
+        };
     }
 
     /**

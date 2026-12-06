@@ -1,0 +1,29 @@
+{
+  "gridId": "catalog",
+  "context": "workspace",
+  "revision": "00000000-0000-0000-0000-000000000000",
+  "setup": {
+    "formatVersion": 1,
+    "definitionId": "catalog",
+    "definitionVersion": 2,
+    "columns": [
+      {
+        "id": "name",
+        "type": "text",
+        "width": {
+          "kind": "default"
+        }
+      }
+    ],
+    "sort": [
+      {
+        "column": "name",
+        "direction": "ASCENDING"
+      }
+    ],
+    "filters": [],
+    "page": {
+      "mode": "all"
+    }
+  }
+}

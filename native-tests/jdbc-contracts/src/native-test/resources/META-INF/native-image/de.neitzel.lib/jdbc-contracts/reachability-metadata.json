@@ -1,0 +1,56 @@
+{
+  "reflection": [
+    {"type": "org.junit.internal.AssumptionViolatedException"},
+    {
+      "type": "java.sql.Connection",
+      "methods": [
+        {"name": "close", "parameterTypes": []},
+        {"name": "commit", "parameterTypes": []},
+        {"name": "getAutoCommit", "parameterTypes": []},
+        {"name": "getMetaData", "parameterTypes": []},
+        {"name": "getTransactionIsolation", "parameterTypes": []},
+        {"name": "prepareStatement", "parameterTypes": ["java.lang.String"]},
+        {"name": "rollback", "parameterTypes": []},
+        {"name": "setAutoCommit", "parameterTypes": ["boolean"]},
+        {"name": "setTransactionIsolation", "parameterTypes": ["int"]}
+      ]
+    },
+    {
+      "type": "java.sql.PreparedStatement",
+      "methods": [
+        {"name": "executeQuery", "parameterTypes": []},
+        {"name": "setObject", "parameterTypes": ["int", "java.lang.Object"]}
+      ]
+    },
+    {
+      "type": "java.sql.ResultSet",
+      "methods": [
+        {"name": "close", "parameterTypes": []},
+        {"name": "getBigDecimal", "parameterTypes": ["java.lang.String"]},
+        {"name": "getLong", "parameterTypes": ["int"]},
+        {"name": "getLong", "parameterTypes": ["java.lang.String"]},
+        {"name": "getObject", "parameterTypes": ["java.lang.String"]},
+        {"name": "getString", "parameterTypes": ["java.lang.String"]},
+        {"name": "next", "parameterTypes": []}
+      ]
+    },
+    {
+      "type": "java.sql.Statement",
+      "methods": [
+        {"name": "cancel", "parameterTypes": []},
+        {"name": "close", "parameterTypes": []},
+        {"name": "setQueryTimeout", "parameterTypes": ["int"]}
+      ]
+    },
+    {
+      "type": "javax.sql.DataSource",
+      "methods": [
+        {"name": "getConnection", "parameterTypes": []}
+      ]
+    },
+    {"type": {"proxy": ["javax.sql.DataSource"]}},
+    {"type": {"proxy": ["java.sql.Connection"]}},
+    {"type": {"proxy": ["java.sql.PreparedStatement"]}},
+    {"type": {"proxy": ["java.sql.ResultSet"]}}
+  ]
+}
