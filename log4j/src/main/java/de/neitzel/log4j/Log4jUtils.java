@@ -2,6 +2,7 @@ package de.neitzel.log4j;
 
 import org.apache.log4j.Logger;
 import org.apache.log4j.PropertyConfigurator;
+import org.apache.log4j.helpers.LogLog;
 
 import java.io.File;
 import java.net.URISyntaxException;
@@ -25,8 +26,7 @@ public class Log4jUtils {
     public static final String DEFAULT_LOG4J_LOGFILE = "./log4j.properties";
 
     /**
-     * The default resource path to the Log4j configuration file included in the classpath.
-     * This path is used as a fallback when no other Log4j configuration is explicitly set.
+     * The default fallback resource supplied by the consuming application on its classpath.
      */
     public static final String DEFAULT_LOG4J_RESOURCE = "/log4j.default.properties";
 
@@ -51,27 +51,37 @@ public class Log4jUtils {
     }
 
     /**
-     * Sets the Log4j configuration using the specified configuration file or a default resource
-     * if the configuration file is not found. If a Log4j configuration is already set, the method
-     * does nothing.
+     * Leaves Log4j to handle an explicitly set {@code log4j.configuration} system property.
+     * Otherwise tries the supplied path, a relative file beside this library, and finally the
+     * consumer resource. If all are unavailable, logs a warning and leaves the configuration alone.
      *
      * @param log4jConfigFile the path to the Log4j configuration file to be used.
      * @param defaultResource the fallback resource to be used as the configuration if the file
-     *                        is not found or accessible.
+     *                        is not found.
      */
     public static void setLog4jConfiguration(final String log4jConfigFile, final String defaultResource) {
         if (isLog4jConfigFileSet()) return;
 
-        String fileAtJar = getLog4jLogfileAtJar(log4jConfigFile);
-
-        if (new File(log4jConfigFile).exists()) {
+        var configFile = new File(log4jConfigFile);
+        if (configFile.exists()) {
             PropertyConfigurator.configure(log4jConfigFile);
-        } else if (fileAtJar != null && new File(fileAtJar).exists()) {
-            log.info("Using Log4J configuration from jar file: " + fileAtJar);
-            PropertyConfigurator.configure(fileAtJar);
-        } else {
-            PropertyConfigurator.configure(Log4jUtils.class.getResource(defaultResource));
+            return;
         }
+
+        String fileAtJar = configFile.isAbsolute() ? null : getLog4jLogfileAtJar(log4jConfigFile);
+        if (fileAtJar != null && new File(fileAtJar).exists()) {
+            log.info("Using Log4j configuration beside its library: " + fileAtJar);
+            PropertyConfigurator.configure(fileAtJar);
+            return;
+        }
+
+        var resource = Log4jUtils.class.getResource(defaultResource);
+        if (resource == null) {
+            LogLog.warn("Log4j configuration not found: " + log4jConfigFile
+                    + "; consumer fallback resource not found: " + defaultResource);
+            return;
+        }
+        PropertyConfigurator.configure(resource);
     }
 
     /**
@@ -85,16 +95,18 @@ public class Log4jUtils {
 
     /**
      * Constructs the absolute path to the specified Log4j configuration file located
-     * in the same directory as the JAR file of the application.
+     * beside the artifact from which this library class was loaded.
      *
      * @param log4jConfigFile The name of the Log4j configuration file.
-     * @return The absolute path to the specified Log4j configuration file if the
-     * path is successfully constructed; otherwise, returns null in case of an error.
+     * @return The neighboring path, or null without a usable local file location.
      */
     public static String getLog4jLogfileAtJar(final String log4jConfigFile) {
+        var source = Log4jUtils.class.getProtectionDomain().getCodeSource();
+        if (source == null || source.getLocation() == null) return null;
         try {
-            return new File(Log4jUtils.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent() + "/" + log4jConfigFile;
-        } catch (URISyntaxException ex) {
+            File artifactDirectory = new File(source.getLocation().toURI()).getParentFile();
+            return artifactDirectory == null ? null : new File(artifactDirectory, log4jConfigFile).getPath();
+        } catch (URISyntaxException | IllegalArgumentException ex) {
             return null;
         }
     }

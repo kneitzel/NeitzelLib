@@ -49,10 +49,10 @@ final class X11ForegroundDetector implements ForegroundDetector {
          *
          * @param display native connection to the X display
          * @param name atom name to look up on the display
-         * @param onlyIfExists whether lookup must return an existing atom without creating one
+         * @param onlyIfExists Xlib Bool, 1 to return only an existing atom or 0 to create it
          * @return native atom identifier, or None when lookup cannot find an existing one
          */
-        NativeLong XInternAtom(Pointer display, String name, boolean onlyIfExists);
+        NativeLong XInternAtom(Pointer display, String name, int onlyIfExists);
         /**
          * Reads property metadata and data from an X11 window.
          *
@@ -61,17 +61,17 @@ final class X11ForegroundDetector implements ForegroundDetector {
          * @param property named attribute or observable endpoint used in the operation
          * @param offset zero-based position of the first requested entry
          * @param length maximum number of elements to read
-         * @param delete whether to remove the property after reading it
+         * @param delete Xlib Bool, 1 to remove the property after reading or 0 to retain it
          * @param type kind of value expected by the caller
          * @param actualType receives the type atom returned by Xlib
          * @param format representation of the encoded data
          * @param count number of matching or collected entries
          * @param remaining receives the number of unread bytes reported by Xlib
-         * @param data source content used to construct the result
-         * @return observable x get window
+         * @param data receives the Xlib-owned property data, or null when no bytes are returned
+         * @return Xlib status code, with zero indicating success
          */
         int XGetWindowProperty(Pointer display, NativeLong window, NativeLong property, NativeLong offset,
-                NativeLong length, boolean delete, NativeLong type, NativeLongByReference actualType,
+                NativeLong length, int delete, NativeLong type, NativeLongByReference actualType,
                 IntByReference format, NativeLongByReference count, NativeLongByReference remaining, PointerByReference data);
         /**
          * Releases memory allocated by Xlib.
@@ -120,11 +120,12 @@ final class X11ForegroundDetector implements ForegroundDetector {
      * @return an atom's property from the specified X window
      */
     private Property property(long window, String name) {
-        NativeLong atom = x.XInternAtom(display, name, true);
+        // Xlib encodes its Bool argument on the wire, where True is 1. JNA maps Java true to -1.
+        NativeLong atom = x.XInternAtom(display, name, 1);
         if (atom.longValue() == 0) return null;
         NativeLongByReference actual = new NativeLongByReference(), count = new NativeLongByReference(), remaining = new NativeLongByReference();
         IntByReference format = new IntByReference(); PointerByReference data = new PointerByReference();
-        int result = x.XGetWindowProperty(display, new NativeLong(window), atom, new NativeLong(0), new NativeLong(4096), false,
+        int result = x.XGetWindowProperty(display, new NativeLong(window), atom, new NativeLong(0), new NativeLong(4096), 0,
                 new NativeLong(0), actual, format, count, remaining, data);
         Pointer bytes = data.getValue();
         if (bytes == null) return null;

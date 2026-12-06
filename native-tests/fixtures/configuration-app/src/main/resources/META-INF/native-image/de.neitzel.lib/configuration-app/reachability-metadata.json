@@ -1,0 +1,21 @@
+{
+  "reflection": [
+    {"type": "org.apache.log4j.AppenderSkeletonBeanInfo"},
+    {"type": "org.apache.log4j.AppenderSkeletonCustomizer"},
+    {"type": "org.apache.log4j.FileAppender", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "org.apache.log4j.FileAppenderBeanInfo"},
+    {"type": "org.apache.log4j.FileAppenderCustomizer"},
+    {"type": "org.apache.log4j.LayoutBeanInfo"},
+    {"type": "org.apache.log4j.LayoutCustomizer"},
+    {"type": "org.apache.log4j.PatternLayout", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "org.apache.log4j.PatternLayoutBeanInfo"},
+    {"type": "org.apache.log4j.PatternLayoutCustomizer"},
+    {"type": "org.apache.log4j.WriterAppenderBeanInfo"},
+    {"type": "org.apache.log4j.WriterAppenderCustomizer"}
+  ],
+  "resources": [
+    {"glob": "example/configuration/message.sql"},
+    {"glob": "example/configuration/note.txt"},
+    {"bundle": "example.configuration.Messages"}
+  ]
+}

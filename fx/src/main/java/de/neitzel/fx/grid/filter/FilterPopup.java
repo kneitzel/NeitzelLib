@@ -153,7 +153,9 @@ public final class FilterPopup implements AutoCloseable {
         root = new VBox(8, editor.view(), error, actions);
         root.getStyleClass().addAll("root", "filter-popup");
         root.setFocusTraversable(true);
-        root.getStylesheets().add(FilterPopup.class.getResource("filters.css").toExternalForm());
+        var stylesheet = "/de/neitzel/fx/grid/filter/filters.css";
+        root.getStylesheets().add(Objects.requireNonNull(FilterPopup.class.getResource(stylesheet),
+                "Missing filter popup stylesheet: " + stylesheet).toExternalForm());
         root.getStylesheets()
                 .addAll(de.neitzel.fx.theme.ThemeManager.applicationStyles(opener.getScene()));
         popup.getContent().add(root);

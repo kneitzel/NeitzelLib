@@ -1,0 +1,18 @@
+{
+  "reflection": [
+    {
+      "type": "sun.awt.image.IntegerComponentRaster",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "data"},
+        {"name": "dataOffsets"},
+        {"name": "pixelStride"},
+        {"name": "scanlineStride"},
+        {"name": "type"}
+      ]
+    }
+  ],
+  "resources": [
+    {"module": "java.desktop", "bundle": "sun.awt.resources.awt"}
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "reflection": [
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "java.awt.image.BufferedImage",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "colorModel"},
+        {"name": "imageType"},
+        {"name": "raster"}
+      ],
+      "methods": [
+        {"name": "getRGB", "parameterTypes": ["int", "int", "int", "int", "int[]", "int", "int"]},
+        {"name": "setRGB", "parameterTypes": ["int", "int", "int", "int", "int[]", "int", "int"]}
+      ]
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "java.awt.image.ColorModel",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "colorSpace"},
+        {"name": "colorSpaceType"},
+        {"name": "isAlphaPremultiplied"},
+        {"name": "is_sRGB"},
+        {"name": "nBits"},
+        {"name": "numComponents"},
+        {"name": "supportsAlpha"},
+        {"name": "transparency"}
+      ],
+      "methods": [
+        {"name": "getRGBdefault", "parameterTypes": []}
+      ]
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "java.awt.image.Raster",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "dataBuffer"},
+        {"name": "height"},
+        {"name": "minX"},
+        {"name": "minY"},
+        {"name": "numBands"},
+        {"name": "numDataElements"},
+        {"name": "sampleModel"},
+        {"name": "sampleModelTranslateX"},
+        {"name": "sampleModelTranslateY"},
+        {"name": "width"}
+      ]
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "java.awt.image.SampleModel",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "height"},
+        {"name": "width"}
+      ],
+      "methods": [
+        {"name": "getPixels", "parameterTypes": ["int", "int", "int", "int", "int[]", "java.awt.image.DataBuffer"]},
+        {"name": "setPixels", "parameterTypes": ["int", "int", "int", "int", "int[]", "java.awt.image.DataBuffer"]}
+      ]
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "java.awt.image.SinglePixelPackedSampleModel",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "bitMasks"},
+        {"name": "bitOffsets"},
+        {"name": "bitSizes"},
+        {"name": "maxBitSize"}
+      ]
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "type": "sun.awt.image.ByteComponentRaster",
+      "jniAccessible": true,
+      "fields": [
+        {"name": "data"},
+        {"name": "dataOffsets"},
+        {"name": "pixelStride"},
+        {"name": "scanlineStride"},
+        {"name": "type"}
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "glob": "META-INF/services/javax.imageio.spi.ImageInputStreamSpi"
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "glob": "META-INF/services/javax.imageio.spi.ImageOutputStreamSpi"
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "glob": "META-INF/services/javax.imageio.spi.ImageReaderSpi"
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "glob": "META-INF/services/javax.imageio.spi.ImageTranscoderSpi"
+    },
+    {
+      "condition": {"typeReached": "javax.imageio.ImageIO"},
+      "glob": "META-INF/services/javax.imageio.spi.ImageWriterSpi"
+    }
+  ]
+}

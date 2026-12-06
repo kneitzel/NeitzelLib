@@ -38,6 +38,11 @@ Converters and Localizer come from the context's ordinary lookup. The adapter
 reports a missing service as an empty result and propagates lookup or
 creation errors. The application owns the context and its shared services.
 
+For a build-generated component list, construct the context with
+`ApplicationContext.fromIndex(MyApplication.class.getClassLoader())`. The
+adapter keeps the same Component registration set, fresh View instances and
+release behavior. See [Indexed configuration](../injection/README.md#use-a-component-index).
+
 The JPMS module name is `de.neitzel.fx.injection`. Named applications
 keep the package access needed by FXML and Neitzel's package scanner.
 Declare `requires de.neitzel.fx.injection` for the adapter and `requires fx` and

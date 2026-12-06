@@ -27,13 +27,13 @@ public class LoggingRequestFilter implements ClientRequestFilter {
     }
 
     /**
-     * Logs the details of HTTP requests before they are sent.
+     * Logs the method, raw path and header names before sending the request.
      *
-     * @param requestContext The context of the client request being filtered.
+     * @param requestContext the context of the client request being filtered
      */
     @Override
     public void filter(ClientRequestContext requestContext) {
-        log.info("➡️  Calling {} {}", requestContext.getMethod(), requestContext.getUri());
-        requestContext.getHeaders().forEach((k, v) -> log.info("Header {}: {}", k, v));
+        log.info("➡️  Calling {} {}", requestContext.getMethod(), requestContext.getUri().getRawPath());
+        requestContext.getHeaders().keySet().forEach(name -> log.info("Header {}", name));
     }
 }

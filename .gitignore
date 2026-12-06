@@ -5,6 +5,7 @@ debug.out
 /nbactions.xml
 dependency-reduced-pom.xml
 .DS_Store
+/native-tests/**/__pycache__/
 
 # Machine-local designer paths, snapshots and drafts
 .neitzel-fx-designer/

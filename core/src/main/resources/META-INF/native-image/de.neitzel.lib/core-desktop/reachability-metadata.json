@@ -1,0 +1,27 @@
+{
+  "reflection": [
+    {
+      "condition": {"typeReached": "de.neitzel.core.desktop.X11ForegroundDetector"},
+      "type": {"proxy": ["de.neitzel.core.desktop.X11ForegroundDetector$X11"]}
+    },
+    {
+      "condition": {"typeReached": "de.neitzel.core.desktop.X11ForegroundDetector"},
+      "type": {"proxy": ["de.neitzel.core.desktop.X11ForegroundDetector$XErrorHandler"]}
+    },
+    {
+      "condition": {"typeReached": "de.neitzel.core.desktop.X11ForegroundDetector"},
+      "type": "de.neitzel.core.desktop.X11ForegroundDetector$XErrorHandler",
+      "allDeclaredMethods": true
+    },
+    {
+      "condition": {"typeReached": "de.neitzel.core.desktop.X11ForegroundDetector"},
+      "type": {
+        "lambda": {
+          "declaringClass": "de.neitzel.core.desktop.X11ForegroundDetector",
+          "interfaces": ["de.neitzel.core.desktop.X11ForegroundDetector$XErrorHandler"]
+        }
+      },
+      "allPublicFields": true
+    }
+  ]
+}

@@ -36,14 +36,13 @@ public class IncomingRequestFilter implements ContainerRequestFilter {
     }
 
     /**
-     * Logs the details of incoming HTTP requests before they are processed by the application.
-     * This includes logging the request method and URI, as well as all headers present in the request.
+     * Logs the method, raw path and header names before the application processes the request.
      *
      * @param ctx The context of the incoming container request being filtered.
      */
     @Override
     public void filter(ContainerRequestContext ctx) {
-        log.info("⬅️  {} {}", ctx.getMethod(), ctx.getUriInfo().getRequestUri());
-        ctx.getHeaders().forEach((k, v) -> log.info("Header {}: {}", k, v));
+        log.info("⬅️  {} {}", ctx.getMethod(), ctx.getUriInfo().getRequestUri().getRawPath());
+        ctx.getHeaders().keySet().forEach(name -> log.info("Header {}", name));
     }
 }

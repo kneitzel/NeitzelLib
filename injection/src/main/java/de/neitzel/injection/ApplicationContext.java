@@ -36,6 +36,27 @@ public class ApplicationContext {
     }
 
     /**
+     * Creates a context from the component indices visible to the supplied class loader.
+     * All modules' contributions are collected before the injection graph is resolved.
+     *
+     * @param loader class loader for the application's indices and their component classes
+     * @return a context populated from the indexed component types
+     * @throws IllegalArgumentException if an index names a type that cannot be loaded or is not a component
+     * @throws IllegalStateException if no component index is available
+     * @throws java.io.UncheckedIOException if an index cannot be read
+     */
+    public static ApplicationContext fromIndex(ClassLoader loader) {
+        return new ApplicationContext(new ComponentScanner(ComponentIndex.read(loader)));
+    }
+
+    /** Stores the graph built from an explicit index.
+     * @param scanner source of resolvable components and their injection plans
+     */
+    private ApplicationContext(ComponentScanner scanner) {
+        this.components = scanner.getInstantiableComponents();
+    }
+
+    /**
      * Erstellt einen ApplicationContext auf Basis einer Startklasse.
      * Das zu scannende Package wird aus der @Config Annotation gelesen (basePackage).
      * Wenn keine Annotation vorhanden ist oder kein basePackage gesetzt wurde, wird

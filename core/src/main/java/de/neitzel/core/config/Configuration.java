@@ -203,8 +203,9 @@ public class Configuration {
     }
 
     /**
-     * Loads the configuration from a specified file. If the file does not exist in the
-     * specified location, it attempts to find the file alongside the JAR file of the application.
+     * Loads the configuration from the supplied path, resolving relative paths from the working
+     * directory first. If a relative path is missing, tries it beside this library's artifact
+     * when the class loader provides a local file location.
      * Reads the configuration with the provided encoding and an option to accept UTF-8 encoding.
      *
      * @param fileName   the name of the configuration file to be loaded
@@ -215,13 +216,10 @@ public class Configuration {
         log.info("Reading Config: " + fileName + " with encoding: " + encoding + "accepting UTF-8: " + acceptUTF8);
         File configFile = new File(fileName);
 
-        // Try to get the file next to the jar file if the configFile does not exist.
-        if (!configFile.exists()) {
-            try {
-                String fileAtJar = new File(Configuration.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent() + "/" + fileName;
-                configFile = new File(fileAtJar);
-            } catch (URISyntaxException ex) {
-                log.error("Unable to get path of jar file / class.", ex);
+        if (!configFile.isAbsolute() && !configFile.exists()) {
+            File artifactDirectory = artifactDirectory();
+            if (artifactDirectory != null) {
+                configFile = new File(artifactDirectory, fileName);
             }
         }
 
@@ -238,6 +236,21 @@ public class Configuration {
             }
         } else {
             log.error("Unable to load config file! Last try: " + configFile.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Resolves the parent of the location from which this library class was loaded.
+     *
+     * @return the local artifact's parent directory, or null without a usable file location
+     */
+    private static File artifactDirectory() {
+        var source = Configuration.class.getProtectionDomain().getCodeSource();
+        if (source == null || source.getLocation() == null) return null;
+        try {
+            return new File(source.getLocation().toURI()).getParentFile();
+        } catch (URISyntaxException | IllegalArgumentException ex) {
+            return null;
         }
     }
 

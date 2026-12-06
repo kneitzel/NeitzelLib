@@ -63,8 +63,9 @@ public record Theme(String id, List<String> stylesheets) {
      * @return a bundled theme stylesheet from the classpath
      */
     private static String resource(String name) {
+        String path = "/de/neitzel/fx/theme/" + name;
         return Objects.requireNonNull(
-                        Theme.class.getResource(name), "Missing bundled theme: " + name)
+                        Theme.class.getResource(path), "Missing bundled theme: " + path)
                 .toExternalForm();
     }
 }

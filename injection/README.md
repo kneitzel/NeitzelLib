@@ -2,7 +2,7 @@
 
 ## Introduction
 
-`injection` is a small container. You mark concrete classes, it scans a package, keeps one shared instance of each scanned class, and fills dependencies by type. [`fx`](../fx/README.md) uses it for controllers, components, and converters. You can use it without JavaFX.
+`injection` is a small container. You mark concrete classes and supply them by scanning a package or building an index. The container keeps one shared instance of each component and fills dependencies by type. The optional [FX adapter](../fx-injection/README.md) uses it for controllers, components, and converters. You can use the container on its own.
 
 The worked example is the person desk in `fx-example`, package `de.neitzel.fx.example`. This guide uses that desk for every feature the desk exercises, then covers the container rules the desk does not hit.
 
@@ -20,9 +20,9 @@ Depend on the module. It brings Reflections 0.10.2 and `jakarta.inject-api` 2.0.
 
 Mark a class with `jakarta.inject.Singleton` or `jakarta.inject.Named`, and take dependencies with `jakarta.inject.Inject`. Open a context on the package that contains those classes.
 
-In the current Person Desk, `DeskApp` names the scan root and its
-`dependencies(person)` method creates the context and configures the optional
-FX adapter. That adapter supplies the Controller, forms and Converters.
+In the current Person Desk, Maven generates the component index and
+`DeskApp.dependencies(person)` creates the indexed context and configures the
+optional FX adapter. That adapter supplies the Controller, forms and Converters.
 `AgeSuffix` is a `@Named` service that `AgeConverter` receives in its constructor.
 See the [FX adapter setup](../fx-injection/README.md).
 
@@ -35,7 +35,7 @@ var loaded = ViewLoader.loadWithDependencies(
 
 The example closes the Model context when its window is hidden.
 
-`DeskApp.start` is that load, then the scene. The class carries `@Config(basePackage = "de.neitzel.fx.example")`.
+`DeskApp.start` is that load, then the scene.
 
 ```java
 @Named
@@ -112,21 +112,56 @@ public ApplicationContext(String basePackage)
 public ApplicationContext(Class<?> configClass)
 ```
 
-The string constructor scans that package and its subpackages. The desk uses the class constructor:
+The string constructor scans that package and its subpackages. A scanning application can also use its configuration class:
 
 ```java
-ApplicationContext context = new ApplicationContext(DeskApp.class);
+ApplicationContext context = new ApplicationContext(MyApplication.class);
 ```
 
-`@Config` on the class supplies the package when `basePackage` is not empty. `DeskApp` sets it to `de.neitzel.fx.example`, which is also the class's own package. Subpackages are included, so `de.neitzel.fx.example.view` is scanned. Without the annotation, or with `basePackage` left as `""`, the scan root is `configClass.getPackageName()`. The annotation is not inherited, so a superclass `@Config` is ignored.
+`@Config` on the class supplies the package when `basePackage` is not empty. Subpackages are included. Without the annotation, or with `basePackage` left as `""`, the scan root is `configClass.getPackageName()`. The annotation is not inherited, so a superclass `@Config` is ignored.
 
 `@Config` only chooses the scan root. It does not bind properties.
 
 Scan failures are not thrown from either constructor. A package full of broken components still produces a context. Those types are simply absent, and `getComponent` fails later with `No component found for type:`. To see why, scan with `ComponentScanner` and read `getErrors()`.
 
+## Use a component index
+
+For a Native Image or a JVM application with a fixed set of components, run
+`de.neitzel.injection.ComponentIndexGenerator` after compiling each contributing
+module. Its arguments are the module's compiled output directory and its
+component base package, Maven group ID and artifact ID. The build JVM must have that output and its runtime
+dependencies on the classpath. The Person Desk uses the `java` goal of the
+Exec Maven Plugin during `process-classes`.
+
+The generator lists concrete classes explicitly marked `@Singleton` or `@Named`
+in the package and its subpackages. When migrating from the package scanner,
+annotate any unmarked subclass you relied on the scanner to discover. The
+generator writes one binary class name per line to
+`META-INF/neitzel-injection/components`, in name order. It also writes an
+injection-specific `reachability-metadata.json` alongside it under
+`META-INF/native-image/<groupId>/<artifactId>-injection/`. Keep both
+resources in the module's ordinary JAR.
+
+```java
+ApplicationContext context = ApplicationContext.fromIndex(MyApplication.class.getClassLoader());
+```
+
+The context merges all index resources visible to the application class loader
+before it resolves dependencies. Duplicate class names refer to the same
+candidate. Each module can generate its own contribution without references to
+the other modules' lists. Pay attention to resource merging when packaging a
+single shaded JAR so that each index line and each module's separately named
+metadata file survive.
+
+The indexed context uses the usual constructor, field, setter, scope and
+type-resolution rules. Provide at least one index resource. A missing index
+raises an initialization error, and an unreadable index or invalid class name
+is reported before resolution. A component with unresolved dependencies still
+fails lookup in the usual way.
+
 ## Types you can inject
 
-`getComponent` accepts the concrete class. It also accepts a superclass or an interface when exactly one scanned component has that super type. The context stores one `ComponentData` under the concrete class and under each such unique super type, and both keys return the same instance.
+`getComponent` accepts the concrete class. It also accepts a superclass or an interface when exactly one candidate has that super type. The context stores one `ComponentData` under the concrete class and under each such unique super type, and both keys return the same instance.
 
 A super type implemented by two or more components is ambiguous. It is not a key. `getComponent` on it throws `No component found for type:`. The concrete classes stay available. The desk does not use this: every injection point names a concrete class.
 
@@ -169,7 +204,7 @@ A class with a single `String` constructor and no `@Inject` takes that construct
 
 `createComponent` on a manually added type has no injection constructor and fails.
 
-The desk uses scanned services. Its bootstrap configures the shared `VisitActions` with the current Person before loading FXML.
+The desk uses indexed services. Its bootstrap configures the shared `VisitActions` with the current Person before loading FXML.
 
 ## Scope
 

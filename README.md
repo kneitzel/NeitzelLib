@@ -34,6 +34,8 @@ domain or usable under a license compatible with this project's license.
 
 Core utilities, including [foreground desktop observations](core/docs/foreground-detection.md)
 using JNA for optional native desktop integration, and [native application configuration folders](core/docs/application-directories.md). Use [ImageScaler.fitOpaque](core/docs/image-fitting.md) to fit images within bounds and composite transparent pixels onto a background.
+See [configuration files and application resources](core/docs/configuration.md) for path
+precedence and consumer-owned SQL and translation resources.
 
 ### encryption
 
@@ -80,7 +82,7 @@ Standalone package scanner and type-based container. See [injection/README.md](i
 
 ### fx-example
 
-Person desk that shows how to use FX with `fx-injection`. Build the native PersonDesk app image in `fx-example/target/app/` with `./mvnw -pl fx-example -am package`. See [fx-example/README.md](fx-example/README.md).
+Person Desk shows how to use FX with `fx-injection`. Build the PersonDesk app image with its bundled JVM in `fx-example/target/app/` with `./mvnw -pl fx-example -am package`. See [the PersonDesk build instructions](fx-example/README.md).
 
 ### gson
 
@@ -88,7 +90,7 @@ Gson configuration and type adapters, plus JSON storage for versioned DataGrid s
 
 ### log4j
 
-Configuration helpers for legacy Log4j 1 applications.
+[Configuration helpers](log4j/README.md) for legacy Log4j 1 applications.
 
 ### net
 
@@ -96,13 +98,23 @@ JMAP clients for Core, Mail, Submission, Sieve, Contacts, Quota and sharing. Sta
 
 ### quarkus
 
-Request filters and route logging for Quarkus applications.
+[Request filters and route logging](quarkus/README.md) for Quarkus applications.
 
 ## Start a JavaFX project
 
 The [complete quick start](fx/docs/quick-start.md) includes local installation, a standalone Maven POM, Java classes, FXML and launch commands. Continue with [MVVM and runtime architecture](fx/docs/architecture.md), the [FXML reference](fx/README.md), and the [person desk walkthrough](fx-example/README.md). The [injection guide](injection/README.md) also covers use without JavaFX.
 
 Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 3.9.11 or later. Surefire fails the build if tests fail.
+
+## Native test infrastructure
+
+Use the [application guide](docs/native-tests.md) to prepare a JavaFX MVVM
+application for Native Image and choose what to verify in the packaged binary.
+
+Use the [Linux ARM64 native test guide](native-tests/README.md) to run the JVM
+and native JUnit contracts, qualify a separately packaged consumer and inspect
+the CI reports. The [native support matrix](native-tests/support-matrix.md)
+records the tested combinations and open targets.
 
 ## CI and publishing
 

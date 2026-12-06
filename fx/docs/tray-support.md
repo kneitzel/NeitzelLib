@@ -3,8 +3,9 @@
 `TraySupport.attach(stage, awtImage, tooltip, mayQuit, quit)` attaches one primary
 JavaFX window to the native AWT system tray. Call attach and lifecycle methods on
 the FX thread. The asynchronous backend keeps AWT initialization off that thread.
-`availableProperty()` becomes true only after the icon is installed. While
-available, window close hides the stage and implicit JavaFX exit is disabled.
+`availableProperty()` becomes true after icon installation and after JavaFX
+implicit exit is disabled. A listener can close the window to the tray as soon
+as it receives this notification.
 Ordinary minimization is unchanged. Open shows, deiconifies and focuses the stage.
 
 The tray menu offers Open and Quit. `requestQuit()` restores the window and calls
@@ -17,7 +18,7 @@ On macOS, native application Quit requests (including Dock/menu Quit) use this
 same confirmation path, including when the window is hidden or the tray is
 unavailable. JavaFX normally translates these requests into window-close events;
 AWT Desktop quit handlers do not intercept them. `MacApplicationQuit` isolates
-the JavaFX 21 Glass hook, delegates other application events to the previous
+the JavaFX Glass hook, delegates other application events to the previous
 handler, and restores it on close. One primary-window attachment owns this hook.
 This uses an internal JavaFX API and needs rechecking when upgrading JavaFX.
 Classpath applications need no extra flags. When JavaFX is on the module path,
@@ -32,8 +33,11 @@ An overload accepts a Backend for alternative tray implementations. Its future
 resolves to a Registration, or null if unsupported; Registration.close must be
 safe from any thread. This is also the public seam for lifecycle tests. The tests
 exercise real JavaFX Stage close/open, cancelled/accepted quit, and unsupported
-fallback with deterministic native registrations. Native platform behavior must
-also be checked in the consuming application.
+fallback with deterministic native registrations. The
+[desktop tray qualification][tray-qualification] records real desktop checks,
+their runtime dependencies and the platforms still to verify.
+
+[tray-qualification]: ../../native-tests/fixtures/desktop-tray/README.md
 
 
 ## Application integration
