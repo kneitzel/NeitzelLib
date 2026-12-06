@@ -187,6 +187,81 @@ class RdpDesktopViewTest {
     }
 
     /**
+     * Uses Unicode and explicit key output independently on a Unicode-enabled desktop.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void keepsUnicodeAndExplicitKeysSeparate(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var session = new FakeSession();
+        var attachment = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.GERMAN, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        attachment.accept(new RdpEvent.Activated(new RdpEvent.Desktop(10, 10), true));
+        fx.run(() -> {
+            assertTrue(view.unicodeSupported());
+            assertTrue(view.sendText("@ä"));
+            assertTrue(view.sendKey(KeyCode.SHIFT, true));
+            assertTrue(view.sendKey(KeyCode.DIGIT2, true));
+            assertTrue(view.sendKey(KeyCode.DIGIT2, false));
+            assertTrue(view.sendKey(KeyCode.SHIFT, false));
+        });
+        assertEquals(List.of(new RdpInput.Text("@ä"),
+                key(0x2a, true), key(0x03, true), key(0x03, false), key(0x2a, false)), session.sent);
+    }
+
+    /**
+     * Sends right Alt for German @ without releasing an already-held right Alt and rejects unsupported US text.
+     * @param fx JavaFX fixture
+     * @throws Exception when a run on the FX thread fails
+     */
+    @Test
+    void mapsTargetTextWithoutLosingHeldModifierOwnership(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var session = new FakeSession();
+        var german = fx.call(() -> {
+            var next = view.begin(RdpOptions.Layout.GERMAN, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        german.accept(new RdpEvent.Activated(new RdpEvent.Desktop(10, 10), false));
+        var us = fx.call(() -> {
+            assertFalse(view.unicodeSupported());
+            assertFalse(view.sendText("@"));
+            assertEquals(RdpDesktopView.TargetText.SENT, view.sendTextAsKeys("@"));
+            assertTrue(view.sendKey(KeyCode.ALT_GRAPH, true));
+            assertEquals(RdpDesktopView.TargetText.SENT, view.sendTextAsKeys("@"));
+            assertTrue(view.sendKey(KeyCode.ALT_GRAPH, false));
+            var next = view.begin(RdpOptions.Layout.US, ignored -> { });
+            next.bind(session);
+            return next;
+        });
+        us.accept(new RdpEvent.Activated(new RdpEvent.Desktop(10, 10), false));
+        fx.run(() -> {
+            assertEquals(RdpDesktopView.TargetText.UNREPRESENTABLE, view.sendTextAsKeys("@ä"));
+            assertEquals(RdpDesktopView.TargetText.SENT, view.sendTextAsKeys("@"));
+        });
+        var rightAltDown = new RdpInput.Key(0x38, RdpInput.KeyPrefix.E0, true);
+        var rightAltUp = new RdpInput.Key(0x38, RdpInput.KeyPrefix.E0, false);
+        assertEquals(List.of(rightAltDown, key(0x10, true), key(0x10, false), rightAltUp,
+                rightAltDown, key(0x10, true), key(0x10, false), rightAltUp,
+                key(0x2a, true), key(0x03, true), key(0x03, false), key(0x2a, false)), session.sent);
+    }
+
+    /**
+     * Creates an ordinary Scan 1 transition for fixture comparisons.
+     * @param scan code sent to the server
+     * @param down whether this is a press
+     * @return Scan 1 transition with no extension
+     */
+    private static RdpInput.Key key(int scan, boolean down) {
+        return new RdpInput.Key(scan, RdpInput.KeyPrefix.NONE, down);
+    }
+
+    /**
      * Preserves ordinary Alt shortcuts and lets an explicit AltGraph key produce committed text.
      * @param fx JavaFX fixture
      * @throws Exception if a fixture thread fails
