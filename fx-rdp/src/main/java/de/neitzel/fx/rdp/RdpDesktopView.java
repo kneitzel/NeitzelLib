@@ -16,17 +16,20 @@ import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
+import javafx.scene.Scene;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelBuffer;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodRequests;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
+import javafx.stage.Window;
 
 /** Embeddable single-monitor RDP view. Create and attach it on the FX Application Thread. */
 public final class RdpDesktopView extends Region {
@@ -94,6 +97,37 @@ public final class RdpDesktopView extends Region {
                 releaseHeld();
             }
         });
+        sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::focusedProperty)
+                .addListener((property, previous, focused) -> {
+                    if (!Boolean.TRUE.equals(focused)) releaseHeld();
+                });
+    }
+
+    /**
+     * Anchors native composition near the remote surface, whose caret position is unavailable.
+     * @return requests used by JavaFX to enable input-method events for the focused surface
+     */
+    private InputMethodRequests remoteInputMethodRequests() {
+        return new InputMethodRequests() {
+            @Override
+            public Point2D getTextLocation(int offset) {
+                Point2D anchor = localToScreen(0, 0);
+                return anchor == null ? Point2D.ZERO : anchor;
+            }
+
+            @Override
+            public int getLocationOffset(int x, int y) {
+                return -1;
+            }
+
+            @Override
+            public void cancelLatestCommittedText() {}
+
+            @Override
+            public String getSelectedText() {
+                return "";
+            }
+        };
     }
 
     /**
@@ -124,6 +158,7 @@ public final class RdpDesktopView extends Region {
         }
         reset();
         activeAttachment = new Attachment(layout, keyboard, observer);
+        setInputMethodRequests(keyboard == null ? null : remoteInputMethodRequests());
         return activeAttachment;
     }
 
@@ -134,6 +169,7 @@ public final class RdpDesktopView extends Region {
             activeAttachment.retire();
             activeAttachment = null;
         }
+        setInputMethodRequests(null);
         reset();
     }
 
