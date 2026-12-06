@@ -47,7 +47,7 @@ mkdir "$run/work"
 printf 'Run directory: %s\n' "$run"
 status=0
 (cd "$run/work" &&
-    timeout --kill-after=5s 45s xvfb-run -a "$binary" \
+    timeout --kill-after=5s 45s sh "$app/../../run-with-xvfb.sh" "$binary" \
         -XX:MissingRegistrationReportingMode=Exit -Dprism.order=sw) \
     > "$run/stdout" 2> "$run/stderr" || status=$?
 cat "$run/stdout"

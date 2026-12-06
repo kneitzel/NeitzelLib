@@ -35,7 +35,7 @@ printf 'Run directory: %s\n' "$run"
 for action in save restore; do
     status=0
     (cd "$run/$action-work" &&
-        timeout --kill-after=5s 45s xvfb-run -a "$binary" \
+        timeout --kill-after=5s 45s sh "$app/../../run-with-xvfb.sh" "$binary" \
             -XX:MissingRegistrationReportingMode=Exit -Dprism.order=sw "$action" "$run/storage") \
         > "$run/$action.stdout" 2> "$run/$action.stderr" || status=$?
     cat "$run/$action.stdout"

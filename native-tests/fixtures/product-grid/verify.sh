@@ -49,7 +49,7 @@ PY
 for action in save restore; do
     status=0
     (cd "$run/$action-work" &&
-        timeout --kill-after=5s 90s xvfb-run -a "$binary" \
+        timeout --kill-after=5s 90s sh "$app/../../run-with-xvfb.sh" "$binary" \
             -XX:MissingRegistrationReportingMode=Exit -Dprism.order=sw "$action" "$run/setup.json") \
         > "$run/$action.stdout" 2> "$run/$action.stderr" || status=$?
     cat "$run/$action.stdout"

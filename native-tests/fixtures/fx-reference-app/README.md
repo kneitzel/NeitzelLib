@@ -95,7 +95,7 @@ ldd "$binary"
   work=$(mktemp -d)
   trap 'rmdir "$work"' EXIT
   cd "$work"
-  response=$(xvfb-run -a python3 "$root/native-tests/drive-fx-window.py" \
+  response=$(sh "$root/native-tests/run-with-xvfb.sh" python3 "$root/native-tests/drive-fx-window.py" \
     --title 'NeitzelLib Native FX' --submit 'North Star' -- \
     "$binary" -XX:MissingRegistrationReportingMode=Exit -Dprism.order=sw)
   test "$response" = 'Submitted: North Star'

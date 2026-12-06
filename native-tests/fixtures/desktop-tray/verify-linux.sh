@@ -68,7 +68,7 @@ for mode in headless unavailable tray; do
             invocation=("${command[@]}" "${java_options[@]}" "-Djava.awt.headless=$awt_headless")
         fi
         status=0
-        (cd "$run/work" && timeout --kill-after=5s 45s xvfb-run -a "${invocation[@]}" "$mode") \
+        (cd "$run/work" && timeout --kill-after=5s 45s sh "$app/../../run-with-xvfb.sh" "${invocation[@]}" "$mode") \
             > "$run/$mode.stdout" 2> "$run/$mode.stderr" || status=$?
         cat "$run/$mode.stdout"
         cat "$run/$mode.stderr" >&2

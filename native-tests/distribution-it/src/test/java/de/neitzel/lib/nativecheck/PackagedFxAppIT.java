@@ -63,7 +63,7 @@ class PackagedFxAppIT {
         Path executable = Path.of(System.getProperty("native.tests.fx.executable")).toRealPath();
         Path driver = Path.of(System.getProperty("native.tests.fx.driver")).toRealPath();
         var command = new ArrayList<>(List.of(
-                "xvfb-run", "-a", "python3", driver.toString(),
+                "sh", driver.resolveSibling("run-with-xvfb.sh").toString(), "python3", driver.toString(),
                 "--title", "NeitzelLib Native FX", "--submit", "North Star", "--",
                 executable.toString(), "-XX:MissingRegistrationReportingMode=Exit", "-Dprism.order=sw"));
         command.addAll(arguments);

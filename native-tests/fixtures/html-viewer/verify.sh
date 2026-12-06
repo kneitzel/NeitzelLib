@@ -39,6 +39,6 @@ run_check() {
 
 run_check imageio 'WebP provider passed' env -u DISPLAY -u WAYLAND_DISPLAY "$binary" \
     -XX:MissingRegistrationReportingMode=Exit -Djava.awt.headless=true imageio
-run_check web 'Saved HTML and WebP passed' xvfb-run -a "$binary" \
+run_check web 'Saved HTML and WebP passed' sh "$app/../../run-with-xvfb.sh" "$binary" \
     -XX:MissingRegistrationReportingMode=Exit -Dprism.order=sw
 printf '[native-test] PASS run=%s runtime=distribution case=SavedHtmlAndWebP\n' "${run##*/}"
