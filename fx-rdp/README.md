@@ -16,6 +16,15 @@ unless JavaFX identifies an extended key separately. An explicit AltGraph
 event preserves the Unicode text path. Ordinary Alt and Ctrl+Alt shortcuts
 use scan codes.
 
+Applications with their own keyboard policy can pass a `RdpDesktopView.Keyboard` to
+`begin(layout, keyboard, observer)`. This policy handles key and input-method
+events while the desktop accepts input and clears its state on focus loss or
+activation changes. Use `unicodeSupported()` with `sendText` for committed
+Unicode, `sendKey` for virtual target keys, or `sendTextAsKeys` for direct
+strokes on the selected German or US Windows layout. The text-to-keys method
+reports unavailable characters and respects keys already held by the policy.
+Set the same layout in `RdpOptions` and the view.
+
 See [the runnable example](../fx-example/README.md#remote-desktop-example).
 
 The [packaged graphics and lifecycle probe](../native-tests/fixtures/rdp-graphics/README.md)

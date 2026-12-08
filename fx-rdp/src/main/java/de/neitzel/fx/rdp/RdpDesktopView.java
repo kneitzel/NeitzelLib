@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import de.neitzel.rdp.RdpEvent;
@@ -15,17 +16,20 @@ import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
+import javafx.scene.Scene;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelBuffer;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodRequests;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
+import javafx.stage.Window;
 
 /** Embeddable single-monitor RDP view. Create and attach it on the FX Application Thread. */
 public final class RdpDesktopView extends Region {
@@ -79,11 +83,7 @@ public final class RdpDesktopView extends Region {
         getChildren().add(image);
         setOnKeyPressed(this::keyPressed);
         setOnKeyReleased(this::keyReleased);
-        setOnKeyTyped(event -> {
-            if (usesUnicode(event) && committed(event.getCharacter())) {
-                event.consume();
-            }
-        });
+        setOnKeyTyped(this::keyTyped);
         setOnInputMethodTextChanged(this::inputMethod);
         setOnMouseMoved(this::movePointer);
         setOnMouseDragged(this::movePointer);
@@ -97,6 +97,37 @@ public final class RdpDesktopView extends Region {
                 releaseHeld();
             }
         });
+        sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::focusedProperty)
+                .addListener((property, previous, focused) -> {
+                    if (!Boolean.TRUE.equals(focused)) releaseHeld();
+                });
+    }
+
+    /**
+     * Anchors native composition near the remote surface, whose caret position is unavailable.
+     * @return requests used by JavaFX to enable input-method events for the focused surface
+     */
+    private InputMethodRequests remoteInputMethodRequests() {
+        return new InputMethodRequests() {
+            @Override
+            public Point2D getTextLocation(int offset) {
+                Point2D anchor = localToScreen(0, 0);
+                return anchor == null ? Point2D.ZERO : anchor;
+            }
+
+            @Override
+            public int getLocationOffset(int x, int y) {
+                return -1;
+            }
+
+            @Override
+            public void cancelLatestCommittedText() {}
+
+            @Override
+            public String getSelectedText() {
+                return "";
+            }
+        };
     }
 
     /**
@@ -107,12 +138,27 @@ public final class RdpDesktopView extends Region {
      * @return the new attachment to pass to the connection and bind to the session handle
      */
     public Attachment begin(RdpOptions.Layout layout, Consumer<RdpEvent> observer) {
+        return begin(layout, null, observer);
+    }
+
+    /**
+     * Prepares for a new session with an application-supplied keyboard policy.
+     * @param layout Windows layout also passed to the Java RDP session
+     * @param keyboard policy for the new session, or null for the built-in policy
+     * @param observer receives connection events on the FX thread
+     * @return the new attachment to pass to the connection and bind to the session handle
+     */
+    public Attachment begin(RdpOptions.Layout layout, Keyboard keyboard, Consumer<RdpEvent> observer) {
+        Objects.requireNonNull(layout);
+        Objects.requireNonNull(observer);
         releaseHeld();
         if (activeAttachment != null) {
             activeAttachment.retire();
+            activeAttachment = null;
         }
         reset();
-        activeAttachment = new Attachment(Objects.requireNonNull(layout), Objects.requireNonNull(observer));
+        activeAttachment = new Attachment(layout, keyboard, observer);
+        setInputMethodRequests(keyboard == null ? null : remoteInputMethodRequests());
         return activeAttachment;
     }
 
@@ -123,6 +169,7 @@ public final class RdpDesktopView extends Region {
             activeAttachment.retire();
             activeAttachment = null;
         }
+        setInputMethodRequests(null);
         reset();
     }
 
@@ -169,7 +216,13 @@ public final class RdpDesktopView extends Region {
      * @param event local key event
      */
     private void keyPressed(KeyEvent event) {
-        if (!active || activeAttachment.session == null) {
+        if (!acceptsInput()) {
+            return;
+        }
+        if (activeAttachment.keyboard != null) {
+            if (activeAttachment.keyboard.press(event)) {
+                event.consume();
+            }
             return;
         }
         var code = event.getCode();
@@ -184,7 +237,30 @@ public final class RdpDesktopView extends Region {
             event.consume();
             return;
         }
+        if (sendKey(code, true)) {
+            event.consume();
+        }
+    }
+
+    /**
+     * Queues a target key transition using the layout of the current attachment.
+     * An accepted press is tracked until its release or the end of the activation.
+     * @param code virtual key in the selected Windows layout
+     * @param pressed whether to press or repeat the key
+     * @return whether the transition entered the queue
+     */
+    public boolean sendKey(KeyCode code, boolean pressed) {
+        if (!acceptsInput()) {
+            return false;
+        }
         RdpInput.Key mapped = keys.get(code);
+        if (!pressed) {
+            if (mapped != null && submit(release(mapped))) {
+                keys.remove(code);
+                return true;
+            }
+            return false;
+        }
         if (mapped == null) {
             mapped = KeyMapping.press(code, activeAttachment.layout);
         }
@@ -197,8 +273,29 @@ public final class RdpDesktopView extends Region {
                     default -> { }
                 }
             }
-            event.consume();
+            return true;
         }
+        return false;
+    }
+
+    /**
+     * Checks whether a virtual target key has a Windows scan code for the selected layout.
+     * @param code virtual target key
+     * @param layout selected Windows layout
+     * @return whether the key has a scan-code mapping
+     */
+    public static boolean supportsTargetKey(KeyCode code, RdpOptions.Layout layout) {
+        return KeyMapping.press(code, layout) != null;
+    }
+
+    /**
+     * Describes the direct strokes that produce committed text with Caps Lock off.
+     * @param text committed text
+     * @param layout selected Windows layout
+     * @return the target strokes in order, or empty when a character has no direct stroke
+     */
+    public static Optional<String> describeTargetKeys(String text, RdpOptions.Layout layout) {
+        return TargetTextMapping.describe(text, layout);
     }
 
     /**
@@ -217,9 +314,25 @@ public final class RdpDesktopView extends Region {
      * @param event local release
      */
     private void keyReleased(KeyEvent event) {
-        var mapped = keys.get(event.getCode());
-        if (mapped != null && submit(new RdpInput.Key(mapped.code(), mapped.prefix(), false))) {
-            keys.remove(event.getCode());
+        if (!acceptsInput()) {
+            return;
+        }
+        var keyboard = activeAttachment.keyboard;
+        if (keyboard == null ? sendKey(event.getCode(), false) : keyboard.release(event)) {
+            event.consume();
+        }
+    }
+
+    /**
+     * Forwards typed text through the selected keyboard policy.
+     * @param event local typed event
+     */
+    private void keyTyped(KeyEvent event) {
+        if (!acceptsInput()) {
+            return;
+        }
+        var keyboard = activeAttachment.keyboard;
+        if (keyboard == null ? usesUnicode(event) && sendText(event.getCharacter()) : keyboard.typed(event)) {
             event.consume();
         }
     }
@@ -229,9 +342,21 @@ public final class RdpDesktopView extends Region {
      * @param event local IME event
      */
     private void inputMethod(InputMethodEvent event) {
-        if (unicode && committed(event.getCommitted())) {
+        if (!acceptsInput()) {
+            return;
+        }
+        var keyboard = activeAttachment.keyboard;
+        if (keyboard == null ? sendText(event.getCommitted()) : keyboard.composed(event)) {
             event.consume();
         }
+    }
+
+    /**
+     * Reports whether the bound active desktop negotiated Unicode input.
+     * @return whether Unicode events can currently be queued
+     */
+    public boolean unicodeSupported() {
+        return acceptsInput() && unicode;
     }
 
     /**
@@ -239,8 +364,8 @@ public final class RdpDesktopView extends Region {
      * @param text committed input, potentially with supplementary UTF-16 characters
      * @return whether the first batch was queued
      */
-    private boolean committed(String text) {
-        if (text.isEmpty() || text.codePoints().anyMatch(Character::isISOControl)) {
+    public boolean sendText(String text) {
+        if (!unicodeSupported() || text.isEmpty() || text.codePoints().anyMatch(Character::isISOControl)) {
             return false;
         }
         for (int offset = 0; offset < text.length(); ) {
@@ -254,6 +379,63 @@ public final class RdpDesktopView extends Region {
             offset = end;
         }
         return true;
+    }
+
+    /**
+     * Queues committed text as Scan 1 keystrokes under the active Windows layout.
+     * @param text committed input
+     * @return the outcome of converting and queuing the text
+     */
+    public TargetText sendTextAsKeys(String text) {
+        if (!acceptsInput()) {
+            return TargetText.NOT_QUEUED;
+        }
+        var strokes = text.codePoints()
+                .mapToObj(codePoint -> TargetTextMapping.stroke(codePoint, activeAttachment.layout, capsLock))
+                .toList();
+        if (strokes.stream().anyMatch(Objects::isNull)) {
+            return TargetText.UNREPRESENTABLE;
+        }
+        if (strokes.stream().anyMatch(stroke -> !compatibleWithHeld(stroke))) {
+            return TargetText.NOT_QUEUED;
+        }
+        for (var stroke : strokes) {
+            if (!tap(stroke)) {
+                return TargetText.NOT_QUEUED;
+            }
+        }
+        return TargetText.SENT;
+    }
+
+    /**
+     * Checks that an input stroke does not change any key shared with a held shortcut.
+     * @param stroke text stroke for the selected layout
+     * @return whether the current held keys allow the text stroke
+     */
+    private boolean compatibleWithHeld(TargetTextMapping.Stroke stroke) {
+        return keys.entrySet().stream().noneMatch(entry ->
+                (entry.getKey().isModifierKey() && entry.getKey() != stroke.modifier())
+                        || entry.getValue().equals(stroke.key()));
+    }
+
+    /**
+     * Queues a target-layout tap using a temporary modifier when needed.
+     * @param stroke text stroke with the required modifier
+     * @return whether the press and release of its main key entered the queue
+     */
+    private boolean tap(TargetTextMapping.Stroke stroke) {
+        var modifier = stroke.modifier();
+        boolean temporary = modifier != null && !keys.containsKey(modifier);
+        if (temporary && !sendKey(modifier, true)) {
+            return false;
+        }
+        try {
+            return submit(stroke.key()) && submit(release(stroke.key()));
+        } finally {
+            if (temporary) {
+                sendKey(modifier, false);
+            }
+        }
     }
 
     /**
@@ -334,12 +516,29 @@ public final class RdpDesktopView extends Region {
 
     /** Releases held input while the session is still eligible to send. */
     private void releaseHeld() {
-        keys.values().forEach(key -> submit(new RdpInput.Key(key.code(), key.prefix(), false)));
+        clearKeyboard();
+        keys.values().forEach(key -> submit(release(key)));
         buttons.forEach((button, point) ->
                 submit(new RdpInput.Click(x(point), y(point), button(button), false)));
         keys.clear();
         buttons.clear();
         wheel = 0;
+    }
+
+    /** Clears the application keyboard's pending events, if installed. */
+    private void clearKeyboard() {
+        if (activeAttachment != null && activeAttachment.keyboard != null) {
+            activeAttachment.keyboard.clear();
+        }
+    }
+
+    /**
+     * Builds the release that matches an exact queued Scan 1 key.
+     * @param key held Scan 1 key
+     * @return its release transition
+     */
+    private static RdpInput.Key release(RdpInput.Key key) {
+        return new RdpInput.Key(key.code(), key.prefix(), false);
     }
 
     /** Synchronizes the locally observed toggle state. */
@@ -353,8 +552,15 @@ public final class RdpDesktopView extends Region {
      * @return whether it entered the session queue
      */
     private boolean submit(RdpInput event) {
-        return active && activeAttachment != null && activeAttachment.session != null
+        return acceptsInput()
                 && activeAttachment.session.send(event) == RdpSession.Submission.QUEUED;
+    }
+
+    /**
+     * @return whether input can be submitted to a bound active session
+     */
+    private boolean acceptsInput() {
+        return active && activeAttachment != null && activeAttachment.session != null;
     }
 
     /**
@@ -416,10 +622,11 @@ public final class RdpDesktopView extends Region {
 
     /** Drops the display and all input state associated with the previous activation. */
     private void reset() {
+        active = false;
+        clearKeyboard();
         keys.clear();
         buttons.clear();
         wheel = 0;
-        active = false;
         unicode = false;
         size = null;
         desktop = null;
@@ -542,14 +749,60 @@ public final class RdpDesktopView extends Region {
         return (int) point.getY();
     }
 
+    /** Receives focused input on the FX thread for an attachment that opts into application mapping. */
+    public interface Keyboard {
+        /**
+         * Handles a key press.
+         * @param event local key event
+         * @return whether the event was handled
+         */
+        boolean press(KeyEvent event);
+
+        /**
+         * Handles a key release.
+         * @param event local key event
+         * @return whether the event was handled
+         */
+        boolean release(KeyEvent event);
+
+        /**
+         * Handles typed text.
+         * @param event local typed event
+         * @return whether the event was handled
+         */
+        boolean typed(KeyEvent event);
+
+        /**
+         * Handles input-method composition and commits.
+         * @param event local input-method event
+         * @return whether the event was handled
+         */
+        boolean composed(InputMethodEvent event);
+
+        /** Clears pending input and releases held keys when the activation is still active. */
+        void clear();
+    }
+
+    /** Result of converting and queuing target-layout text. */
+    public enum TargetText {
+        /** All requested strokes entered the active session queue. */
+        SENT,
+        /** At least one character has no direct keystroke on the selected Windows layout. */
+        UNREPRESENTABLE,
+        /** A held key, input capacity or session lifecycle prevented queuing the complete text. */
+        NOT_QUEUED
+    }
+
     /** Sends events from one connection to this view without crossing its FX-thread ownership. */
     public final class Attachment implements Consumer<RdpEvent> {
         /** Maximum pending notifications before back-pressure applies to the reader. */
         private static final int CAPACITY = 256;
         /** Pixel budget shared by the pending queue and the batch being applied on FX. */
         private static final long PIXEL_BYTE_LIMIT = 16L * 1024 * 1024;
-        /** Local keyboard layout carried alongside the session. */
+        /** Windows keyboard layout carried alongside the session. */
         private final RdpOptions.Layout layout;
+        /** Application keyboard policy, or null to retain the built-in policy. */
+        private final Keyboard keyboard;
         /** Optional app-level progress handling on the FX thread. */
         private final Consumer<RdpEvent> observer;
         /** Pending desktop and state changes guarded by this attachment. */
@@ -567,11 +820,13 @@ public final class RdpDesktopView extends Region {
 
         /**
          * Creates an event sink for one attempt.
-         * @param layout local keyboard mapping
+         * @param layout Windows keyboard layout
+         * @param keyboard application input policy, or null for the built-in policy
          * @param observer app-level progress consumer
          */
-        private Attachment(RdpOptions.Layout layout, Consumer<RdpEvent> observer) {
+        private Attachment(RdpOptions.Layout layout, Keyboard keyboard, Consumer<RdpEvent> observer) {
             this.layout = layout;
+            this.keyboard = keyboard;
             this.observer = observer;
         }
 
