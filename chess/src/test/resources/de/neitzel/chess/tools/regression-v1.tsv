@@ -1,0 +1,5 @@
+# NeitzelLib original regression fixtures v1, MIT, fields separated by |
+initial-depth-three|perft|3|8902|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+mate-in-one|bestmove|1|g6g7|7k/8/5KQ1/8/8/8/8/8 w - - 0 1
+quiet-symmetry|evaluation|0|0|4k3/p6p/8/8/8/8/P6P/4K3 w - - 0 1
+bare-kings|result|0|DEAD_POSITION|7k/8/8/8/8/8/8/K7 b - - 0 1

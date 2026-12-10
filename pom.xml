@@ -32,6 +32,8 @@
         <module>rdp</module>
         <module>rdp-h264</module>
         <module>fx-rdp</module>
+        <module>chess</module>
+        <module>chessfx</module>
         <module>log4j</module>
         <module>quarkus</module>
     </modules>

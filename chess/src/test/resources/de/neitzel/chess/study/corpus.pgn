@@ -1,0 +1,25 @@
+[White "Fixture A"]
+[Black "Fixture B"]
+[WhiteElo "1500"]
+[BlackElo "1550"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 1-0
+
+[White "Fixture A"]
+[Black "Fixture B"]
+[WhiteElo "1500"]
+[BlackElo "1550"]
+[Result "1-0"]
+
+1. e4 {Duplicate publication} e5 2. Nf3 Nc6 1-0
+
+[WhiteElo "700"]
+[BlackElo "900"]
+[Result "1/2-1/2"]
+
+1. d4 d5 1/2-1/2
+
+[Result "*"]
+
+1. c4 *

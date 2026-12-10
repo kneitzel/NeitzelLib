@@ -1,0 +1,100 @@
+.chess-board {
+    -chess-light: #eadcc5;
+    -chess-dark: #647d70;
+    -chess-light-text: #263b32;
+    -chess-dark-text: #fff3dd;
+    -chess-white-piece: #fff5df;
+    -chess-white-outline: #2f3c35;
+    -chess-black-piece: #263832;
+    -chess-black-outline: #f0dfc0;
+}
+
+.chess-board .light-square {
+    -fx-background-color: -chess-light;
+}
+
+.chess-board .dark-square {
+    -fx-background-color: -chess-dark;
+}
+
+.chess-board .chess-coordinate {
+    -fx-font-size: 0.85em;
+    -fx-font-weight: bold;
+    -fx-padding: 1 4;
+}
+
+.chess-board .light-square .chess-coordinate {
+    -fx-text-fill: -chess-light-text;
+}
+
+.chess-board .dark-square .chess-coordinate {
+    -fx-text-fill: -chess-dark-text;
+}
+
+.chess-board .piece-shape {
+    -fx-stroke-width: 1.1;
+    -fx-stroke-line-join: round;
+}
+
+.chess-board .white-piece .piece-shape {
+    -fx-fill: -chess-white-piece;
+    -fx-stroke: -chess-white-outline;
+}
+
+.chess-board .black-piece .piece-shape {
+    -fx-fill: -chess-black-piece;
+    -fx-stroke: -chess-black-outline;
+}
+
+.chess-board .chess-square:chess-selected {
+    -fx-border-color: #e2a123;
+    -fx-border-width: 3;
+    -fx-border-insets: 1;
+}
+
+.chess-board .chess-square:chess-cursor {
+    -fx-border-color: #f7fbff, #23343f;
+    -fx-border-style: solid, dashed;
+    -fx-border-width: 2, 2;
+    -fx-border-insets: 2, 2;
+}
+
+.chess-board .chess-square:chess-selected:chess-cursor {
+    -fx-border-color: #e2a123, #f7fbff, #23343f;
+    -fx-border-style: solid, solid, dashed;
+    -fx-border-width: 3, 2, 2;
+    -fx-border-insets: 0, 4, 4;
+}
+
+.chess-board .chess-destination {
+    -fx-fill: #243f37;
+    -fx-stroke: #fff3dd;
+    -fx-stroke-width: 1;
+}
+
+.chess-board .chess-last-move {
+    -fx-background-color: #9c610e;
+    -fx-background-radius: 2;
+}
+
+.chess-board .chess-in-check {
+    -fx-border-color: #b32636;
+    -fx-border-width: 2;
+    -fx-border-style: dotted;
+    -fx-border-radius: 8;
+}
+
+.chess-board .chess-marked {
+    -fx-background-color: #347e9f;
+    -fx-border-color: #ecf5f8;
+    -fx-border-width: 1;
+}
+
+.chess-board .chess-arrow-shaft {
+    -fx-stroke: #14658e;
+    -fx-stroke-line-cap: round;
+}
+
+.chess-board .chess-arrow-tip {
+    -fx-fill: #14658e;
+}
