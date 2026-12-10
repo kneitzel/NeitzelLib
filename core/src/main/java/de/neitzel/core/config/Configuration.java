@@ -13,8 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.Properties;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Provides a utility class for managing configuration properties in an
@@ -23,11 +22,8 @@ import org.slf4j.LoggerFactory;
  * and updating properties.
  */
 @RequiredArgsConstructor
+@Slf4j
 public class Configuration {
-
-    /** Configuration discovery and loading diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(Configuration.class);
-
 
     /**
      * A {@link Properties} object that stores a set of key-value pairs.

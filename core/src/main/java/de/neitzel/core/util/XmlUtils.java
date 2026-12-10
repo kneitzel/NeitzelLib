@@ -1,8 +1,7 @@
 package de.neitzel.core.util;
 
 import lombok.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -29,10 +28,8 @@ import java.util.Date;
  * Utility class for handling common XML operations such as creating XML elements,
  * formatting XML strings, and validating XML content.
  */
+@Slf4j
 public class XmlUtils {
-
-    /** XML parsing and serialization diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(XmlUtils.class);
 
     /**
      * A {@link DateTimeFormatter} instance used for formatting or parsing dates in the "yyyy-MM-dd" pattern.

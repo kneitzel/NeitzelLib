@@ -9,14 +9,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalLong;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /** Uncompressed DVC negotiation and message framing over the drdynvc static channel. */
+@Slf4j
 final class DynamicChannels implements AutoCloseable {
-    /** Dynamic channel negotiation and routing diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(DynamicChannels.class);
-
     /** Maximum size of an uncompressed DVC PDU, including its DVC header. */
     private static final int PDU_LIMIT = 1600;
     /** Maximum application message retained per open DVC. */

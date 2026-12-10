@@ -4,14 +4,11 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /** Negotiates and dispatches server graphics messages on a dedicated dynamic channel. */
+@Slf4j
 final class GraphicsChannel implements DynamicChannels.Listener {
-    /** Graphics channel negotiation and dispatch diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(GraphicsChannel.class);
-
     /** Listener name from MS-RDPEGFX §2.1. */
     static final String NAME = "Microsoft::Windows::RDS::Graphics";
     /** Client capability advertisement PDU. */

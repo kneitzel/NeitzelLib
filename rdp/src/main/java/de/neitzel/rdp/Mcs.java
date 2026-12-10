@@ -11,14 +11,11 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.OptionalLong;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /** MCS and GCC exchange for one RDP desktop and its dynamic channel carrier. */
+@Slf4j
 final class Mcs {
-    /** MCS channel negotiation and traffic diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(Mcs.class);
-
     /** GCC T.124 identifier in its aligned PER representation. */
     private static final byte[] GCC = hex("000500147c0001");
     /** Conference Create Request for the fixed RDP conference name and client H.221 key. */

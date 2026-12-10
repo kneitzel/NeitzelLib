@@ -1,7 +1,6 @@
 package de.neitzel.core.image;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -15,11 +14,8 @@ import java.io.InputStream;
  * Utility class for scaling images while maintaining the aspect ratio.
  * Provides methods to create scaled images either as byte arrays or InputStreams.
  */
+@Slf4j
 public class ImageScaler {
-
-    /** Image loading and scaling diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(ImageScaler.class);
-
 
     /**
      * Fits an image within positive bounds without enlargement, retaining aspect ratio
