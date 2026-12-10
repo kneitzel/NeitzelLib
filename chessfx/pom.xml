@@ -6,7 +6,7 @@
     <parent>
         <groupId>de.neitzel.lib</groupId>
         <artifactId>neitzellib</artifactId>
-        <version>1.0.11</version>
+        <version>1.0.12-SNAPSHOT</version>
     </parent>
     <artifactId>chessfx</artifactId>
     <description>Reusable JavaFX controls for chess</description>
