@@ -1,7 +1,6 @@
 package de.neitzel.core.commandline;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,11 +13,8 @@ import java.util.Map;
  * It allows for the registration of known parameters and provides mechanisms
  * to validate and process command-line input.
  */
+@Slf4j
 public class Parser {
-
-    /** Command-line parsing diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(Parser.class);
-
 
     /**
      * A map to store parameters where the key is a string representing

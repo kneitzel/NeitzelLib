@@ -3,18 +3,14 @@ package de.neitzel.quarkus.util;
 import jakarta.ws.rs.client.ClientRequestContext;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.ext.Provider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * A client-side filter that logs the details of HTTP requests before they are sent.
  */
 @Provider
+@Slf4j
 public class LoggingRequestFilter implements ClientRequestFilter {
-
-    /** Request and response logging. */
-    private static final Logger log = LoggerFactory.getLogger(LoggingRequestFilter.class);
-
 
     /**
      * Constructs a new {@code LoggingRequestFilter} instance.

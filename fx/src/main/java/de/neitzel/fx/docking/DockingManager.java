@@ -7,8 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,10 +16,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Owns the live tab groups of one embedded docking area. */
+@Slf4j
 public final class DockingManager {
-
-    /** Docking layout and lifecycle diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(DockingManager.class);
 
     /** Private node property marking the docking manager attached to a surface. */
     private static final Object ATTACHMENT_KEY = new Object();

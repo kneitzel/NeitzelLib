@@ -1,6 +1,7 @@
 package de.neitzel.log4j;
 
-import org.apache.log4j.Logger;
+import lombok.extern.log4j.Log4j;
+
 import org.apache.log4j.PropertyConfigurator;
 import org.apache.log4j.helpers.LogLog;
 
@@ -12,11 +13,8 @@ import java.net.URISyntaxException;
  * Log4j configurations from default files, resources, or command line arguments.
  */
 @SuppressWarnings("unused")
+@Log4j
 public class Log4jUtils {
-
-    /** Log4j configuration diagnostics. */
-    private static final Logger log = Logger.getLogger(Log4jUtils.class);
-
 
     /**
      * The default path to the Log4j configuration file.

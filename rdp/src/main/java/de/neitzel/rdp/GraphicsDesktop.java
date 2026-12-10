@@ -11,14 +11,11 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /** Reader-owned single-output surfaces, bitmap cache and logical frame presentation. */
+@Slf4j
 final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
-    /** Graphics updates and frame presentation diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(GraphicsDesktop.class);
-
     /** Capacity advertised by the small-cache profile, measured in 32-bit pixels. */
     private static final int CACHE_PIXELS = 16 * 1024 * 1024 / Integer.BYTES;
     /** Maximum combined area of live surfaces. */

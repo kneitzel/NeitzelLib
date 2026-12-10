@@ -1,7 +1,6 @@
 package de.neitzel.fx.docking;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -13,10 +12,8 @@ import java.lang.invoke.MethodHandle;
 import java.util.Locale;
 
 /** Narrow, read-only native mouse state. Unknown input state never means release. */
+@Slf4j
 final class NativeMouseButtons {
-
-    /** Native mouse button detection diagnostics. */
-    private static final Logger log = LoggerFactory.getLogger(NativeMouseButtons.class);
 
     /** Classifies native button state, including cases where it cannot be observed. */
     enum State {
