@@ -11,9 +11,9 @@ directly.
 The neighbor lookup requires a local file URL for the library artifact.
 A class loader without a code source, without a location, or with a
 non-file location still supports absolute and working-directory-relative
-paths. In the qualified Linux ARM64 GraalVM image, the runtime supplies
-the relocated executable as the artifact location, so the neighboring
-file can live next to that executable. When no configuration file is
+paths. In the archived Linux ARM64 GraalVM experiment, the runtime used
+the relocated executable as the artifact location and found the neighboring
+file alongside it. When no configuration file is
 available, the missing-file diagnostic records the attempted path and
 existing configuration values are retained.
 Applications can use [application configuration directories](application-directories.md)
@@ -24,5 +24,5 @@ to choose an explicit file path.
 The consumer owns SQL files, translations and any other dynamically named
 resources. For GraalVM builds, register the actual SQL and text paths and
 the application bundle base names in the consumer's reachability metadata.
-The [packaged configuration fixture](../../native-tests/fixtures/configuration-app/README.md)
+The [archived configuration fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/configuration-app/README.md)
 shows this with a SQL resource, a German bundle and a separate text resource.

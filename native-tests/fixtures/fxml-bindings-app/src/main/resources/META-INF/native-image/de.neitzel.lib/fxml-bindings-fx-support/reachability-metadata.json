@@ -1,9 +1,0 @@
-{
-  "resources": [
-    {"glob": "de/neitzel/fx/view/result-selection.bss"},
-    {"glob": "de/neitzel/fx/view/result-selection.css"},
-    {"glob": "de/neitzel/fx/grid/filter/DataGridMessages*.properties"},
-    {"glob": "de/neitzel/fx/grid/filter/Messages*.properties"},
-    {"glob": "DataGridMessages*.properties"}
-  ]
-}

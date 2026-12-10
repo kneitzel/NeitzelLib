@@ -391,7 +391,7 @@ operations use explicit JSON wire values. They require no application DTO
 reflection setup. The `net` artifact registers the JDK's optional name
 resolver service lookup for hostname-based requests in a strict image. TLS
 uses the JDK trust configuration. The
-[packaged HTTP fixture](../native-tests/fixtures/jmap-http/README.md) covers
+[archived HTTP fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/jmap-http/README.md) covers
 discovery credentials, error envelopes, blobs, schema changes and TLS
 verification on Linux ARM64.
 
@@ -406,6 +406,6 @@ The `net` JAR carries conditional Native Image metadata for the packaged
 IMAPS store and the tested multipart and plain-text handlers. Applications
 with other mail protocols, MIME content handlers or custom providers need
 metadata for the additional runtime paths they use. The
-[packaged IMAPS fixture](../native-tests/fixtures/imap-mail/README.md) lists the
+[archived IMAPS fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/imap-mail/README.md) lists the
 qualified JavaMail and Activation resources and shows how to reproduce the
 trusted session, certificate rejection, MIME retrieval and close checks.

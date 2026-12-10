@@ -27,6 +27,6 @@ Set the same layout in `RdpOptions` and the view.
 
 See [the runnable example](../fx-example/README.md#remote-desktop-example).
 
-The [packaged graphics and lifecycle probe](../native-tests/fixtures/rdp-graphics/README.md)
+The [archived graphics and lifecycle probe](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/rdp-graphics/README.md)
 describes the Linux ARM64 Native Image configuration and separate baseline
 and AVC420 test inputs.

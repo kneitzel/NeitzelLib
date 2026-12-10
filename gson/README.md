@@ -32,6 +32,6 @@ The Gson helpers module supplies conditional metadata for the no-argument
 map. Applications using `JsonConfiguration.builder()` with a different concrete
 map or custom adapter also own any metadata their supplied types need.
 
-The [Gson persistence fixture](../native-tests/fixtures/gson-persistence/README.md)
+The [archived Gson persistence fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/gson-persistence/README.md)
 shows application-owned metadata and compares persisted JVM and Native Image
 files. See the [GraalVM metadata reference](https://www.graalvm.org/latest/reference-manual/native-image/metadata/).

@@ -19,13 +19,13 @@ file and resource and leaves its existing configuration alone. The helper
 `getLog4jLogfileAtJar(name)` returns a candidate neighbor path or `null`
 if no local artifact directory is available.
 
-The qualified Linux ARM64 GraalVM build resolves relative neighbors
+The archived Linux ARM64 GraalVM fixture resolved relative neighbors
 beside the relocated executable as well.
 
 A GraalVM consumer supplies the default file's contents. This library
 registers the known default lookup and Log4j's thread context class-loader
 access. Applications register any custom fallback path and the appender,
 layout and corresponding JavaBeans lookups for the configured types. The
-[packaged configuration fixture](../native-tests/fixtures/configuration-app/README.md)
+[archived configuration fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/configuration-app/README.md)
 declares these entries and verifies that a real file appender writes a
 marker from a fresh process.

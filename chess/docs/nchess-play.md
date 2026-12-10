@@ -6,8 +6,9 @@ NChess uses the library's `Game` to play a standard game from the initial
 position or a validated FEN. Two local players can share the board. Against the
 built-in engine, the human chooses a color and a search level. The level
 defines a maximum depth and node budget for repeatable computer turns.
-In the Unkernel guest, each built-in move search also gets a four-second
-time budget. A shorter remaining game clock takes precedence.
+In the archived unkernel browser experiment, each built-in move search
+also had a four-second time budget. A shorter remaining game clock took
+precedence.
 
 ## Invariants and steps
 

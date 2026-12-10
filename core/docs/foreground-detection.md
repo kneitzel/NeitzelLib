@@ -80,8 +80,8 @@ JVM platform smoke check: add `-Ddesktop.native.tests=true` in a graphical
 session with an identifiable external application foreground. It validates focus
 identity and inventories without printing window titles. It is intentionally not
 enabled on headless CI. The
-[packaged fixture](../../native-tests/fixtures/core-desktop/README.md)
-also drives a real X11 window and a disposable macOS window.
+[archived packaged fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/core-desktop/README.md)
+also exercised a real X11 window and a disposable macOS window.
 
 On 2026-11-08, macOS arm64/JDK 21 public tests and the native smoke check passed:
 foreground bundle identity was available and 12 regular GUI applications were
@@ -100,11 +100,10 @@ Qualification on 2026-12-06:
 | Debian 13.8 ARM64, X11 | Temurin JVM 25.0.5.1 | Real Xvfb window, owner identity and title, inventory, stale-window callback, and unavailable-helper fallback. |
 | Debian 13.8 ARM64, X11 | GraalVM CE 25.6.5.1 | The same five packaged foreground cases, including no-display and Wayland fallback. JNA and libX11 loaded on demand. |
 | macOS 27.2.1 ARM64 | Homebrew JVM 25.0.5.1 | AppKit identity and Accessibility inventory smoke completed. The separate controlled-window activation was blocked by the locked console. |
-| macOS ARM64 | GraalVM Native Image | Open. |
-| Windows and other architectures | JVM and GraalVM Native Image | Open. |
+| Windows and other architectures | JVM | Open. |
 
 Full Wayland observation remains unsupported. The
-[provider checks](../../native-tests/fixtures/core-desktop/README.md#jdk-provider-cases)
+[provider checks](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/core-desktop/README.md#jdk-provider-cases)
 record image, audio and XML independently. Hardware playback requires
 an explicit test run.
 

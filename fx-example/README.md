@@ -37,11 +37,6 @@ Build the PersonDesk application image on the target operating system with
 is created by `jpackage` and includes its own Java runtime. Start `PersonDesk.app` on macOS,
 `PersonDesk/bin/PersonDesk` on Linux, or `PersonDesk/PersonDesk.exe` on Windows.
 
-The [native Person Desk fixture](../native-tests/fixtures/person-desk/README.md)
-builds the Desk as a GraalVM executable on Linux ARM64. The [JavaFX native
-reference app](../native-tests/fixtures/fx-reference-app/README.md) provides a
-smaller starting point for another application.
-
 The ordinary Maven build also generates the Person Desk's component index and
 injection reachability metadata from its compiled classes. Both launch modes
 use the index through `DeskApp.dependencies(person)`. Run `process-classes` or

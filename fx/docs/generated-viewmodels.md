@@ -12,7 +12,7 @@ uses JavaBean accessor discovery and selects a declared constructor accepting
 the Model. The generated contribution registers those operations for the
 generated classes and configured defaults. Application-selected ViewModels
 outside that configuration supply their own constructor metadata. [Designer
-generator and native qualification](https://github.com/kneitzel/NeitzelFXDesigner/blob/main/docs/generated-viewmodels.md#native-image-metadata)
+metadata output and archived qualification](https://github.com/kneitzel/NeitzelFXDesigner/blob/main/docs/generated-viewmodels.md#native-image-metadata)
 
 Generated Java source and compiler integration live in NeitzelFXDesigner; its [generation guide](https://github.com/kneitzel/NeitzelFXDesigner/src/branch/main/docs/user-guide/generation.md) explains processor setup, generated defaults and reviewed FXML creation. This library API is a development snapshot, not a published release. Runtime regressions cover stored identity/write-back, cycles, null children, Messages, compatible/incompatible requests, most-specific defaults, provider non-execution, conflicting contributions and constructor failure cleanup. Existing ungenerated Model and Component tests remain required.
 

@@ -34,10 +34,10 @@ resolves to a Registration, or null if unsupported; Registration.close must be
 safe from any thread. This is also the public seam for lifecycle tests. The tests
 exercise real JavaFX Stage close/open, cancelled/accepted quit, and unsupported
 fallback with deterministic native registrations. The
-[desktop tray qualification][tray-qualification] records real desktop checks,
-their runtime dependencies and the platforms still to verify.
+[archived desktop tray qualification][tray-qualification] records the desktop
+checks and runtime dependencies of that experiment.
 
-[tray-qualification]: ../../native-tests/fixtures/desktop-tray/README.md
+[tray-qualification]: https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/desktop-tray/README.md
 
 
 ## Application integration

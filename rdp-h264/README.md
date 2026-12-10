@@ -19,6 +19,6 @@ The `rdp` module owns AVC444 chroma reconstruction, region masking and
 full-range BT.709 conversion.
 [JCodec source](https://github.com/jcodec/jcodec) · [Bundled JCodec license](src/main/resources/META-INF/LICENSE-jcodec.txt)
 
-The [packaged AVC420 probe](../native-tests/fixtures/rdp-graphics/README.md)
+The [archived AVC420 probe](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/rdp-graphics/README.md)
 verifies decoded regions and release of the decoder in the JavaFX consumer.
 The module's JVM tests separately exercise AVC444 and AVC444v2 reconstruction.
