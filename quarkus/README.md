@@ -18,6 +18,6 @@ discovery, so consumers of this JAR can leave `quarkus.index-dependency` unset.
 [Quarkus bean discovery](https://quarkus.io/guides/cdi-reference#bean_discovery) ·
 [REST Client providers](https://quarkus.io/guides/rest-client#quarkus-rest-client_quarkus-rest-client-provider-autodiscovery)
 
-The [packaged consumer probe](../native-tests/fixtures/quarkus-filters/README.md)
+The [archived consumer probe](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/quarkus-filters/README.md)
 checks each filter in its own logging category using real HTTP requests. It
 compares a fast-JAR JVM application and a Quarkus native executable on Linux ARM64.

@@ -111,15 +111,11 @@ The [complete quick start](fx/docs/quick-start.md) includes local installation, 
 
 Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 3.9.11 or later. Surefire fails the build if tests fail.
 
-## Native test infrastructure
+## Archived Native Image tests
 
-Use the [application guide](docs/native-tests.md) to prepare a JavaFX MVVM
-application for Native Image and choose what to verify in the packaged binary.
-
-Use the [Linux ARM64 native test guide](native-tests/README.md) to run the JVM
-and native JUnit contracts, qualify a separately packaged consumer and inspect
-the CI reports. The [native support matrix](native-tests/support-matrix.md)
-records the tested combinations and open targets.
+GraalVM Native Image qualification ended on 2026-12-10. The
+[test suites and support matrix](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/support-matrix.md)
+are recorded at the `native-image-test` tag.
 
 ## CI and publishing
 
@@ -140,7 +136,7 @@ below and use the `-SNAPSHOT` version from the parent POM.
 Once the release version is approved, land the matching non-snapshot POM
 versions through a pull request. Push an annotated `vMAJOR.MINOR.PATCH` tag for
 that exact commit on `main`. For example, an approved `1.2.3` uses `v1.2.3`.
-To preview the native archives before tagging, run **Tagged release** manually
+To preview the app-image archives before tagging, run **Tagged release** manually
 from Actions. Manual runs build the archives without publishing.
 
 ```bash

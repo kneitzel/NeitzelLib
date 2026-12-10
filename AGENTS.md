@@ -11,6 +11,9 @@ and concise interface adapters. `@Data`/`@Value` require an intentional full val
 contract, including safe `toString` output. Keep Lombok compile-time-only and
 preserve every annotation processor in profile-specific configurations.
 
+Validate affected modules on the JVM and package desktop examples with
+`jpackage`. GraalVM Native Image qualification ended on 2026-12-10.
+
 Run affected module tests, including FXML/reflection and generated metadata when
 models change. Inspect Surefire XML for test totals and skips.
 Do not install changed runtime artifacts over a Designer-pinned baseline without
