@@ -55,6 +55,11 @@ Optional mapped JDBC DataGrid source, initially qualified with H2. See [data-gri
 
 JavaFX docking, saved HTML/SingleFile viewing, standalone bars and optional MVVM bindings from FXML views to ordinary Java models. Docking works with plain JavaFX and standard FXMLLoader without initializing MVVM. See [fx/README.md](fx/README.md) and the [docking guide](fx/docs/docking.md).
 
+### chess and chessfx
+
+The [chess module](chess/README.md) provides the Java domain types for standard
+chess. The [chessfx module](chessfx/README.md) provides the JavaFX integration.
+
 ### rdp and fx-rdp
 
 [RDP sessions](rdp/README.md) provide NLA authentication, bitmap output and
