@@ -328,6 +328,59 @@ class GridCoordinatorTest {
         assertEquals(q(2), coordinator.state().requested());
     }
 
+    /** Defers restore interruption until observers finish and drops deferred work after closing. */
+    @Test
+    void serializesRestoreCancellationAndRejectionDuringNotification() {
+        for (String action : List.of("cancel", "reject", "close")) {
+            var source = new Source();
+            var jobs = new ArrayDeque<Runnable>();
+            var states = new ArrayList<GridCoordinator.Phase>();
+            var holder = new AtomicReference<GridCoordinator<Integer, String>>();
+            var scheduled = new AtomicBoolean();
+            var rejection = new IllegalArgumentException("Invalid saved setup");
+            var coordinator = new GridCoordinator<Integer, String>(source, jobs::add, state -> {
+                states.add(state.phase());
+                var grid = holder.get();
+                if (state.phase() == GridCoordinator.Phase.LOADING
+                        && grid.isRestoring() && scheduled.compareAndSet(false, true)) {
+                    if (action.equals("cancel")) {
+                        grid.cancelRestore();
+                    } else {
+                        grid.rejectSetup(rejection);
+                    }
+                    assertEquals(GridCoordinator.Phase.LOADING, grid.state().phase());
+                }
+            }, ignored -> {});
+            holder.set(coordinator);
+            coordinator.request(q(0));
+            while (!jobs.isEmpty()) jobs.remove().run();
+            var original = page(0, 7);
+            source.futures.getFirst().complete(original);
+            while (!jobs.isEmpty()) jobs.remove().run();
+            coordinator.restoreSetup(q(1), () -> {}, ignored -> fail("Discarded setup published"));
+
+            if (action.equals("close")) {
+                while (!scheduled.get()) jobs.remove().run();
+                coordinator.close();
+                int notifications = states.size();
+                while (!jobs.isEmpty()) jobs.remove().run();
+                assertEquals(notifications, states.size());
+                assertEquals(GridCoordinator.Phase.CLOSED, coordinator.state().phase());
+            } else {
+                while (!jobs.isEmpty()) jobs.remove().run();
+                assertTrue(scheduled.get());
+                assertFalse(coordinator.isRestoring());
+                assertEquals(original, coordinator.state().result());
+                assertEquals(action.equals("cancel") ? GridCoordinator.Phase.READY : GridCoordinator.Phase.ERROR,
+                        coordinator.state().phase());
+                if (action.equals("reject")) {
+                    assertSame(rejection, coordinator.state().error());
+                }
+                coordinator.close();
+            }
+        }
+    }
+
     /** Checks that close during publication or confirmation does not resurrect coordinator. */
     @Test
     void closeDuringPublicationOrConfirmationDoesNotResurrectCoordinator() {

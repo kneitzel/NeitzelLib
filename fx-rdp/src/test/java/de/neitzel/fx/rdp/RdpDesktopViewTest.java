@@ -368,6 +368,45 @@ class RdpDesktopViewTest {
                 type != MouseEvent.MOUSE_RELEASED, false, false, false, false, false, null);
     }
 
+    /**
+     * Releases a held modifier on the retiring session and routes only accepted text to the replacement.
+     * @param fx JavaFX fixture
+     * @throws Exception if a fixture action fails
+     */
+    @Test
+    void releasesOldKeysAndRoutesCommittedTextToTheReplacement(FxFixture fx) throws Exception {
+        var view = fx.call(RdpDesktopView::new);
+        var oldSession = new FakeSession();
+        var newSession = new FakeSession();
+        var oldAttachment = fx.call(() -> {
+            var attached = view.begin(RdpOptions.Layout.US, ignored -> {});
+            attached.bind(oldSession);
+            return attached;
+        });
+        var active = new RdpEvent.Activated(new RdpEvent.Desktop(8, 6), true);
+        oldAttachment.accept(active);
+        var next = fx.call(() -> {
+            assertTrue(view.sendKey(KeyCode.CONTROL, true));
+            var attached = view.begin(RdpOptions.Layout.GERMAN, ignored -> {});
+            attached.bind(newSession);
+            assertFalse(view.sendText("before activation"));
+            return attached;
+        });
+        next.accept(active);
+        fx.run(() -> {
+            view.fireEvent(new javafx.scene.input.InputMethodEvent(
+                    javafx.scene.input.InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, List.of(), "漢", 1));
+            view.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "漢", "", KeyCode.UNDEFINED,
+                    false, true, false, false));
+            assertFalse(view.sendText("\u0001"));
+            view.detach();
+            assertFalse(view.sendText("after detach"));
+        });
+        assertEquals(List.of(new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, true),
+                new RdpInput.Key(0x1d, RdpInput.KeyPrefix.NONE, false)), oldSession.sent);
+        assertEquals(List.of(new RdpInput.Text("漢")), newSession.sent);
+    }
+
     /** Session doubles admit and record all events. */
     private static final class FakeSession implements RdpSession {
 

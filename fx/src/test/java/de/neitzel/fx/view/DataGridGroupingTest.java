@@ -22,6 +22,65 @@ import java.util.concurrent.atomic.*;
 /** Exercises data grid grouping through its observable behavior and failure cases. */
 class DataGridGroupingTest {
 
+    /**
+     * Reorders columns in the settings window and reopens it after hiding and restoring a column.
+     * @throws Exception if a fixture action cannot complete
+     */
+    @Test
+    void columnSettingsKeepOrderAcrossVisibilityAndCloseWithTheGrid() throws Exception {
+        var grid = fx(() -> grid(new AtomicInteger(), new AtomicInteger(), new HashMap<>()));
+        var stage = fx(Stage::new);
+        try {
+            fx(grid::loadAsync).toCompletableFuture().get(5, TimeUnit.SECONDS);
+            fx(() -> {
+                stage.setScene(grid.getScene());
+                stage.show();
+                grid.applyCss();
+                var settings = grid.lookupAll(".menu-button").stream().filter(MenuButton.class::isInstance)
+                        .map(MenuButton.class::cast).flatMap(menu -> menu.getItems().stream())
+                        .filter(item -> "Column settings…".equals(item.getText())).findFirst().orElseThrow();
+                settings.fire();
+                var dialog = settingsDialog();
+                var column = (ComboBox<?>) dialog.lookup("#gridSettingsColumn");
+                column.getSelectionModel().clearAndSelect(0);
+                var moveRight = dialog.lookupAll(".button").stream().filter(Button.class::isInstance)
+                        .map(Button.class::cast).filter(button -> "Move right".equals(button.getText()))
+                        .findFirst().orElseThrow();
+                moveRight.fire();
+                var header = (HBox) grid.lookup(".column-header-row");
+                assertEquals(List.of("status", "type"), header.getChildren().stream().map(Node::getUserData).toList());
+                grid.setColumnVisible("status", false);
+                assertEquals(List.of("type"), header.getChildren().stream().map(Node::getUserData).toList());
+                grid.setColumnVisible("status", true);
+                assertEquals(List.of("status", "type"), header.getChildren().stream().map(Node::getUserData).toList());
+
+                var oldWindow = dialog.getScene().getWindow();
+                settings.fire();
+                assertFalse(oldWindow.isShowing());
+                var reopened = settingsDialog().getScene().getWindow();
+                grid.close();
+                assertFalse(reopened.isShowing());
+                return null;
+            });
+        } finally {
+            fx(() -> {
+                grid.close();
+                stage.close();
+                return null;
+            });
+        }
+    }
+
+    /**
+     * Finds the displayed grid settings dialog.
+     * @return dialog pane hosting the column choices
+     */
+    private static DialogPane settingsDialog() {
+        return Window.getWindows().stream().filter(Window::isShowing).map(window -> window.getScene().getRoot())
+                .filter(DialogPane.class::isInstance).map(DialogPane.class::cast)
+                .filter(pane -> pane.lookup("#gridSettingsColumn") != null).findFirst().orElseThrow();
+    }
+
     /** Creates the DataGridGroupingTest fixture. */
     DataGridGroupingTest() {}
 

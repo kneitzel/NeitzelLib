@@ -71,12 +71,20 @@ public class ImapAccountMonitor {
      * @throws MessagingException      if the connection to the mail server fails
      */
     public ImapAccountMonitor(ImapAccount account) throws NoSuchProviderException, MessagingException {
+        this(account, defaultSession(account));
+    }
+
+    /**
+     * Connects through the supplied mail-provider session.
+     *
+     * @param account account to monitor
+     * @param session mail session that supplies the store
+     * @throws MessagingException if the store cannot be opened
+     */
+    ImapAccountMonitor(ImapAccount account, Session session) throws MessagingException {
         log.trace("Constructor ({})", account.toString());
         this.account = account;
-
-        Properties props = System.getProperties();
-        props.setProperty("mail.store.protocol", account.getProtocol());
-        session = Session.getDefaultInstance(props);
+        this.session = session;
         try {
             store = session.getStore("imaps");
             store.connect(account.server, account.user, account.password);
@@ -89,6 +97,18 @@ public class ImapAccountMonitor {
         }
 
         log.trace("Constructor done.");
+    }
+
+    /**
+     * Obtains the default mail session for the account protocol.
+     *
+     * @param account account supplying the configured protocol
+     * @return default mail session
+     */
+    private static Session defaultSession(ImapAccount account) {
+        Properties props = System.getProperties();
+        props.setProperty("mail.store.protocol", account.getProtocol());
+        return Session.getDefaultInstance(props);
     }
 
     /**

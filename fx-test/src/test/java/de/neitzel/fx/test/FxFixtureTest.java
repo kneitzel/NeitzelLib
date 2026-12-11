@@ -20,6 +20,21 @@ public class FxFixtureTest {
     /** Creates the FxFixtureTest fixture. */
     public FxFixtureTest() {}
 
+    /**
+     * Propagates an FX error, reports a named timeout and remains usable afterwards.
+     *
+     * @param fx JavaFX fixture
+     * @throws Exception if a fixture action fails unexpectedly
+     */
+    @Test
+    void reportsTheTimedOutConditionAndRemainsUsable(FxFixture fx) throws Exception {
+        var cause = new AssertionError("scene callback failed");
+        assertSame(cause, assertThrows(AssertionError.class, () -> fx.run(() -> { throw cause; })));
+        var timeout = assertThrows(AssertionError.class, () -> fx.await("synthetic event never arrives", () -> false));
+        assertEquals("Timed out waiting for synthetic event never arrives", timeout.getMessage());
+        fx.await("toolkit available", Platform::isFxApplicationThread);
+    }
+
     /** Supplies the person fixture for {@code FxFixtureTest}. */
     @Getter @Setter
     public static class Person {

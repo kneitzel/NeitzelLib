@@ -1,0 +1,80 @@
+package de.neitzel.encryption;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.idealista.fpe.config.GenericDomain;
+import com.idealista.fpe.config.GenericTransformations;
+import java.util.HexFormat;
+import org.junit.jupiter.api.Test;
+
+/** Checks the JVM wrapper with a known-answer vector and its length policy. */
+final class FF1EncryptionTest {
+
+    /** AES-128 key from NIST FF1 sample 1. */
+    private static final byte[] KEY = HexFormat.of().parseHex("2B7E151628AED2A6ABF7158809CF4F3C");
+
+    /** Creates the test suite. */
+    FF1EncryptionTest() {
+    }
+
+    /**
+     * Checks both directions of NIST's radix-10, empty-tweak FF1 sample.
+     *
+     * @see <a href="https://csrc.nist.gov/csrc/media/projects/cryptographic-standards-and-guidelines/documents/examples/ff1samples.pdf">NIST FF1 samples</a>
+     */
+    @Test
+    void matchesThePublishedRadixTenVector() {
+        var cipher = cipher(false);
+        assertEquals("2433477484", cipher.encrypt("0123456789"));
+        assertEquals("0123456789", cipher.decrypt("2433477484"));
+    }
+
+    /** Checks unsupported characters and short, maximum and excessive lengths. */
+    @Test
+    void enforcesDomainAndLengthUnlessShortValuesAreIgnored() {
+        var strict = cipher(false);
+        var lenient = cipher(true);
+        assertEquals("123", lenient.encrypt("123"));
+        assertEquals("123", lenient.decrypt("123"));
+        assertThrows(IllegalArgumentException.class, () -> strict.encrypt("123"));
+        assertThrows(IllegalArgumentException.class, () -> strict.decrypt("123"));
+        assertThrows(IllegalArgumentException.class, () -> lenient.encrypt("01234567890"));
+        assertThrows(NullPointerException.class, () -> strict.encrypt("01234x6789"));
+        assertEquals("123456", strict.decrypt(strict.encrypt("123456")));
+        assertNull(strict.encrypt(null));
+        assertNull(strict.decrypt(null));
+    }
+
+    /**
+     * Uses an explicit decimal domain and a six-to-ten character range.
+     *
+     * @param ignoreShort whether short inputs pass through unchanged
+     * @return configured test cipher
+     */
+    private static FF1Encryption cipher(boolean ignoreShort) {
+        var alphabet = new DecimalAlphabet();
+        var transformations = new GenericTransformations(alphabet.availableCharacters());
+        var domain = new GenericDomain(alphabet, transformations::transform, transformations::transform);
+        return new FF1Encryption(KEY, new byte[0], ignoreShort, domain, 6, 10);
+    }
+
+    /** Decimal symbols in the order required by the NIST vector. */
+    private static final class DecimalAlphabet implements BaseAlphabet {
+
+        /** Creates the test alphabet. */
+        private DecimalAlphabet() {
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        public char[] availableCharacters() {
+            return "0123456789".toCharArray();
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        public Integer radix() {
+            return 10;
+        }
+    }
+}

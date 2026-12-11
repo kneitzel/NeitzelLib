@@ -85,13 +85,26 @@ public final class RdpExample extends Application {
     /** Reusable remote desktop. */
     private final RdpDesktopView desktop = new RdpDesktopView();
     /** Persisted approvals shared by attempts in this application. */
-    private final CertificatePins pins = new CertificatePins(
-            Preferences.userNodeForPackage(RdpExample.class).node("certificate-pins"));
+    private final CertificatePins pins;
+    /** Opens the session selected by the connection form. */
+    private final SessionStarter sessions;
     /** Connection attempt currently owned by the FX thread. */
     private Attempt attempt;
 
     /** Creates the standalone example and its connection form. */
     public RdpExample() {
+        this(new CertificatePins(Preferences.userNodeForPackage(RdpExample.class).node("certificate-pins")),
+                RdpExample::connectSession);
+    }
+
+    /**
+     * Configures the connection form with its certificate and session boundaries.
+     * @param pins source of saved certificate approvals
+     * @param sessions factory for the selected RDP session
+     */
+    RdpExample(CertificatePins pins, SessionStarter sessions) {
+        this.pins = pins;
+        this.sessions = sessions;
     }
 
     /** {@inheritDoc} */
@@ -105,6 +118,11 @@ public final class RdpExample extends Application {
         graphics.setValue(Display.CLASSIC);
         host.setPromptText("Required for Kerberos");
         address.setPromptText("Defaults to Windows name");
+        address.setId("rdp-address");
+        port.setId("rdp-port");
+        user.setId("rdp-user");
+        password.setId("rdp-password");
+        status.setId("rdp-status");
         domain.setPromptText("Domain or Windows computer name");
         disconnect.setDisable(true);
         var form = new GridPane(8, 8);
@@ -376,16 +394,41 @@ public final class RdpExample extends Application {
         try {
             status.setText("Connecting to Windows…");
             var attached = desktop.begin(options.layout(), this::report);
-            current.session = switch (display) {
-                case CLASSIC -> RdpClient.connect(options, attached);
-                case GRAPHICS -> RdpClient.connectGraphics(options, attached);
-                case AVC420 -> RdpClient.connectAvc420(options, JcodecAvc420::new, attached);
-                case AVC444 -> RdpClient.connectAvc444(options, JcodecAvc420::new, attached);
-            };
+            current.session = sessions.connect(options, display, attached);
             attached.bind(current.session);
         } catch (RuntimeException failure) {
             finish("Could not start the Windows connection.");
         }
+    }
+
+    /**
+     * Opens the client that implements the selected display profile.
+     * @param options validated server settings
+     * @param display selected graphics profile
+     * @param events consumer of session events
+     * @return running client session
+     */
+    private static RdpSession connectSession(RdpOptions options, Display display,
+                                             java.util.function.Consumer<RdpEvent> events) {
+        return switch (display) {
+            case CLASSIC -> RdpClient.connect(options, events);
+            case GRAPHICS -> RdpClient.connectGraphics(options, events);
+            case AVC420 -> RdpClient.connectAvc420(options, JcodecAvc420::new, events);
+            case AVC444 -> RdpClient.connectAvc444(options, JcodecAvc420::new, events);
+        };
+    }
+
+    /** Starts a session for a validated form submission. */
+    @FunctionalInterface
+    interface SessionStarter {
+        /**
+         * Opens the session and connects its event stream.
+         * @param options validated server settings
+         * @param display selected graphics profile
+         * @param events consumer of session events
+         * @return running client session
+         */
+        RdpSession connect(RdpOptions options, Display display, java.util.function.Consumer<RdpEvent> events);
     }
 
     /**
@@ -497,7 +540,7 @@ public final class RdpExample extends Application {
     }
 
     /** Display choices shown to an operator. */
-    private enum Display {
+    enum Display {
         /** Classic bitmap updates. */
         CLASSIC("Classic"),
         /** RDPGFX baseline codecs. */

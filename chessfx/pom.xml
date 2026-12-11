@@ -13,6 +13,12 @@
     <dependencies>
         <dependency>
             <groupId>de.neitzel.lib</groupId>
+            <artifactId>fx-test</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>de.neitzel.lib</groupId>
             <artifactId>chess</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -23,6 +29,15 @@
     </dependencies>
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <glass.platform>Headless</glass.platform>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>

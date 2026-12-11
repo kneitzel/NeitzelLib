@@ -30,6 +30,25 @@ class Avc420GraphicsTest {
     }
 
     /**
+     * Rejects a truncated parameter set while keeping the decoder able to accept a new IDR size.
+     * @throws IOException if a valid fixture cannot be read or decoded
+     */
+    @Test
+    void rejectsTruncatedParametersAndRecoversWithANewSequence() throws IOException {
+        try (var decoder = new JcodecAvc420()) {
+            var first = decoder.decode(ByteBuffer.wrap(frames()[0]));
+            assertEquals(32, first.width());
+            assertEquals(32, first.height());
+            var truncatedSps = ByteBuffer.wrap(new byte[] {0, 0, 1, 0x67, 0x42});
+            var invalid = assertThrows(IOException.class, () -> decoder.decode(truncatedSps));
+            assertTrue(invalid.getMessage().contains("H.264"), invalid.getMessage());
+            var resized = decoder.decode(ByteBuffer.wrap(resource("resize.h264")));
+            assertEquals(48, resized.width());
+            assertEquals(16, resized.height());
+        }
+    }
+
+    /**
      * First frame is gray across the surface. The next two change only their declared regions.
      * @throws Exception if the video fixture cannot be read or submitting the graphics commands fails
      */

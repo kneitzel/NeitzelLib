@@ -127,6 +127,50 @@ class IndexedApplicationContextTest {
         }
     }
 
+    /**
+     * Generates and reloads a component with an injected dependency in a separate package.
+     *
+     * @throws Exception if the Java compiler, generator or fixture fails
+     */
+    @Test
+    void loadsGeneratedIndexAcrossPackages() throws Exception {
+        var classes = Files.createDirectory(modules.resolve("multi-package-classes"));
+        var service = Files.writeString(modules.resolve("Consumer.java"), """
+                package fixture.consumer;
+                @jakarta.inject.Singleton public class Consumer {
+                    public final fixture.provider.Provided dependency;
+                    @jakarta.inject.Inject public Consumer(fixture.provider.Provided dependency) {
+                        this.dependency = dependency;
+                    }
+                }
+                """);
+        var provider = Files.writeString(modules.resolve("Provided.java"), """
+                package fixture.provider;
+                @jakarta.inject.Singleton public class Provided {}
+                """);
+        var annotations = Path.of(jakarta.inject.Singleton.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                "-classpath", annotations.toString(), "-d", classes.toString(), service.toString(), provider.toString()));
+
+        assertThrows(IllegalArgumentException.class, () -> ComponentIndexGenerator.main(
+                new String[] {classes.toString(), "fixture", "..", "integration"}));
+        assertTrue(Files.notExists(classes.resolve(ComponentIndex.RESOURCE)));
+
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        try (var loader = new URLClassLoader(new URL[] {classes.toUri().toURL()}, getClass().getClassLoader())) {
+            thread.setContextClassLoader(loader);
+            ComponentIndexGenerator.main(new String[] {classes.toString(), "fixture", "example", "integration"});
+            var context = ApplicationContext.fromIndex(loader);
+            var consumerType = loader.loadClass("fixture.consumer.Consumer");
+            var providerType = loader.loadClass("fixture.provider.Provided");
+            assertSame(context.getComponent(providerType),
+                    consumerType.getField("dependency").get(context.getComponent(consumerType)));
+        } finally {
+            thread.setContextClassLoader(previous);
+        }
+    }
+
     /** Writes one module's component-index resource as a JAR entry.
      * @param module base name of the contributor JAR
      * @param candidates component types contributed by the module

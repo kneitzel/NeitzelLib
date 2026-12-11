@@ -1,5 +1,20 @@
 package de.neitzel.rdp;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import javax.net.ssl.SSLSocket;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +30,98 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Known wire values for the desktop and input profile. */
 class DesktopWireTest {
+
+    /**
+     * Runs the actual share driver from channel joining through activation and disconnect.
+     * @throws Exception if the simulated secure session fails
+     */
+    @Test
+    void activatesAfterLicensingAndClosesOnServerDisconnect() throws Exception {
+        var demand = hex("ea03010004002600524450000200000002001c0018000100010001000005d002"
+                + "0000010001000000010000000d000600100000000000");
+        var control = ByteBuffer.allocate(6 + demand.length).order(ByteOrder.LITTLE_ENDIAN);
+        control.putShort((short) control.capacity()).putShort((short) 0x11).putShort((short) 1002).put(demand);
+        var transport = runDesktop(List.of(
+                hex("80000000ff031000070000000200000004000000"), control.array(),
+                shareData(40, new byte[0]), shareData(47, hex("07000000"))),
+                List.of(new RdpEvent.Progress(RdpEvent.Stage.CONNECTING),
+                        new RdpEvent.Progress(RdpEvent.Stage.AUTHENTICATED),
+                        new RdpEvent.Progress(RdpEvent.Stage.LICENSING),
+                        new RdpEvent.Progress(RdpEvent.Stage.ACTIVATING),
+                        new RdpEvent.Activated(new RdpEvent.Desktop(1280, 720), true),
+                        new RdpEvent.Ended(RdpEvent.Stage.ACTIVE, RdpEvent.Reason.SERVER_DISCONNECTED,
+                                java.util.OptionalLong.of(7))));
+        verify(transport, times(1)).close();
+    }
+
+    /**
+     * Stops at refused licensing and closes the transport without activating a desktop.
+     * @throws Exception if the simulated secure session fails
+     */
+    @Test
+    void refusesLicensingAndClosesTransport() throws Exception {
+        var transport = runDesktop(List.of(hex("80000000ff031000040000000100000004000000")),
+                List.of(new RdpEvent.Progress(RdpEvent.Stage.CONNECTING),
+                        new RdpEvent.Progress(RdpEvent.Stage.AUTHENTICATED),
+                        new RdpEvent.Progress(RdpEvent.Stage.LICENSING),
+                        new RdpEvent.Ended(RdpEvent.Stage.LICENSING, RdpEvent.Reason.LICENSING,
+                                java.util.OptionalLong.of(4))));
+        verify(transport, times(1)).close();
+    }
+
+    /**
+     * Supplies real wire frames behind the secure transport's authenticated socket.
+     * @param global server payloads after channel join
+     * @param expected ordered public session events
+     * @return transport double for ownership assertions
+     * @throws Exception if the fixture cannot be initialized
+     */
+    private static SecureTransport runDesktop(List<byte[]> global, List<RdpEvent> expected) throws Exception {
+        var wire = new ByteArrayOutputStream();
+        var gcc = gccResponse();
+        wire.writeBytes(ByteBuffer.allocate(7).putShort((short) 0x0300).putShort((short) (7 + gcc.length))
+                .put(hex("02f080")).array());
+        wire.writeBytes(gcc);
+        wire.writeBytes(hex("0300000b02f0802e0000030300000f02f0803e00000303ec03ec"
+                + "0300000f02f0803e00000303eb03eb"));
+        for (byte[] bytes : global) {
+            wire.writeBytes(ByteBuffer.allocate(14 + bytes.length).putShort((short) 0x0300)
+                    .putShort((short) (14 + bytes.length)).put(hex("02f08068000203eb70"))
+                    .put((byte) bytes.length).put(bytes).array());
+        }
+        var socket = mock(SSLSocket.class);
+        when(socket.getInputStream()).thenReturn(fragmented(wire.toByteArray()));
+        when(socket.getOutputStream()).thenReturn(new ByteArrayOutputStream());
+        var transport = mock(SecureTransport.class);
+        var options = options();
+        doAnswer(call -> {
+            Consumer<RdpEvent.Stage> progress = call.getArgument(1);
+            progress.accept(RdpEvent.Stage.AUTHENTICATED);
+            return new SecureTransport.Connected(socket, null, SecureTransport.Mode.HYBRID_EX);
+        }).when(transport).authenticate(eq(options), any());
+        var events = new LinkedBlockingQueue<RdpEvent>();
+        try (var session = SessionConnection.start(options,
+                new DesktopProtocol(false, GraphicsChannel.Avc.NONE, null, transport), events::add)) {
+            for (var event : expected) {
+                assertEquals(event, events.poll(5, TimeUnit.SECONDS));
+            }
+        }
+        assertTrue(events.isEmpty());
+        return transport;
+    }
+
+    /**
+     * Encodes a small Share Data message for the negotiated share identifier.
+     * @param type share-data type
+     * @param body trailing payload
+     * @return complete Share Control PDU
+     */
+    private static byte[] shareData(int type, byte[] body) {
+        return ByteBuffer.allocate(18 + body.length).order(ByteOrder.LITTLE_ENDIAN)
+                .putShort((short) (18 + body.length)).putShort((short) 0x17).putShort((short) 1002)
+                .putInt(0x103ea).putShort((short) 0x0100).putShort((short) 0)
+                .put((byte) type).put((byte) 0).putShort((short) 0).put(body).array();
+    }
 
     /** Creates a test instance for desktop protocol wire fixtures. */
     DesktopWireTest() {

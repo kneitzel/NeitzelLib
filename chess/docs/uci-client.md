@@ -34,6 +34,7 @@ start the executable with a literal argument list and drain both streams
 read identity and supported MultiPV range, then set the requested count
 wait for readiness and send the full move history
 decode each numbered variation by replaying every move on the root
+skip incomplete or invalid analysis updates
 keep the latest group containing all requested ranks at the same depth
 verify bestmove and close the process even if the request fails
 ```
@@ -62,8 +63,9 @@ It validates reported variations in linear time in their number of moves,
 plus legal move generation. A fresh process prevents mixing lines across
 requests. Without MultiPV the client requests a single line. If the engine
 stops before reporting a complete group, the report contains the available
-ranked lines from the latest depth. A played move is annotated when it
-appears in the returned candidates.
+ranked lines from the latest depth. Incomplete updates, invalid numbers and
+illegal continuations are skipped. The final best move must still be legal.
+A played move is annotated when it appears in the returned candidates.
 
 ## Implementation and verification
 
@@ -72,7 +74,8 @@ appears in the returned candidates.
 [Separate JVM tests](../src/test/java/de/neitzel/chess/uci/ExternalUciEngineTest.java)
 
 The fixture tests negotiate two variants, accept a delayed single-line engine,
-reject an illegal move, and reach a deadline when the engine stays silent.
+skip malformed updates, reject an illegal best move and reach a deadline
+when the engine stays silent.
 They check that the native process has exited after the request.
 
 [April 2006 UCI specification](https://backscattering.de/chess/uci/)
