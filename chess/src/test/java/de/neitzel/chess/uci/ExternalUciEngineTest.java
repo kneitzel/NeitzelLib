@@ -32,6 +32,27 @@ final class ExternalUciEngineTest {
     }
 
     /**
+     * Discards unusable analysis lines and refuses unadvertised or out-of-range options.
+     *
+     * @param directory automatic test workspace
+     * @throws Exception if the engine cannot run or the wait is interrupted
+     */
+    @Test
+    void ignoresUnsupportedOptionsAndMalformedLines(@TempDir Path directory) throws Exception {
+        var pid = directory.resolve("pid");
+        var engine = engine("noisy", pid, Duration.ofSeconds(5),
+                Map.of("Hash", "999", "unsupported", "value"));
+        var analysis = engine.analyze(Position.initial(), List.of(), 2, 2, Optional.empty());
+        var lines = analysis.report().ranked();
+        assertEquals(List.of(UciMove.parse("e2e4"), UciMove.parse("d2d4")),
+                lines.stream().map(line -> line.line().orElseThrow().variation().getFirst()).toList());
+        assertEquals(new MoveAnalysis.Centipawns(17), lines.getFirst().line().orElseThrow().score());
+        assertEquals(de.neitzel.chess.search.SearchResult.Bound.LOWER, lines.getFirst().line().orElseThrow().bound());
+        assertEquals(UciMove.parse("e2e4"), analysis.bestMove().orElseThrow());
+        assertExited(pid);
+    }
+
+    /**
      * Negotiates two lines and retains a complete shared-depth group.
      *
      * @param directory automatic test workspace
@@ -99,9 +120,22 @@ final class ExternalUciEngineTest {
      * @return configured client
      */
     private static ExternalUciEngine engine(String mode, Path pid, Duration timeout) {
+        return engine(mode, pid, timeout, Map.of("hAsH", "32", "unsupported", "value"));
+    }
+
+    /**
+     * Starts the test engine with a selected option set.
+     *
+     * @param mode scenario to run
+     * @param pid test process identity file
+     * @param timeout allowed duration
+     * @param options options requested by the caller
+     * @return configured external engine
+     */
+    private static ExternalUciEngine engine(String mode, Path pid, Duration timeout, Map<String, String> options) {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         return new ExternalUciEngine(List.of(java, "-cp", System.getProperty("java.class.path"),
-                Fixture.class.getName(), mode, pid.toString()), timeout, Map.of("hAsH", "32", "unsupported", "value"));
+                Fixture.class.getName(), mode, pid.toString()), timeout, options);
     }
 
     /**
@@ -139,7 +173,7 @@ final class ExternalUciEngineTest {
                 if (line.equals("uci") && !mode.equals("silent")) {
                     output.println("id name Test UCI engine");
                     output.println("id author NeitzelLib");
-                    if (mode.equals("multi")) {
+                    if (mode.equals("multi") || mode.equals("noisy")) {
                         output.println("option name MultiPV type spin default 1 min 1 max 4");
                         output.println("option name Hash type spin default 16 min 1 max 256");
                     }
@@ -153,7 +187,7 @@ final class ExternalUciEngineTest {
                 } else if (line.equals("isready")) {
                     output.println("readyok");
                 } else if (line.startsWith("go ")) {
-                    respond(mode, negotiated && hashSet, output);
+                    respond(mode, negotiated && (mode.equals("noisy") ? !hashSet : hashSet), output);
                 } else if (line.equals("quit")) {
                     return;
                 }
@@ -170,6 +204,17 @@ final class ExternalUciEngineTest {
          */
         private static void respond(String mode, boolean negotiated, PrintWriter output) throws InterruptedException {
             switch (mode) {
+                case "noisy" -> {
+                    if (!negotiated) {
+                        throw new IllegalStateException("Expected only the MultiPV option");
+                    }
+                    output.println("info depth bad multipv 1 score cp 999 pv e2e4");
+                    output.println("info depth 2 multipv 2 score cp");
+                    output.println("info depth 2 multipv 1 score cp 999 pv e2e5");
+                    output.println("info depth 2 multipv 2 score cp -4 pv d2d4");
+                    output.println("info depth 2 multipv 1 score cp 17 lowerbound pv e2e4 e7e5");
+                    output.println("bestmove e2e4");
+                }
                 case "multi" -> {
                     if (!negotiated) {
                         throw new IllegalStateException("Expected a MultiPV option");

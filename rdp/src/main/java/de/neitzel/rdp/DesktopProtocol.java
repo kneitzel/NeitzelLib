@@ -11,7 +11,7 @@ import java.util.OptionalLong;
 /** Wires the authenticated connection and client share state to the Java session. */
 final class DesktopProtocol implements SessionConnection.Driver {
     /** Connection owner used by cancellation. */
-    private final SecureTransport transport = new SecureTransport();
+    private final SecureTransport transport;
     /** Whether to negotiate the graphics pipeline. */
     private final boolean graphics;
     /** Highest H.264 variant to offer. */
@@ -51,9 +51,21 @@ final class DesktopProtocol implements SessionConnection.Driver {
      * @param decoder factory available to the negotiated graphics profile
      */
     DesktopProtocol(boolean graphics, GraphicsChannel.Avc avc, Avc420Decoder.Factory decoder) {
+        this(graphics, avc, decoder, new SecureTransport());
+    }
+
+    /**
+     * Configures the profile with a transport for the session.
+     * @param graphics whether to enable the graphics pipeline
+     * @param avc highest H.264 variant to offer
+     * @param decoder negotiated decoder factory
+     * @param transport transport owner used for authentication and cancellation
+     */
+    DesktopProtocol(boolean graphics, GraphicsChannel.Avc avc, Avc420Decoder.Factory decoder, SecureTransport transport) {
         this.graphics = graphics;
         this.avc = avc;
         this.decoder = decoder;
+        this.transport = transport;
     }
 
     /** {@inheritDoc} */
