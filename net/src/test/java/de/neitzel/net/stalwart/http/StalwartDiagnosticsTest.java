@@ -1,8 +1,13 @@
 package de.neitzel.net.stalwart.http;
 
 import com.sun.net.httpserver.HttpServer;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.SocketException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -10,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -126,20 +132,54 @@ class StalwartDiagnosticsTest {
      */
     @Test void cancellingAStalledStreamClosesTheServerConnection() throws Exception {
         var stage = new CountDownLatch(1);
-        var closed = new CountDownLatch(1);
-        server.createContext("/api/live/delivery/",ex -> {
-            try (ex) {
-                ex.getResponseHeaders().set("Content-Type","text/event-stream");
-                ex.sendResponseHeaders(200,0);
-                ex.getResponseBody().write("event: event\ndata: [{\"type\":\"ehloStart\"}]\n\n".getBytes(StandardCharsets.UTF_8));
-                ex.getResponseBody().flush();
-                byte[] ping = (":"+".".repeat(2000)+"\n\n").getBytes(StandardCharsets.UTF_8);
-                while (true) { ex.getResponseBody().write(ping); ex.getResponseBody().flush(); }
-            } catch (IOException disconnected) { closed.countDown(); }
-        });
-        var task = access.diagnoseDelivery(TARGET, ignored -> stage.countDown());
-        assertTrue(stage.await(3, TimeUnit.SECONDS));
-        assertTrue(task.cancel(true));
-        assertTrue(closed.await(3, TimeUnit.SECONDS));
+        try (var listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
+             var client = new StalwartAccess(URI.create("http://127.0.0.1:" + listener.getLocalPort()),
+                     Duration.ofSeconds(7), () -> "Bearer test")) {
+            listener.setSoTimeout(3000);
+            var peerClosed = new FutureTask<Void>(() -> {
+                serveStalledStream(listener);
+                return null;
+            });
+            Thread.startVirtualThread(peerClosed);
+            var task = client.diagnoseDelivery(TARGET, ignored -> stage.countDown());
+            assertTrue(stage.await(3, TimeUnit.SECONDS), "Expected the first diagnostic event");
+            assertTrue(task.cancel(true));
+            peerClosed.get(3, TimeUnit.SECONDS);
+        }
+    }
+
+    /**
+     * Serves one SSE frame and observes the peer closing the socket while the response is open.
+     * @param listener loopback server for one HTTP/1.1 request
+     * @throws IOException if the request, response or close probe fails unexpectedly
+     */
+    private static void serveStalledStream(ServerSocket listener) throws IOException {
+        try (var socket = listener.accept()) {
+            socket.setSoTimeout(6000);
+            var request = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+            String header = request.readLine();
+            assertNotNull(header, "Expected an HTTP request");
+            assertTrue(header.startsWith("GET /api/live/delivery/"));
+            do {
+                header = request.readLine();
+                assertNotNull(header, "Expected complete HTTP request headers");
+            } while (!header.isEmpty());
+
+            String event = "event: event\ndata: [{\"type\":\"ehloStart\"}]\n\n";
+            String response = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                    + "Transfer-Encoding: chunked\r\n\r\n"
+                    + Integer.toHexString(event.length()) + "\r\n" + event + "\r\n";
+            var output = socket.getOutputStream();
+            output.write(response.getBytes(StandardCharsets.US_ASCII));
+            output.flush();
+
+            // Leave the chunked body open. Read the peer's close without filling its receive buffer.
+            try {
+                assertEquals(-1, request.read(), "Expected the client to close the connection");
+            } catch (SocketException failure) {
+                if (!"Connection reset".equals(failure.getMessage())
+                        && !"Connection reset by peer".equals(failure.getMessage())) throw failure;
+            }
+        }
     }
 }
