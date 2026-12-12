@@ -17,6 +17,7 @@ public class PersonViewModel extends ViewModel {
      * Returns the title property a binding element addresses by name.
      * <p>
      * The title this view model adds. A binding addresses it as {@code title}.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty title = new SimpleStringProperty(this, "title");
 

@@ -26,9 +26,11 @@ public final class AutoCompleteTextField extends TextField {
      * Optional live catalogue. Without a source the fixed FXML suggestions are used.
      * <p>
      * Observable source of completion candidates.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<ObservableList<String>> suggestionsSource =
             new SimpleObjectProperty<>(this, "suggestionsSource") {
+                /** {@inheritDoc} */
                 @Override public void unbind() {
                     if (isBound()) {
                         super.unbind();

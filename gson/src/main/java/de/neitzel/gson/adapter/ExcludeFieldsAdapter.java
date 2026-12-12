@@ -40,25 +40,8 @@ public class ExcludeFieldsAdapter<T> extends TypeAdapter<T> {
      */
     private final Set<String> excludedFields;
 
-    /**
-     * An instance of the Gson library used for JSON serialization and deserialization.
-     * <p>
-     * This variable holds the Gson object that is utilized to handle the conversion processes within the
-     * custom serialization and deserialization logic. If not explicitly provided during initialization,
-     * it can be lazily initialized using a GsonBuilder.
-     */
-    private Gson gson;
-
-    /**
-     * A {@link GsonBuilder} instance used for configuring and creating {@link Gson} objects within the adapter.
-     * <p>
-     * This variable serves as a reference to a GsonBuilder that allows customization of the Gson instance,
-     * including registering custom type adapters, serializers, and deserializers, as well as adjusting serialization policies.
-     * <p>
-     * The {@link #gsonBuilder} is primarily utilized when an existing {@link Gson} instance is not directly provided.
-     * It ensures that the adapter can defer the creation of a Gson object until it is explicitly required.
-     */
-    private GsonBuilder gsonBuilder;
+    /** Delegate configured before this adapter is registered. */
+    private final Gson gson;
 
     /**
      * Creates a new instance of {@code ExcludeFieldsAdapter} for managing the serialization and deserialization
@@ -71,7 +54,6 @@ public class ExcludeFieldsAdapter<T> extends TypeAdapter<T> {
     public ExcludeFieldsAdapter(Class<T> type, Set<String> excludedFields, Gson gson) {
         this.type = type;
         this.excludedFields = new HashSet<>(excludedFields);
-        this.gsonBuilder = null;
         this.gson = gson;
     }
 
@@ -81,13 +63,10 @@ public class ExcludeFieldsAdapter<T> extends TypeAdapter<T> {
      *
      * @param type           the class of the type to be serialized and deserialized
      * @param excludedFields a set of field names to be excluded from the serialized JSON output
-     * @param gsonBuilder    an instance of {@code GsonBuilder} used to create a custom {@code Gson} instance if needed
+     * @param gsonBuilder    an instance of {@code GsonBuilder} whose current configuration is captured before registration
      */
     public ExcludeFieldsAdapter(Class<T> type, Set<String> excludedFields, GsonBuilder gsonBuilder) {
-        this.type = type;
-        this.excludedFields = new HashSet<>(excludedFields);
-        this.gsonBuilder = gsonBuilder;
-        this.gson = null;
+        this(type, excludedFields, gsonBuilder.create());
     }
 
     /**
@@ -101,26 +80,13 @@ public class ExcludeFieldsAdapter<T> extends TypeAdapter<T> {
      */
     @Override
     public void write(JsonWriter out, T value) throws IOException {
-        JsonObject obj = getGson().toJsonTree(value).getAsJsonObject();
+        JsonObject obj = gson.toJsonTree(value).getAsJsonObject();
 
         for (String field : excludedFields) {
             obj.remove(field);
         }
 
         Streams.write(obj, out);
-    }
-
-    /**
-     * Lazily initializes and retrieves the {@link Gson} instance. If the instance is null, it creates a new {@link Gson}
-     * object using the {@link GsonBuilder} provided during the adapter's initialization.
-     *
-     * @return the {@link Gson} instance used for serialization and deserialization
-     */
-    private Gson getGson() {
-        if (gson == null) {
-            gson = gsonBuilder.create();
-        }
-        return gson;
     }
 
     /**
@@ -132,6 +98,6 @@ public class ExcludeFieldsAdapter<T> extends TypeAdapter<T> {
      */
     @Override
     public T read(JsonReader in) throws IOException {
-        return getGson().fromJson(in, type);
+        return gson.fromJson(in, type);
     }
 }

@@ -412,7 +412,9 @@ its table rows.
 
 ## Choosing the ViewModel class
 
-With no annotation, the library uses a registered generated default when one applies, otherwise it builds `ViewModel`. See the [generated runtime contract](docs/generated-viewmodels.md). Put `@ViewModelClass` on the controller or the component to name a subclass, or another object that exposes JavaFX properties by name. The class needs a constructor that takes the model instance. If several one-argument constructors match, the most specific parameter type wins. The library calls that constructor. The container does not create the view model.
+With no annotation, the library uses a registered generated default when one applies, otherwise it builds `ViewModel`. Put `@ViewModelClass` on the controller or component to name a subclass or another object that exposes JavaFX properties by name.
+
+The view-loading code constructs the view model outside the dependency-injection container. It calls the constructor with the unique most specific parameter type that accepts the model instance. If several incomparable parameter types remain, it throws `IllegalArgumentException` listing the competing signatures. A constructor for the concrete model type resolves that ambiguity. [Generated runtime contract](docs/generated-viewmodels.md)
 
 ```java
 @Singleton

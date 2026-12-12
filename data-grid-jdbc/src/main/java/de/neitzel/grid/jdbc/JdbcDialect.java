@@ -46,10 +46,12 @@ public interface JdbcDialect {
      */
     static JdbcDialect h2() {
         return new JdbcDialect() {
+            /** {@inheritDoc} */
             public String executionId() {
                 return "jdbc-h2";
             }
 
+            /** {@inheritDoc} */
             public void beginSnapshot(Connection connection, int timeoutSeconds)
                     throws SQLException {
                 if (!connection.getMetaData().getDatabaseProductName().equals("H2"))
@@ -67,6 +69,7 @@ public interface JdbcDialect {
                 connection.setAutoCommit(false);
             }
 
+            /** {@inheritDoc} */
             public String paging() {
                 return " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
             }

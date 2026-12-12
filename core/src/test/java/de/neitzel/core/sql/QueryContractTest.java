@@ -1,5 +1,6 @@
 package de.neitzel.core.sql;
 
+import java.io.ByteArrayInputStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -7,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLWarning;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -30,7 +32,6 @@ final class QueryContractTest {
         var rows = mock(ResultSet.class);
         when(connection.prepareStatement("select score where category = ?")).thenReturn(statement);
         when(statement.executeQuery()).thenReturn(rows);
-        when(rows.getStatement()).thenReturn(statement);
         when(rows.next()).thenReturn(true, true, false);
         when(rows.getInt(1)).thenReturn(7, 11);
         var query = new Query<Integer>(connection).setQueryText("select score where category = ?")
@@ -52,7 +53,6 @@ final class QueryContractTest {
         var rows = mock(ResultSet.class);
         when(connection.prepareStatement("select score")).thenReturn(statement);
         when(statement.executeQuery()).thenReturn(rows);
-        when(rows.getStatement()).thenReturn(statement);
         when(rows.next()).thenReturn(true);
         var query = new Query<Integer>(connection).setQueryText("select score").factory(Query.INTEGER_FACTORY);
         assertTrue(query.withStream(Stream::findFirst).isPresent());
@@ -60,6 +60,7 @@ final class QueryContractTest {
         assertSame(failure, assertThrows(IllegalStateException.class, () -> query.withStream(stream -> {
             throw failure;
         })));
+        verify(rows).next();
         verify(statement, times(2)).close();
         verify(rows, times(2)).close();
     }
@@ -85,4 +86,52 @@ final class QueryContractTest {
             assertTrue(rows.getBoolean("active"));
         }
     }
+    /**
+     * Binding and execution failures retain the original cause and close only the owned statement.
+     * @throws SQLException if the mock setup fails
+     */
+    @Test
+    void closesStatementsBeforeTheHandlerStarts() throws SQLException {
+        for (boolean failOnBind : List.of(true, false)) {
+            var connection = mock(Connection.class);
+            var statement = mock(PreparedStatement.class);
+            var failure = new SQLException("query");
+            var cleanup = new SQLException("close");
+            when(connection.prepareStatement("sql")).thenReturn(statement);
+            var query = new Query<Integer>(connection).setQueryText("sql");
+            if (failOnBind) query.addParameter(ps -> { throw failure; });
+            else when(statement.executeQuery()).thenThrow(failure);
+            doThrow(cleanup).when(statement).close();
+            assertSame(failure, assertThrows(SQLException.class, () -> query.withStream(Stream::count)));
+            assertArrayEquals(new Throwable[]{cleanup}, failure.getSuppressed());
+            verify(statement).close();
+            verify(connection, never()).close();
+        }
+    }
+
+    /**
+     * Both Unicode accessors and the warning chain expose the driver's objects and failures.
+     * @throws SQLException if mock setup fails
+     */
+    @Test
+    @SuppressWarnings("deprecation")
+    void delegatesStreamsAndWarnings() throws SQLException {
+        var delegate = mock(ResultSet.class);
+        var stream = new ByteArrayInputStream(new byte[]{1, 2});
+        var warning = new SQLWarning("first");
+        warning.setNextWarning(new SQLWarning("second"));
+        var failure = new SQLException("closed");
+        when(delegate.getUnicodeStream(1)).thenReturn(stream).thenThrow(failure);
+        when(delegate.getUnicodeStream("text")).thenReturn(stream).thenThrow(failure);
+        when(delegate.getWarnings()).thenReturn(warning).thenThrow(failure);
+        try (var rows = new TrimmingResultSet(delegate)) {
+            assertSame(stream, rows.getUnicodeStream(1));
+            assertSame(stream, rows.getUnicodeStream("text"));
+            assertSame(warning, rows.getWarnings());
+            assertSame(failure, assertThrows(SQLException.class, () -> rows.getUnicodeStream(1)));
+            assertSame(failure, assertThrows(SQLException.class, () -> rows.getUnicodeStream("text")));
+            assertSame(failure, assertThrows(SQLException.class, rows::getWarnings));
+        }
+    }
+
 }

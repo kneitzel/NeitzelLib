@@ -185,6 +185,7 @@ final class HtmlPresentation {
         if (sheet == null || errors.hasParseErrors()) return source;
         sheet.removeAllImportRules();
         CSSVisitor.visitCSSUrl(sheet, new DefaultCSSUrlVisitor() {
+            /** {@inheritDoc} */
             @Override public void onUrlDeclaration(ICSSTopLevelRule rule, CSSDeclaration declaration,
                                                   CSSExpressionMemberTermURI term) {
                 String value = term.getURIString();

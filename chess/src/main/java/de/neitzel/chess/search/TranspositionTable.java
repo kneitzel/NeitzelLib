@@ -135,6 +135,23 @@ final class TranspositionTable {
         }
 
         /**
+         * Determines whether the cached bound proves a result for this window.
+         * @param history current rule history
+         * @param requestedDepth remaining search depth
+         * @param score score converted to the current ply
+         * @param alpha lower window edge
+         * @param beta upper window edge
+         * @return whether the caller can return without searching children
+         */
+        boolean canReuse(List<Position> history, int requestedDepth, int score, int alpha, int beta) {
+            return matchesContext(history, requestedDepth) && switch (bound) {
+                case EXACT -> true;
+                case LOWER -> score >= beta;
+                case UPPER -> score <= alpha;
+            };
+        }
+
+        /**
          * Converts a cached mate distance back to the current root perspective.
          *
          * @param ply distance from this search root to the cached node

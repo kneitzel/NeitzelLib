@@ -214,7 +214,12 @@ public final class PawnEndgame {
      */
     public record Motif(Kind kind, Side side, List<Square> squares, String explanation) {
 
-        /** Copies the related squares into an immutable list. */
+        /** Copies the related squares into an immutable list.
+         * @param kind detected pattern
+         * @param side relevant side
+         * @param squares related squares in explanation order
+         * @param explanation brief condition for the pattern
+         */
         public Motif {
             squares = List.copyOf(squares);
         }
@@ -228,7 +233,10 @@ public final class PawnEndgame {
      */
     public record Report(List<Motif> motifs, List<Move> variation) {
 
-        /** Copies both result lists. */
+        /** Copies both result lists.
+         * @param motifs position patterns
+         * @param variation finite-depth principal variation
+         */
         public Report {
             motifs = List.copyOf(motifs);
             variation = List.copyOf(variation);

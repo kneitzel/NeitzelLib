@@ -274,6 +274,12 @@ public final class VariationTree {
         /**
          * Captures a node with an immutable child list.
          *
+         * @param id stable identity within the tree
+         * @param parent parent identity, empty at the root
+         * @param move move from the parent, empty at the root
+         * @param position resulting position
+         * @param children child identities in order, main continuation first
+         * @param annotations path-specific comments and glyphs
          * @throws NullPointerException if a component or child identity is null
          */
         public Node {

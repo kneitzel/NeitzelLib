@@ -29,30 +29,54 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
     private final ReadOnlyBooleanWrapper preparing = new ReadOnlyBooleanWrapper();
     /**
      * Exposes observable flag tracking preparation and display of the current document for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread. It follows both document preparation and the browser load worker.
      */
     private final ReadOnlyBooleanWrapper loading = new ReadOnlyBooleanWrapper(this, "loading");
-    /** Exposes exception explaining the unsuccessful operation for JavaFX observation and binding. */
+    /**
+     * Exposes exception explaining the unsuccessful operation for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<Throwable> error = new ReadOnlyObjectWrapper<>(this, "error");
-    /** Exposes whether the document contains eligible remote images for JavaFX observation and binding. */
+    /**
+     * Exposes whether the document contains eligible remote images for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyBooleanWrapper externalImagesAvailable = new ReadOnlyBooleanWrapper(this, "externalImagesAvailable");
     /**
      * Exposes whether remote images are allowed in the current presentation for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyBooleanWrapper externalImagesAllowed = new ReadOnlyBooleanWrapper(this, "externalImagesAllowed");
-    /** Exposes whether the viewer shows its external-media action for JavaFX observation and binding. */
+    /**
+     * Exposes whether the viewer shows its external-media action for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final BooleanProperty mediaButtonVisible = new SimpleBooleanProperty(this, "mediaButtonVisible", true);
-    /** Exposes label for loading the document's external images for JavaFX observation and binding. */
+    /**
+     * Exposes label for loading the document's external images for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final StringProperty mediaLoadText = new SimpleStringProperty(this, "mediaLoadText", "Load external media");
-    /** Exposes label for reloading external images for JavaFX observation and binding. */
+    /**
+     * Exposes label for reloading external images for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final StringProperty mediaReloadText = new SimpleStringProperty(this, "mediaReloadText", "Reload external media");
-    /** Exposes tooltip for the external-media action for JavaFX observation and binding. */
+    /**
+     * Exposes tooltip for the external-media action for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final StringProperty mediaTooltipText = new SimpleStringProperty(this, "mediaTooltipText", "Loads external images for this viewer only and contacts their servers.");
-    /** Exposes message displayed when no external images are available for JavaFX observation and binding. */
+    /**
+     * Exposes message displayed when no external images are available for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final StringProperty noExternalMediaText = new SimpleStringProperty(this, "noExternalMediaText", "No resolvable external image addresses found.");
     /**
      * Local source text. Imperative display operations do not publish values to this input.
      * <p>
      * HTML supplied by the application for display.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty html = new SimpleStringProperty(this, "html");
     /** Document retained for restoring or presenting its state. */
@@ -171,6 +195,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
         long request = generation;
         preparing.set(true);
         var task = new Task<HtmlDocument>() {
+            /** {@inheritDoc} */
             @Override protected HtmlDocument call() throws Exception { return work.run(); }
         };
         pending = task;

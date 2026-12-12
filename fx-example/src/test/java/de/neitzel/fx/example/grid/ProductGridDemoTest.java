@@ -19,6 +19,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
@@ -32,6 +33,13 @@ class ProductGridDemoTest {
     static final Queue<Throwable> uncaught = new ConcurrentLinkedQueue<>();
     /** Maximum wait for the full result and its first JavaFX layout on the test runner. */
     private static final long FULL_RENDER_TIMEOUT_SECONDS = 240;
+    /** Releases a superseded request only after the replacement request has settled. */
+    private final BlockingQueue<Runnable> delayed = new LinkedBlockingQueue<>();
+    /** Enables controlled delivery only for the out-of-order scenario. */
+    private volatile boolean controlDelivery;
+    /** Replacement completions released before their superseded requests. */
+    private final BlockingQueue<Runnable> replacements = new LinkedBlockingQueue<>();
+
     /** Product data sources owned by the running example. */
     ProductCatalog catalog;
     /** Reference grid demonstration running in the application or fixture. */
@@ -95,7 +103,21 @@ class ProductGridDemoTest {
                 () -> {
                     previous = Thread.currentThread().getUncaughtExceptionHandler();
                     Thread.currentThread().setUncaughtExceptionHandler((t, e) -> uncaught.add(e));
-                    demo = new ProductGridDemo(catalog, setup);
+                    var clock = new ScheduledThreadPoolExecutor(1) {
+                        /** {@inheritDoc} */
+                        @Override
+                        public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+                            if (!controlDelivery) return super.schedule(command, delay, unit);
+                            var deliveries = unit.toMillis(delay) == 2500 ? delayed : replacements;
+                            var scheduled = super.schedule(command, 1, TimeUnit.DAYS);
+                            deliveries.add(() -> {
+                                if (scheduled.cancel(false)) super.schedule(command, 0, TimeUnit.MILLISECONDS);
+                            });
+                            return scheduled;
+                        }
+                    };
+                    clock.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+                    demo = new ProductGridDemo(catalog, setup, clock);
                     stage = new Stage();
                     var scene = new Scene(demo, 1120, 820);
                     demo.install(scene);
@@ -416,6 +438,34 @@ class ProductGridDemoTest {
                 });
     }
 
+    /** Delivers the new request before releasing the superseded request.
+     * @throws InterruptedException if interrupted while waiting for the replacement
+     */
+    private void deliverReplacement() throws InterruptedException {
+        var replacement = replacements.poll(10, TimeUnit.SECONDS);
+        assertNotNull(replacement, "replacement must schedule its completion");
+        replacement.run();
+    }
+
+    /** Releases the held delivery and waits for that cancelled request's completion on the FX thread.
+     * @throws Exception if the diagnostic never arrives or the FX thread fails
+     */
+    private void releaseObsoleteRequest() throws Exception {
+        var request = new AtomicReference<String>();
+        await(() -> {
+            var match = Pattern.compile("(Request [0-9]+) cancellation requested")
+                    .matcher(demo.diagnostics.getText());
+            if (!match.find()) return false;
+            request.set(match.group(1));
+            return true;
+        });
+        Runnable delivery = delayed.poll(10, TimeUnit.SECONDS);
+        assertNotNull(delivery, "superseded request must schedule its completion");
+        controlDelivery = false;
+        delivery.run();
+        await(() -> demo.diagnostics.getText().contains(request.get() + " obsolete completion"));
+    }
+
     /**
      * Completes superseded queries out of order, retries the active request and checks recovery when its page disappears.
      *
@@ -423,9 +473,14 @@ class ProductGridDemoTest {
      */
     @Test
     void lateSuccessFailureRetryAndDisappearingPage() throws Exception {
-        fx(() -> click("Late success then failure"));
+        controlDelivery = true;
+        fx(() -> {
+            demo.diagnostics.clear();
+            click("Late success then failure");
+        });
+        deliverReplacement();
         await(() -> demo.grid.stateProperty().get().phase() == GridCoordinator.Phase.ERROR);
-        Thread.sleep(2800);
+        releaseObsoleteRequest();
         fx(
                 () -> {
                     assertEquals(
@@ -433,9 +488,14 @@ class ProductGridDemoTest {
                     demo.grid.retry();
                 });
         ready();
-        fx(() -> click("Late failure then success"));
+        fx(() -> {
+            controlDelivery = true;
+            demo.diagnostics.clear();
+            click("Late failure then success");
+        });
+        deliverReplacement();
         ready();
-        Thread.sleep(2800);
+        releaseObsoleteRequest();
         fx(
                 () -> {
                     assertEquals(

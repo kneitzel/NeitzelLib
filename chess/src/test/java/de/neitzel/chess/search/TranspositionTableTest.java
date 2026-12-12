@@ -62,4 +62,20 @@ class TranspositionTableTest {
         var cached = new Negamax(p -> PositionEvaluator.evaluate(p).activeScore(), Negamax.Horizon.STATIC, 256);
         assertEquals(reference.search(List.of(position), 3).score(), cached.search(List.of(position), 3).score());
     }
+    /** Reuses exact scores and inclusive window cutoffs only at matching depth and history. */
+    @Test
+    void cachesOnlyProvenWindowResults() {
+        var history = List.of(Position.initial());
+        for (var bound : SearchResult.Bound.values()) {
+            var entry = new TranspositionTable.Entry(0, history, 2, 10, bound, List.of());
+            for (int score : List.of(9, 10, 11, 12, 13)) {
+                boolean expected = bound == SearchResult.Bound.EXACT
+                        || bound == SearchResult.Bound.UPPER && score <= 10
+                        || bound == SearchResult.Bound.LOWER && score >= 12;
+                assertEquals(expected, entry.canReuse(history, 2, score, 10, 12));
+                assertFalse(entry.canReuse(history, 3, score, 10, 12));
+            }
+        }
+    }
+
 }

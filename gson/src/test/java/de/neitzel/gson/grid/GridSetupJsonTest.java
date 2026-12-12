@@ -112,20 +112,24 @@ class GridSetupJsonTest {
         var json = new GridSetupJson();
         json.register(
                 new GridSetupJson.FilterCodec() {
+                    /** {@inheritDoc} */
                     public String typeId() {
                         return "app.custom";
                     }
 
+                    /** {@inheritDoc} */
                     public int version() {
                         return 3;
                     }
 
+                    /** {@inheritDoc} */
                     public JsonObject encode(FilterCondition c) {
                         var d = new JsonObject();
                         d.addProperty("value", ((Custom) c).value());
                         return d;
                     }
 
+                    /** {@inheritDoc} */
                     public FilterCondition decode(String column, int version, JsonObject d) {
                         return new Custom(column, d.get("value").getAsString());
                     }

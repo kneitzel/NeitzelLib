@@ -61,10 +61,12 @@ class GridCoordinatorTest {
             var f = new CompletableFuture<PageResult<Integer, String>>();
             futures.add(f);
             return new QueryExecution<>() {
+                /** {@inheritDoc} */
                 public CompletionStage<PageResult<Integer, String>> result() {
                     return f;
                 }
 
+                /** {@inheritDoc} */
                 public void cancel() {
                     cancellations++;
                 }
@@ -129,7 +131,7 @@ class GridCoordinatorTest {
         }
     }
 
-    /** Checks that stale success failure and guard approval cannot publish. */
+    /** A late failure leaves page one visible, and an obsolete guard approval cannot start its query. */
     @Test
     void staleSuccessFailureAndGuardApprovalCannotPublish() {
         var h = new Harness();
@@ -157,7 +159,7 @@ class GridCoordinatorTest {
         assertEquals(1, h.published.size());
     }
 
-    /** Verifies that the implementation errors retain page and retry latest query. */
+    /** Keeps page zero visible when page one fails, then retries and displays page one. */
     @Test
     void errorsRetainPageAndRetryLatestQuery() {
         var h = new Harness();
@@ -177,7 +179,7 @@ class GridCoordinatorTest {
         assertEquals(q(1), h.c.state().displayed());
     }
 
-    /** Checks that disappearing pages have only one correction. */
+    /** A missing ninth page retries page one once and reports an error if that page disappears too. */
     @Test
     void disappearingPagesHaveOnlyOneCorrection() {
         var h = new Harness();
@@ -197,7 +199,7 @@ class GridCoordinatorTest {
         assertEquals(GridCoordinator.Phase.ERROR, h.c.state().phase());
     }
 
-    /** Checks that all approval is attempt scoped and cancellation restores page. */
+    /** Declining an all-row query restores page zero, and superseding an approved query discards its result. */
     @Test
     void allApprovalIsAttemptScopedAndCancellationRestoresPage() {
         var h = new Harness();
@@ -231,7 +233,7 @@ class GridCoordinatorTest {
         assertEquals(1, h.published.size());
     }
 
-    /** Checks that source replacement is not committed when all warning is cancelled. */
+    /** Declining the replacement source’s all-row warning keeps refresh bound to the original source. */
     @Test
     void sourceReplacementIsNotCommittedWhenAllWarningIsCancelled() {
         var h = new Harness();
@@ -250,11 +252,12 @@ class GridCoordinatorTest {
         assertEquals(2, h.source.queries.size());
     }
 
-    /** Checks that unknown totals recover to first page and invalid responses are errors. */
+    /** Recovers an empty page to page zero without a count and keeps it visible when the next response names the wrong page. */
     @Test
     void unknownTotalsRecoverToFirstPageAndInvalidResponsesAreErrors() {
         var source =
                 new Source() {
+                    /** {@inheritDoc} */
                     public SourceCapabilities capabilities() {
                         return new SourceCapabilities(false, false, 250);
                     }
@@ -289,7 +292,7 @@ class GridCoordinatorTest {
         assertNull(coordinator.state().result());
     }
 
-    /** Checks that late confirmation and observer triggered requests are serialized. */
+    /** Starts page one after the ready observer requests it and ignores consent received after page two supersedes it. */
     @Test
     void lateConfirmationAndObserverTriggeredRequestsAreSerialized() {
         var source = new Source();
@@ -381,7 +384,7 @@ class GridCoordinatorTest {
         }
     }
 
-    /** Checks that close during publication or confirmation does not resurrect coordinator. */
+    /** Closing during publication or pending consent keeps later callbacks from reopening the coordinator. */
     @Test
     void closeDuringPublicationOrConfirmationDoesNotResurrectCoordinator() {
         for (boolean closeInPublisher : List.of(true, false)) {

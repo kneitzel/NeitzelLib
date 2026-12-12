@@ -167,6 +167,8 @@ public final class GameClock {
         /**
          * Validates nonnegative settings and the nanosecond representation.
          *
+         * @param initial initial allowance per player, zero to disable the clock
+         * @param increment time awarded for each completed move, zero for fixed time
          * @throws IllegalArgumentException if the durations do not form a supported time control
          */
         public Settings {
@@ -205,6 +207,12 @@ public final class GameClock {
         /**
          * Validates the stored clock values and active player's flag status.
          *
+         * @param settings configured time control
+         * @param active side in the current turn
+         * @param white White remaining time
+         * @param black Black remaining time
+         * @param running whether the current turn was ticking
+         * @param expired whether the active player has flagged
          * @throws IllegalArgumentException if the time and mode data disagree
          */
         public Snapshot {

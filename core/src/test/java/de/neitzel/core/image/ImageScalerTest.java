@@ -1,7 +1,10 @@
 package de.neitzel.core.image;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,4 +33,24 @@ class ImageScalerTest {
         assertEquals(1,narrow.getWidth()); assertEquals(64,narrow.getHeight());
         assertThrows(IllegalArgumentException.class, () -> ImageScaler.fitOpaque(tiny,0,64,Color.BLACK));
     }
+    /** Keeps one opaque pixel across the short axis for tall and wide images, centered when padded.
+     * @throws IOException if the PNG cannot be decoded
+     */
+    @Test
+    void scalesSlenderLegacyImages() throws IOException {
+        for (boolean tall : new boolean[]{true, false}) {
+            var image = new BufferedImage(tall ? 1 : 1000, tall ? 1000 : 1,
+                    BufferedImage.TYPE_INT_ARGB);
+            for (int i = 0; i < 1000; i++) image.setRGB(tall ? 0 : i, tall ? i : 0, 0xffffffff);
+            for (boolean padded : new boolean[]{true, false}) {
+                byte[] bytes = ImageScaler.createScaledImage(image, 64, 64, padded);
+                var result = ImageIO.read(new ByteArrayInputStream(bytes));
+                assertEquals(padded || !tall ? 64 : 1, result.getWidth());
+                assertEquals(padded || tall ? 64 : 1, result.getHeight());
+                assertEquals(0xffffffff, result.getRGB(tall && padded ? 31 : 0, !tall && padded ? 31 : 0));
+                if (padded) assertEquals(0, result.getRGB(0, 0));
+            }
+        }
+    }
+
 }

@@ -25,6 +25,9 @@ import java.util.Properties;
 @Slf4j
 public class ImapAccountMonitor {
 
+    /** JavaMail store protocol supported by this monitor. */
+    private static final String IMAPS = "imaps";
+
     /**
      * Represents an instance of an IMAP account, encapsulating details about
      * server configuration, user credentials, and protocol settings.
@@ -63,15 +66,16 @@ public class ImapAccountMonitor {
     private Collection<ImapListener> imapListeners = new ArrayList<ImapListener>();
 
     /**
-     * Monitors an IMAP account by establishing a connection to the specified mail server
-     * using the provided account credentials and protocol.
+     * Connects to the account over IMAPS using a new session and a snapshot of the JVM mail settings.
+     * A missing or blank account protocol selects IMAPS.
      *
-     * @param account the IMAP account containing details such as server, user, password, and protocol
-     * @throws NoSuchProviderException if the specified mail store protocol is not available
-     * @throws MessagingException      if the connection to the mail server fails
+     * @param account server, credentials and optional protocol selection
+     * @throws IllegalArgumentException if the account explicitly selects a protocol other than IMAPS
+     * @throws NoSuchProviderException if the IMAPS store provider is unavailable
+     * @throws MessagingException if the connection fails
      */
     public ImapAccountMonitor(ImapAccount account) throws NoSuchProviderException, MessagingException {
-        this(account, defaultSession(account));
+        this(account, accountSession(account));
     }
 
     /**
@@ -86,7 +90,7 @@ public class ImapAccountMonitor {
         this.account = account;
         this.session = session;
         try {
-            store = session.getStore("imaps");
+            store = session.getStore(IMAPS);
             store.connect(account.server, account.user, account.password);
         } catch (NoSuchProviderException ex) {
             log.error("Unable to get imaps Store.", ex);
@@ -100,15 +104,32 @@ public class ImapAccountMonitor {
     }
 
     /**
-     * Obtains the default mail session for the account protocol.
+     * Validates the protocol and creates an independent session for the account.
      *
-     * @param account account supplying the configured protocol
-     * @return default mail session
+     * @param account source of the protocol preference
+     * @return new mail session with a snapshot of the mail settings
+     * @throws IllegalArgumentException if the requested protocol is unsupported
      */
-    private static Session defaultSession(ImapAccount account) {
-        Properties props = System.getProperties();
-        props.setProperty("mail.store.protocol", account.getProtocol());
-        return Session.getDefaultInstance(props);
+    private static Session accountSession(ImapAccount account) {
+        String protocol = account.getProtocol();
+        if (protocol != null && !protocol.isBlank() && !IMAPS.equalsIgnoreCase(protocol.strip())) {
+            throw new IllegalArgumentException("Unsupported mail store protocol: " + protocol);
+        }
+        Properties properties = new Properties();
+        Properties system = System.getProperties();
+        for (String name : system.stringPropertyNames()) {
+            String value = system.getProperty(name);
+            if (name.startsWith("mail.") && value != null) {
+                properties.setProperty(name, value);
+            }
+        }
+        system.forEach((name, value) -> {
+            if (name instanceof String key && key.startsWith("mail.")) {
+                properties.put(key, value);
+            }
+        });
+        properties.setProperty("mail.store.protocol", IMAPS);
+        return Session.getInstance(properties);
     }
 
     /**
@@ -149,13 +170,14 @@ public class ImapAccountMonitor {
 
     /**
      * Adds a new folder to the IMAP account and opens it in read-write mode.
-     * The folder is added to an internal collection for future access.
+     * A previously registered name reuses its open folder.
      *
      * @param name the name of the folder to be added and opened
      * @throws MessagingException if any error occurs while accessing or opening the folder
      */
     public void addFolder(String name) throws MessagingException {
-        log.trace("addFolder(%s) called.", name);
+        log.trace("addFolder({}) called.", name);
+        if (folders.containsKey(name)) return;
         Folder folder = store.getFolder(name);
         folder.open(Folder.READ_WRITE);
         folders.put(name, folder);

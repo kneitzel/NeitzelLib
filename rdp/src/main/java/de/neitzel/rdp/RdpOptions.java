@@ -25,7 +25,21 @@ public record RdpOptions(String host, int port, String domain, String user, Pass
                          Layout layout, int width, int height, Duration timeout, Authentication authentication,
                          int localForwardPort, String connectionAddress, CertificateApproval certificateApproval) {
 
-    /** Validates the requested connection and desktop. */
+    /** Validates the requested connection and desktop.
+     * @param host Windows identity for TLS and CredSSP, or empty for fingerprint-only NTLMv2
+     * @param port Windows-side TCP port, normally 3389
+     * @param domain Windows account domain
+     * @param user Windows user name
+     * @param password source transferring ownership of a fresh password array to the caller
+     * @param layout requested keyboard layout
+     * @param width requested desktop width
+     * @param height requested desktop height
+     * @param timeout time allowed to reach the first active desktop
+     * @param authentication explicitly selected Windows authentication mechanism
+     * @param localForwardPort optional IPv4 loopback TCP port, or zero for direct TCP
+     * @param connectionAddress TCP host name or address when no local forward is selected
+     * @param certificateApproval optional endpoint policy combining JVM trust and leaf fingerprints
+     */
     public RdpOptions {
         host = Objects.requireNonNull(host).strip();
         Objects.requireNonNull(authentication);

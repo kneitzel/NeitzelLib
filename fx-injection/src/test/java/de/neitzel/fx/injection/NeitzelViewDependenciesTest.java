@@ -117,6 +117,7 @@ class NeitzelViewDependenciesTest {
         fx.run(() -> {
             var failedLookup = new IllegalArgumentException("Lookup override failed");
             var context = new ApplicationContext(Controller.class) {
+                /** {@inheritDoc} */
                 @Override
                 public <T> T getComponent(Class<? extends T> type) {
                     if (type == String.class) return type.cast("override");
@@ -131,12 +132,15 @@ class NeitzelViewDependenciesTest {
                     () -> dependencies.findService(Integer.class)));
             var acquired = new ArrayList<>();
             var tracking = new de.neitzel.fx.view.ViewDependencies() {
+                /** {@inheritDoc} */
                 public boolean isComponent(Class<?> type) { return dependencies.isComponent(type); }
 
+                /** {@inheritDoc} */
                 public <T> java.util.Optional<T> findService(Class<T> type) {
                     return dependencies.findService(type);
                 }
 
+                /** {@inheritDoc} */
                 public <T> de.neitzel.fx.view.ViewObject<T> createViewObject(Class<T> type) {
                     var found = dependencies.createViewObject(type);
                     acquired.add(found.instance());

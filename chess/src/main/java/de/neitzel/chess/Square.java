@@ -11,6 +11,8 @@ public record Square(int file, int rank) {
     /**
      * Creates a square from zero-based coordinates.
      *
+     * @param file zero-based file from a to h
+     * @param rank zero-based rank from 1 to 8
      * @throws IllegalArgumentException if either coordinate lies outside the board
      */
     public Square {

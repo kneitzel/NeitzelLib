@@ -221,10 +221,7 @@ public final class Negamax {
         if (cached.isPresent()) {
             var entry = cached.get();
             int score = entry.scoreAt(ply);
-            if (entry.matchesContext(history, depth)
-                    && (entry.bound() == SearchResult.Bound.EXACT
-                    || entry.bound() == SearchResult.Bound.LOWER && score >= beta
-                    || entry.bound() == SearchResult.Bound.UPPER && score <= alpha)) {
+            if (entry.canReuse(history, depth, score, alpha, beta)) {
                 return new Line(score, entry.variation(), Optional.empty());
             }
         }

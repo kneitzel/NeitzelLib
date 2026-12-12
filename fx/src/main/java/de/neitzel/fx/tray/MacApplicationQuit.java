@@ -20,19 +20,33 @@ final class MacApplicationQuit {
         Application app = Application.GetApplication();
         Application.EventHandler previous = app.getEventHandler();
         Application.EventHandler handler = new Application.EventHandler() {
+            /** {@inheritDoc} */
             @Override public void handleQuitAction(Application a, long time) { quit.run(); }
+            /** {@inheritDoc} */
             @Override public void handleWillFinishLaunchingAction(Application a, long t) { if (previous != null) previous.handleWillFinishLaunchingAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidFinishLaunchingAction(Application a, long t) { if (previous != null) previous.handleDidFinishLaunchingAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleWillBecomeActiveAction(Application a, long t) { if (previous != null) previous.handleWillBecomeActiveAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidBecomeActiveAction(Application a, long t) { if (previous != null) previous.handleDidBecomeActiveAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleWillResignActiveAction(Application a, long t) { if (previous != null) previous.handleWillResignActiveAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidResignActiveAction(Application a, long t) { if (previous != null) previous.handleDidResignActiveAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidReceiveMemoryWarning(Application a, long t) { if (previous != null) previous.handleDidReceiveMemoryWarning(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleWillHideAction(Application a, long t) { if (previous != null) previous.handleWillHideAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidHideAction(Application a, long t) { if (previous != null) previous.handleDidHideAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleWillUnhideAction(Application a, long t) { if (previous != null) previous.handleWillUnhideAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleDidUnhideAction(Application a, long t) { if (previous != null) previous.handleDidUnhideAction(a,t); }
+            /** {@inheritDoc} */
             @Override public void handleOpenFilesAction(Application a, long t, String[] files) { if (previous != null) previous.handleOpenFilesAction(a,t,files); }
+            /** {@inheritDoc} */
             @Override
             public void handlePreferencesChanged(Map<String, Object> preferences) {
                 if (previous != null) {

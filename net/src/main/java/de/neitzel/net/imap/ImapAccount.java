@@ -57,14 +57,13 @@ public class ImapAccount {
     protected String password;
 
     /**
-     * Specifies the protocol used for the IMAP account, such as "IMAP" or "IMAPS".
-     * This field determines the communication protocol for interacting with the server.
+     * Optional protocol selection. The monitor supports IMAPS and defaults to it for null or blank values.
      * -- GETTER --
-     * Returns the mail transport protocol.
-     * @return the mail transport protocol
+     * Returns the configured protocol.
+     * @return protocol preference, or null when unset
      * -- SETTER --
-     * Sets the mail transport protocol.
-     * @param protocol the mail transport protocol
+     * Configures the protocol preference. The monitor rejects any nonblank value other than IMAPS.
+     * @param protocol IMAPS (case-insensitive), blank or null
      */
     @Getter
     @Setter

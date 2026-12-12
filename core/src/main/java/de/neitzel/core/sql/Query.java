@@ -50,14 +50,13 @@ public class Query<T> {
      * Represents a database connection instance.
      * This connection is used to interact with a database
      * through executing queries and retrieving results.
-     * It is immutable and initialized once.
+     * The caller retains ownership of the connection throughout execution.
      */
     private final Connection connection;
 
     /**
-     * A list of ParameterSetter objects used to configure parameters.
-     * This collection serves as a storage for managing parameter-setting logic dynamically.
-     * It is initialized as an empty ArrayList and is immutable since it is declared as final.
+     * Ordered setters owned by this query. The list reference stays fixed; each addParameter call appends
+     * a setter that will be run after preparing the statement on every subsequent execution.
      */
     private final List<ParameterSetter> parameterSetters = new ArrayList<>();
 
@@ -90,14 +89,15 @@ public class Query<T> {
 
     /**
      * Executes the SQL statement represented by the PreparedStatement created in
-     * the method {@code createPreparedStatement()}. This method is used to perform
+     * the current query. This method is used to perform
      * database operations such as updates or other actions that do not produce a
      * result set.
      *
      * @throws SQLException if a database access error occurs or the SQL statement is invalid.
      */
     public void execute() throws SQLException {
-        try (PreparedStatement ps = createPreparedStatement()) {
+        try (PreparedStatement ps = connection.prepareStatement(queryText)) {
+            bindParameters(ps);
             ps.execute();
         }
     }
@@ -114,18 +114,14 @@ public class Query<T> {
     }
 
     /**
-     * Creates and returns a PreparedStatement object configured with the query text
-     * and parameters defined for the current instance.
-     *
-     * @return a PreparedStatement object initialized with the query and parameter values
-     * @throws SQLException if a database access error occurs or the PreparedStatement cannot be created
+     * Applies the current setters in registration order for each execution.
+     * @param ps statement owned by the executing caller
+     * @throws SQLException if a setter cannot bind its value
      */
-    private PreparedStatement createPreparedStatement() throws SQLException {
-        PreparedStatement ps = connection.prepareStatement(queryText);
+    private void bindParameters(PreparedStatement ps) throws SQLException {
         for (ParameterSetter setter : parameterSetters) {
             setter.apply(ps);
         }
-        return ps;
     }
 
     /**
@@ -159,7 +155,7 @@ public class Query<T> {
     }
 
     /**
-     * Adds a parameter to the query at the specified index with a custom setter function.
+     * Appends a setter for the given JDBC index. Each execution binds the registered values in insertion order.
      *
      * @param index  The position of the parameter in the query starting from 1.
      * @param value  The value of the parameter to be set.
@@ -205,28 +201,18 @@ public class Query<T> {
      * @throws SQLException if an SQL error occurs during the creation or handling of the stream.
      */
     public <R> R withStream(Function<Stream<T>, R> handler) throws SQLException {
-        try (Stream<T> stream = stream()) {
-            return handler.apply(stream);
+        try (PreparedStatement statement = connection.prepareStatement(queryText)) {
+            bindParameters(statement);
+            try (ResultSet rows = statement.executeQuery();
+                 Stream<T> stream = streamFromResultSet(new TrimmingResultSet(rows), factory)) {
+                return handler.apply(stream);
+            }
         }
     }
 
     /**
-     * Creates a {@link Stream} from the result set obtained by executing a prepared statement.
-     * The result set is wrapped in a {@link TrimmingResultSet} to handle data trimming.
-     *
-     * @return a {@link Stream} of type T populated with the query results processed using the specified factory
-     * @throws SQLException if an SQL error occurs while executing the prepared statement or creating the stream
-     */
-    private Stream<T> stream() throws SQLException {
-        ResultSet rs = createPreparedStatement().executeQuery();
-        TrimmingResultSet trimmingResultSet = new TrimmingResultSet(rs);
-        return streamFromResultSet(trimmingResultSet, factory);
-    }
-
-    /**
      * Converts a {@link ResultSet} into a {@link Stream} of objects created using the provided {@link Function}
-     * factory. The stream ensures resources such as the {@code ResultSet} and its associated statement are
-     * closed when the stream is closed.
+     * factory. The caller owns the JDBC resources for the duration of the handler.
      *
      * @param rs      the {@link ResultSet} to be transformed into a stream
      * @param factory a {@link Function} that maps rows of the {@link ResultSet} to objects of type T
@@ -281,19 +267,7 @@ public class Query<T> {
             }
         };
         Spliterator<T> spliterator = Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED);
-        return StreamSupport.stream(spliterator, false)
-                .onClose(() -> {
-                    try {
-                        rs.getStatement().close();
-                    } catch (SQLException ignored) {
-                        // Exception is ignored.
-                    }
-                    try {
-                        rs.close();
-                    } catch (SQLException ignored) {
-                        // Exception is ignored.
-                    }
-                });
+        return StreamSupport.stream(spliterator, false);
     }
 
     /**

@@ -1,5 +1,6 @@
 package de.neitzel.core.commandline;
 
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -81,11 +82,11 @@ public class Parser {
      */
     public void addParameter(final Parameter parameter) {
         // Add by name
-        parameters.put(parameter.getName().toLowerCase(), parameter);
+        parameters.put(parameter.getName().toLowerCase(Locale.ROOT), parameter);
 
         // Add for all aliases
         for (String alias : parameter.getAliasList()) {
-            parameters.put(alias.toLowerCase(), parameter);
+            parameters.put(alias.toLowerCase(Locale.ROOT), parameter);
         }
 
         // Set help Callback for help command.
@@ -119,9 +120,8 @@ public class Parser {
                     .sorted(Comparator.comparing(Parameter::getName))
                     .forEach(p -> System.out.println(p.getShortDescription()));
         } else {
-            Parameter parameter = null;
-            if (parameters.containsKey(arguments.get(0))) parameter = parameters.get(arguments.get(0));
-            if (parameters.containsKey("-" + arguments.get(0))) parameter = parameters.get("-" + arguments.get(0));
+            String name = arguments.getFirst().toLowerCase(Locale.ROOT);
+            Parameter parameter = parameters.getOrDefault("-" + name, parameters.get(name));
 
             if (parameter == null) {
                 System.out.println("Unbekannter Parameter: " + arguments.get(0));
@@ -148,7 +148,7 @@ public class Parser {
             log.debug("Parsing argument: " + provider.peek());
 
             // Peek to see the next parameter.
-            String next = provider.peek().toLowerCase();
+            String next = provider.peek().toLowerCase(Locale.ROOT);
             if (!isParameter(next)) {
                 log.error("Unknown Parameter: " + next);
                 throw new IllegalArgumentException("Unknown argument: " + next);
@@ -180,7 +180,7 @@ public class Parser {
      * {@code false} otherwise, including when the parameter starts with a dash ("-").
      */
     protected boolean isParameter(final String param) {
-        if (parameters.containsKey(param)) return true;
+        if (parameters.containsKey(param.toLowerCase(Locale.ROOT))) return true;
         if (param.startsWith("-")) return false;
         return defaultParameter != null;
     }
@@ -206,7 +206,7 @@ public class Parser {
 
         int current = 0;
         while (current < max && provider.hasNext()) {
-            if (current < min || !parameters.containsKey(provider.peek())) {
+            if (current < min || !parameters.containsKey(provider.peek().toLowerCase(Locale.ROOT))) {
                 result.add(provider.next());
                 current++;
             } else {

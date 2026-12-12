@@ -24,6 +24,7 @@ public class AddressForm extends VBox implements HasViewModel {
      * Returns the model property the desk sets.
      * <p>
      * The address this form edits. The desk sets it once.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 

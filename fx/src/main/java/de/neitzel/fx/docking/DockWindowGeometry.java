@@ -19,6 +19,7 @@ final class DockWindowGeometry {
     private final InvalidationListener visibilityChanged = observable -> watch();
     /** Pulse timer used to coalesce geometry observations. */
     private final AnimationTimer timer = new AnimationTimer() {
+        /** {@inheritDoc} */
         @Override public void handle(long now) {
             if (captureIfReady()) onCommitted.run();
         }

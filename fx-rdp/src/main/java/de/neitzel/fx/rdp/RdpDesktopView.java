@@ -109,20 +109,24 @@ public final class RdpDesktopView extends Region {
      */
     private InputMethodRequests remoteInputMethodRequests() {
         return new InputMethodRequests() {
+            /** {@inheritDoc} */
             @Override
             public Point2D getTextLocation(int offset) {
                 Point2D anchor = localToScreen(0, 0);
                 return anchor == null ? Point2D.ZERO : anchor;
             }
 
+            /** {@inheritDoc} */
             @Override
             public int getLocationOffset(int x, int y) {
                 return -1;
             }
 
+            /** {@inheritDoc} */
             @Override
             public void cancelLatestCommittedText() {}
 
+            /** {@inheritDoc} */
             @Override
             public String getSelectedText() {
                 return "";

@@ -32,10 +32,11 @@ final class ImapAccountMonitorTest {
         var session = mock(Session.class);
         var store = mock(Store.class);
         var inbox = mock(Folder.class);
+        var replacement = mock(Folder.class);
         var archive = mock(Folder.class);
         var invalid = mock(Folder.class);
         when(session.getStore("imaps")).thenReturn(store);
-        when(store.getFolder("INBOX")).thenReturn(inbox);
+        when(store.getFolder("INBOX")).thenReturn(inbox, replacement);
         when(store.getFolder("Archive")).thenReturn(archive);
         when(store.getFolder("Invalid")).thenReturn(invalid);
         var failure = new MessagingException("folder rejected");
@@ -52,6 +53,11 @@ final class ImapAccountMonitorTest {
         ImapListener listener = event -> seen.add(event.getMessage());
         try {
             monitor.addFolder("INBOX");
+            monitor.addFolder("INBOX");
+            doThrow(failure).when(replacement).open(Folder.READ_WRITE);
+            monitor.addFolder("INBOX");
+            verify(store).getFolder("INBOX");
+            verifyNoInteractions(replacement);
             monitor.addFolder("Archive");
             assertSame(failure, assertThrows(MessagingException.class, () -> monitor.addFolder("Invalid")));
             monitor.addImapListener(listener);

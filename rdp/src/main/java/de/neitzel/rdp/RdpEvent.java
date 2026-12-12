@@ -12,7 +12,10 @@ public sealed interface RdpEvent {
      * @param height height in pixels
      */
     record Desktop(int width, int height) {
-        /** Validates the geometry against the unsigned RDP field widths. */
+        /** Validates the geometry against the unsigned RDP field widths.
+         * @param width width in pixels
+         * @param height height in pixels
+         */
         public Desktop {
             if (width < 1 || width > 65535 || height < 1 || height > 65535) {
                 throw new IllegalArgumentException("Invalid remote desktop dimensions");
@@ -47,7 +50,9 @@ public sealed interface RdpEvent {
      * @param stage milestone reached
      */
     record Progress(Stage stage) implements RdpEvent {
-        /** Requires a stage. */
+        /** Requires a stage.
+         * @param stage milestone reached
+         */
         public Progress {
             Objects.requireNonNull(stage);
         }
@@ -59,7 +64,10 @@ public sealed interface RdpEvent {
      * @param unicodeInput whether the peer accepts Unicode keyboard events
      */
     record Activated(Desktop desktop, boolean unicodeInput) implements RdpEvent {
-        /** Requires negotiated geometry. */
+        /** Requires negotiated geometry.
+         * @param desktop negotiated geometry
+         * @param unicodeInput whether the peer accepts Unicode keyboard events
+         */
         public Activated {
             Objects.requireNonNull(desktop);
         }
@@ -74,7 +82,13 @@ public sealed interface RdpEvent {
      * @param argb pixels copied at construction and on access
      */
     record Pixels(int x, int y, int width, int height, int[] argb) implements RdpEvent {
-        /** Validates shape and copies the pixel array. */
+        /** Validates shape and copies the pixel array.
+         * @param x left coordinate in remote pixels
+         * @param y top coordinate in remote pixels
+         * @param width update width
+         * @param height update height
+         * @param argb pixels copied at construction and on access
+         */
         public Pixels {
             if (x < 0 || y < 0 || width < 1 || height < 1 || (long) width * height != argb.length) {
                 throw new IllegalArgumentException("Invalid pixel update dimensions");
@@ -122,7 +136,14 @@ public sealed interface RdpEvent {
          */
         record Shape(int width, int height, int hotX, int hotY, int[] andMask, int[] xorRgb)
                 implements Pointer {
-            /** Validates the shape and copies both masks. */
+            /** Validates the shape and copies both masks.
+             * @param width shape width
+             * @param height shape height
+             * @param hotX hotspot column within the shape
+             * @param hotY hotspot row within the shape
+             * @param andMask a 24-bit RGB mask per pixel
+             * @param xorRgb a 24-bit RGB value per pixel
+             */
             public Shape {
                 if (width < 1 || height < 1 || hotX < 0 || hotY < 0 || hotX >= width || hotY >= height
                         || (long) width * height != andMask.length || andMask.length != xorRgb.length) {
@@ -189,7 +210,11 @@ public sealed interface RdpEvent {
      * @param serverCode unsigned peer status code, when one was available
      */
     record Ended(Stage stage, Reason reason, OptionalLong serverCode) implements RdpEvent {
-        /** Requires a stage, reason and a code container. */
+        /** Requires a stage, reason and a code container.
+         * @param stage stage at which the attempt ended
+         * @param reason outcome category
+         * @param serverCode unsigned peer status code, when one was available
+         */
         public Ended {
             Objects.requireNonNull(stage);
             Objects.requireNonNull(reason);

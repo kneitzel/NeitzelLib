@@ -78,6 +78,7 @@ public final class AsyncCommand<T> implements AutoCloseable {
      * Returns a read-only property for observing progress and completion together.
      * <p>
      * Current immutable operation status.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyObjectWrapper<State<T>> state = new ReadOnlyObjectWrapper<>(State.of(Phase.IDLE));
     /** Executor on which work is scheduled. */

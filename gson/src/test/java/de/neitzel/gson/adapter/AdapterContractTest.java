@@ -48,4 +48,23 @@ final class AdapterContractTest {
      */
     private record Sample(String name, String internal) {
     }
+    /** Captures nested type adapters before registration on the same builder, including null handling. */
+    @Test
+    void delegatesWithoutReenteringTheSameBuilder() {
+        var builder = new GsonBuilder().registerTypeAdapter(Instant.class, new InstantTypeAdapter());
+        var adapter = new ExcludeFieldsAdapter<>(Timed.class, Set.of("internal"), builder);
+        var gson = builder.registerTypeAdapter(Timed.class, adapter.nullSafe()).create();
+        var value = new Timed(Instant.EPOCH, "private");
+        var encoded = gson.toJson(value);
+        assertEquals("{\"time\":\"1970-01-01T00:00:00Z\"}", encoded);
+        assertEquals(new Timed(Instant.EPOCH, null), gson.fromJson(encoded, Timed.class));
+        assertNull(gson.fromJson("null", Timed.class));
+    }
+
+    /** Payload whose nested timestamp requires the builder's custom adapter.
+     * @param time timestamp retained on the wire
+     * @param internal field excluded on write
+     */
+    private record Timed(Instant time, String internal) {}
+
 }

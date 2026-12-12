@@ -23,6 +23,9 @@ public record BoardMarkings(Optional<Move> lastMove, Map<Square, String> markedS
     /**
      * Copies the collections and validates the text alternatives.
      *
+     * @param lastMove move played to reach the node, if available
+     * @param markedSquares labeled squares relevant to the position or explanation
+     * @param arrows labeled model-coordinate arrows for the current explanation
      * @throws IllegalArgumentException if a marked square lacks a description
      */
     public BoardMarkings {
@@ -46,6 +49,9 @@ public record BoardMarkings(Optional<Move> lastMove, Map<Square, String> markedS
         /**
          * Validates the endpoints and meaningful description.
          *
+         * @param from arrow origin
+         * @param to arrow destination
+         * @param label accessible description of what this arrow represents
          * @throws IllegalArgumentException if the endpoints are equal or the label is empty
          */
         public Arrow {

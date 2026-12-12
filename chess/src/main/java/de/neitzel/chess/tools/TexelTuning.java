@@ -191,7 +191,11 @@ public final class TexelTuning {
      */
     public record TrainingGame(String id, List<Position> positions, double whiteResult) {
 
-        /** Copies sample positions and validates permitted game outcome labels. */
+        /** Copies sample positions and validates permitted game outcome labels.
+         * @param id stable unique game identity used for splitting
+         * @param positions sampled positions, independent of side to move
+         * @param whiteResult tournament result from White's perspective
+         */
         public TrainingGame {
             positions = List.copyOf(positions);
             if (id.isBlank() || positions.isEmpty() || whiteResult != 0 && whiteResult != 0.5 && whiteResult != 1) {
@@ -209,7 +213,11 @@ public final class TexelTuning {
      */
     public record Weights(String dataVersion, long seed, Map<EvaluationFeature, Double> factors) {
 
-        /** Copies and validates all learned factors. */
+        /** Copies and validates all learned factors.
+         * @param dataVersion training corpus identifier
+         * @param seed game split seed
+         * @param factors multiplier per feature, with missing entries using one
+         */
         public Weights {
             factors = Map.copyOf(factors);
             if (dataVersion.isBlank() || factors.values().stream().anyMatch(value -> !Double.isFinite(value)
@@ -303,7 +311,15 @@ public final class TexelTuning {
     public record Report(Weights weights, List<String> training, List<String> heldOut, double baselineTraining,
                          double fittedTraining, double baselineHeldOut, double fittedHeldOut) {
 
-        /** Captures the exact split before returning it to the caller. */
+        /** Captures the exact split before returning it to the caller.
+         * @param weights reproducible trained weights
+         * @param training game IDs used during optimization
+         * @param heldOut disjoint game IDs reserved for assessment
+         * @param baselineTraining untuned training loss
+         * @param fittedTraining fitted training loss
+         * @param baselineHeldOut untuned holdout loss
+         * @param fittedHeldOut fitted holdout loss
+         */
         public Report {
             training = List.copyOf(training);
             heldOut = List.copyOf(heldOut);

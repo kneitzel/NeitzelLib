@@ -50,6 +50,7 @@ class DockingLocalizationTest {
             stage.setScene(new Scene(pane, 700, 450));
             DockingOptions options = new DockingOptions();
             options.setResourceBundle(new ListResourceBundle() {
+                /** {@inheritDoc} */
                 @Override protected Object[][] getContents() {
                     return new Object[][] {
                             {"dock.action.move", "Verschieben"}, {"dock.action.float", "Abkoppeln"},

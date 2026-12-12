@@ -15,6 +15,9 @@ public record Move(Square from, Square to, Optional<PieceType> promotion) {
     /**
      * Creates a move with distinct endpoints and a valid promotion choice.
      *
+     * @param from origin square
+     * @param to destination square
+     * @param promotion requested new piece type when promoting
      * @throws NullPointerException if a component is null
      * @throws IllegalArgumentException if the endpoints coincide or the promotion type is invalid
      */

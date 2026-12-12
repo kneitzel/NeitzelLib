@@ -304,7 +304,14 @@ public final class TacticalMotifs {
     public record Evidence(int ply, Kind kind, Certainty certainty, Side attacker, List<Square> squares,
                            List<Move> variation) {
 
-        /** Captures geometry and evidence in immutable lists. */
+        /** Captures geometry and evidence in immutable lists.
+         * @param ply zero-based offset into the input variation
+         * @param kind recognized pattern
+         * @param certainty geometry, threat or bounded proof
+         * @param attacker side creating the motif
+         * @param squares participating squares, in pattern order
+         * @param variation evidence moves beginning at the indicated ply
+         */
         public Evidence {
             squares = List.copyOf(squares);
             variation = List.copyOf(variation);

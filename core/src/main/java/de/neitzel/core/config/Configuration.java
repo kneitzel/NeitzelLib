@@ -10,6 +10,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Properties;
 import lombok.RequiredArgsConstructor;
@@ -111,15 +112,13 @@ public class Configuration {
     }
 
     /**
-     * Retrieves the integer value for the specified property key. If the key does
-     * not exist in the properties or the value is null/empty, the provided default
-     * value is returned.
+     * Parses a stored integer. An empty value, including one written by
+     * {@link #setIntegerProperty(String, Integer)}, represents {@code null}.
      *
-     * @param key          the property key to retrieve the value for
-     * @param defaultValue the default value to return if the key is not present
-     *                     or the value is null/empty
-     * @return the integer value associated with the key, or the defaultValue if
-     * the key does not exist or its value is null/empty
+     * @param key property to read
+     * @param defaultValue value returned when the key is absent
+     * @return the parsed integer, {@code null} for an empty value, or the default for an absent key
+     * @throws NumberFormatException if a nonempty value cannot be parsed as an integer
      */
     protected Integer getIntegerProperty(final String key, final Integer defaultValue) {
         if (!properties.containsKey(key)) return defaultValue;
@@ -143,14 +142,16 @@ public class Configuration {
     }
 
     /**
-     * Retrieves a LocalDate value from the properties based on the provided key.
-     * If the key does not exist or the value is invalid, a default value is returned.
+     * Parses a stored date using the pattern's default resolver behavior.
+     * An empty value, including one written by {@link #setLocalDateProperty(String, LocalDate, String)},
+     * represents {@code null}.
      *
-     * @param key          the key to look up the property in the properties map
-     * @param defaultValue the default LocalDate value to return if the key is not found
-     * @param formatString the format string to parse the LocalDate value
-     * @return the LocalDate value from the properties if available and valid,
-     * otherwise the defaultValue
+     * @param key property to read
+     * @param defaultValue value returned when the key is absent
+     * @param formatString pattern used to parse nonempty values
+     * @return the parsed date, {@code null} for an empty value, or the default for an absent key
+     * @throws DateTimeParseException if a nonempty value cannot be resolved to a date
+     * @throws IllegalArgumentException if the format pattern used for parsing is invalid
      */
     protected LocalDate getLocalDateProperty(final String key, final LocalDate defaultValue, final String formatString) {
         if (!properties.containsKey(key)) return defaultValue;
@@ -190,7 +191,7 @@ public class Configuration {
     }
 
     /**
-     * Loads the content of the specified file using the provided file name.
+     * Loads a properties file with UTF-8 detection and the JVM's default charset as a fallback.
      *
      * @param fileName the name of the file to be loaded
      */
@@ -202,11 +203,13 @@ public class Configuration {
      * Loads the configuration from the supplied path, resolving relative paths from the working
      * directory first. If a relative path is missing, tries it beside this library's artifact
      * when the class loader provides a local file location.
-     * Reads the configuration with the provided encoding and an option to accept UTF-8 encoding.
+     * Uses the charset selection rules of
+     * {@link FileUtils#createUniversalFileReader(File, String, boolean)}.
+     * Logs I/O failures, including malformed input after a UTF-8 byte order mark when detection is enabled.
      *
      * @param fileName   the name of the configuration file to be loaded
-     * @param encoding   the encoding format to be used while reading the configuration file
-     * @param acceptUTF8 a boolean flag indicating whether to accept UTF-8 encoding
+     * @param encoding charset used when UTF-8 detection is disabled or falls back
+     * @param acceptUTF8 whether to detect UTF-8 before choosing a charset
      */
     public void load(final String fileName, final String encoding, final boolean acceptUTF8) {
         log.info("Reading Config: " + fileName + " with encoding: " + encoding + "accepting UTF-8: " + acceptUTF8);

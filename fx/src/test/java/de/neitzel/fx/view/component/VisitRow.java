@@ -13,7 +13,10 @@ import javafx.scene.layout.HBox;
 
 public class VisitRow extends HBox {
 
-    /** The visit this row shows. */
+    /**
+     * The visit this row shows.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 
     /**

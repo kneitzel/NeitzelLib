@@ -18,6 +18,7 @@ public class NoteForm extends VBox {
      * Returns the model property the parent sets.
      * <p>
      * The note this form edits. The parent component sets it once.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 

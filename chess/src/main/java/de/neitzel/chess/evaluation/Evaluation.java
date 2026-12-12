@@ -17,7 +17,13 @@ import de.neitzel.chess.Square;
 public record Evaluation(int whiteScore, int activeScore, int middleGameWeight, int endgameWeight,
                          List<Contribution> contributions) {
 
-    /** Captures the scoring contributions without exposing the accumulation list. */
+    /** Captures the scoring contributions without exposing the accumulation list.
+     * @param whiteScore score in centipawns, positive for White
+     * @param activeScore score in centipawns, positive for the side to move
+     * @param middleGameWeight opening and middle-game share from 0 to 24
+     * @param endgameWeight endgame share from 0 to 24
+     * @param contributions individual terms before phase weighting
+     */
     public Evaluation {
         contributions = List.copyOf(contributions);
     }
@@ -35,7 +41,14 @@ public record Evaluation(int whiteScore, int activeScore, int middleGameWeight, 
     public record Contribution(EvaluationFeature feature, Square square, Piece piece, List<Square> relatedSquares,
                                int middleGame, int endgame) {
 
-        /** Captures the supporting squares without exposing the original list. */
+        /** Captures the supporting squares without exposing the original list.
+         * @param feature selected feature producing the term
+         * @param square location of the piece
+         * @param piece contributing piece
+         * @param relatedSquares attacked, supporting or blocking squares used by the term
+         * @param middleGame signed middle-game points from White's perspective
+         * @param endgame signed endgame points from White's perspective
+         */
         public Contribution {
             relatedSquares = List.copyOf(relatedSquares);
         }

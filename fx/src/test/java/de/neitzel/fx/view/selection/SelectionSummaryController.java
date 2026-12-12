@@ -16,6 +16,7 @@ public class SelectionSummaryController {
     public static class Summary {
         /**
          * Exposes text describing the selection received by the fixture controller for JavaFX observation and binding.
+         * The public property is read-only and is observed on the JavaFX application thread.
          */
         private final ObservableValue<String> summary;
 

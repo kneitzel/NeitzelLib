@@ -17,7 +17,12 @@ import de.neitzel.chess.game.DrawClaim;
  */
 public record SearchResult(int score, Bound bound, List<Move> principalVariation, Optional<Claim> claim) {
 
-    /** Copies the variation before exposing the search result. */
+    /** Copies the variation before exposing the search result.
+     * @param score score from the root side's point of view
+     * @param bound relation between the score and the true value at the requested depth
+     * @param principalVariation best examined sequence, empty for an immediate draw claim or terminal position
+     * @param claim draw action selected at the root, if any
+     */
     public SearchResult {
         principalVariation = List.copyOf(principalVariation);
     }

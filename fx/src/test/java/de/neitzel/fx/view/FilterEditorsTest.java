@@ -182,12 +182,15 @@ class FilterEditorsTest {
         AtomicInteger disposed = new AtomicInteger();
         FilterCandidates.Provider provider =
                 new FilterCandidates.Provider() {
+                    /** {@inheritDoc} */
                     public Set<FilterCandidates.Scope> scopes() {
                         return Set.of(FilterCandidates.Scope.CURRENT_PAGE);
                     }
 
+                    /** {@inheritDoc} */
                     public FilterCandidates.Session open(FilterCandidates.Context c) {
                         return new FilterCandidates.Session() {
+                            /** {@inheritDoc} */
                             public CompletionStage<FilterCandidates.Batch> load(
                                     FilterCandidates.Request r) {
                                 var f = new CompletableFuture<FilterCandidates.Batch>();
@@ -195,6 +198,7 @@ class FilterEditorsTest {
                                 return f;
                             }
 
+                            /** {@inheritDoc} */
                             public void close() {
                                 disposed.incrementAndGet();
                             }
@@ -599,10 +603,12 @@ class FilterEditorsTest {
                                     grid.setFilters(
                                             List.of(
                                                     new FilterCondition() {
+                                                        /** {@inheritDoc} */
                                                         public String columnId() {
                                                             return "text";
                                                         }
 
+                                                        /** {@inheritDoc} */
                                                         public String typeId() {
                                                             return "unknown";
                                                         }

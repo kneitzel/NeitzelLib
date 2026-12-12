@@ -42,6 +42,7 @@ final class SearchVariantsTest {
                 var actual = pvs.search(List.of(position), depth);
                 assertEquals(expected.score(), actual.score());
                 assertEquals(SearchResult.Bound.EXACT, actual.bound());
+                assertFalse(actual.principalVariation().isEmpty());
                 Position reached = position;
                 for (Move move : actual.principalVariation()) {
                     reached = ChessRules.play(reached, move);

@@ -72,7 +72,14 @@ record SshForward(Session session, int localPort) implements AutoCloseable {
      * @param destination RDP target host as seen by the SSH server
      */
     record Settings(String host, int port, String user, Path privateKey, Path knownHosts, String destination) {
-        /** Checks the required forwarding and authentication settings. */
+        /** Checks the required forwarding and authentication settings.
+         * @param host SSH host name
+         * @param port SSH TCP port
+         * @param user SSH account name
+         * @param privateKey local private key file
+         * @param knownHosts OpenSSH-format trust file
+         * @param destination RDP target host as seen by the SSH server
+         */
         Settings {
             if (host.isBlank() || user.isBlank() || destination.isBlank() || port < 1 || port > 65535) {
                 throw new IllegalArgumentException("Enter the SSH host, port, user and RDP destination.");

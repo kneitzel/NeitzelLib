@@ -14,6 +14,7 @@ public class StreetTitleViewModel extends ViewModel {
      * Returns the caption property a binding element addresses by name.
      * <p>
      * The caption this view model adds for the street.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty caption = new SimpleStringProperty();
 

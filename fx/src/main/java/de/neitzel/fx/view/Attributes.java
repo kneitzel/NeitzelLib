@@ -101,7 +101,7 @@ final class Attributes {
      * @param type the Model class
      * @return the attributes
      */
-    private static List<PropertyDescriptor> descriptors(Class<?> type) {
+    static List<PropertyDescriptor> descriptors(Class<?> type) {
         try {
             BeanInfo info = Introspector.getBeanInfo(type, Object.class);
             return List.of(info.getPropertyDescriptors());

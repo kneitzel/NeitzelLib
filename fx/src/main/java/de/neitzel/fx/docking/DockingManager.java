@@ -91,7 +91,10 @@ public final class DockingManager {
     private final javafx.beans.value.ChangeListener<Node> focusListener = (observable, old, current) -> rememberFocus(current);
     /** Observable active exposed to JavaFX bindings. */
     private final ReadOnlyObjectWrapper<Dockable> active = new ReadOnlyObjectWrapper<>(this, "activeDockable");
-    /** Exposes workspace arrangement used for this operation for JavaFX observation and binding. */
+    /**
+     * Exposes workspace arrangement used for this operation for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<DockLayoutView> layout = new ReadOnlyObjectWrapper<>(this, "layout");
     /** Latest snapshot published after a successful layout update. */
     private LayoutSnapshot publishedSnapshot;
@@ -125,9 +128,13 @@ public final class DockingManager {
         this.beforeShutdown = Objects.requireNonNull(options.getBeforeShutdown(), "beforeShutdown");
         this.messages = new DockMessages(options.getResourceBundle());
         closing = new DockCloseCoordinator(new DockCloseCoordinator.Host() {
+            /** {@inheritDoc} */
             @Override public Optional<Dockable> find(DockableId id) { return findDockable(id); }
+            /** {@inheritDoc} */
             @Override public List<DockableId> allDockables() { return List.copyOf(dockables.keySet()); }
+            /** {@inheritDoc} */
             @Override public javafx.stage.Window owner(DockableId id) { return DockingManager.this.owner(containing(id)); }
+            /** {@inheritDoc} */
             @Override public Optional<List<DockableId>> floatingDockables(DockWindowId id) {
                 FloatingWindow window = floatingWindows.get(id);
                 if (window == null) return Optional.empty();
@@ -136,11 +143,14 @@ public final class DockingManager {
                         .flatMap(group -> group.tabs.getTabs().stream())
                         .map(tab -> (DockableId) tab.getUserData()).toList());
             }
+            /** {@inheritDoc} */
             @Override public void remove(List<DockableId> ids) { removeDockables(ids); }
+            /** {@inheritDoc} */
             @Override public java.util.concurrent.CompletionStage<ShutdownDecision> beforeShutdown(CloseScope.Kind kind) {
                 return DockingManager.this.beforeShutdown.apply(new ShutdownRequest(snapshot(),
                         kind == CloseScope.Kind.MAIN_WINDOW ? ShutdownReason.MAIN_WINDOW : ShutdownReason.MANAGER_ONLY));
             }
+            /** {@inheritDoc} */
             @Override public void endManager(CloseScope.Kind kind) { releaseManager(kind); }
         });
         this.placementRule = Objects.requireNonNull(options.getPlacementRule(), "placementRule");
@@ -686,72 +696,112 @@ public final class DockingManager {
      * @return the proposed destination against the current workspace
      */
     private MoveCheck resolve(Dockable dockable, DockTarget target) {
+        return switch (Objects.requireNonNull(target, "target")) {
+            case DockTarget.Floating floating -> resolveFloating(dockable, floating);
+            case DockTarget.ReturnToMain ignored -> resolveReturnToMain(dockable);
+            case DockTarget.Split split -> resolveSplit(dockable, split);
+            case DockTarget.Area area -> resolveArea(dockable, area);
+            case DockTarget.Group concrete -> resolveGroup(dockable, concrete);
+        };
+    }
+
+    /** Resolves Floating placement while preserving destination checks and refusal reasons.
+     * @param dockable item to move
+     * @param floating requested destination
+     * @return the placement or refusal
+     */
+    private MoveCheck resolveFloating(Dockable dockable, DockTarget.Floating floating) {
         DockableId id = dockable.getId();
-        Objects.requireNonNull(target, "target");
-        if (target instanceof DockTarget.Floating floating) {
-            javafx.geometry.Rectangle2D bounds = floating.bounds() == null
-                    ? DockWindowBounds.defaults(stage)
-                    : floating.bounds();
-            if (!DockWindowBounds.valid(bounds)) return moveRejected(DockFailure.Code.INVALID_WINDOW_BOUNDS, id,
-                    "Floating bounds must be finite with positive dimensions");
-            return checkPlacement(dockable, new ResolvedDockTarget.Detachment(DockWindowBounds.fit(bounds)));
+        javafx.geometry.Rectangle2D bounds = floating.bounds() == null
+                ? DockWindowBounds.defaults(stage)
+                : floating.bounds();
+        if (!DockWindowBounds.valid(bounds)) return moveRejected(DockFailure.Code.INVALID_WINDOW_BOUNDS, id,
+                "Floating bounds must be finite with positive dimensions");
+        return checkPlacement(dockable, new ResolvedDockTarget.Detachment(DockWindowBounds.fit(bounds)));
+    }
+
+    /** Resolves ReturnToMain placement while preserving destination checks and refusal reasons.
+     * @param dockable item to move
+     * @return the placement or refusal
+     */
+    private MoveCheck resolveReturnToMain(Dockable dockable) {
+        DockableId id = dockable.getId();
+        Group source = containing(id);
+        if (source != null && !groupWindows.containsKey(source.id)) return new MoveCheck.NoChange();
+        ReturnLocation remembered = returnTargets.get(id);
+        MoveCheck refusal = moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id,
+                "No remembered main-window destination or designated fallback");
+        if (remembered != null) {
+            MoveCheck result = resolveMainTarget(dockable, remembered.target());
+            if (!(result instanceof MoveCheck.Rejected)) return result;
+            refusal = result;
+            DockFailure.Code code = ((MoveCheck.Rejected) result).failure().code();
+            if (code == DockFailure.Code.TARGET_NOT_FOUND || code == DockFailure.Code.REFERENCE_TAB_NOT_FOUND) {
+                MoveCheck areaResult = resolveMainTarget(dockable, DockTarget.area(remembered.areaId()));
+                if (!(areaResult instanceof MoveCheck.Rejected)) return areaResult;
+                refusal = areaResult;
+            }
         }
-        if (target instanceof DockTarget.ReturnToMain) {
-            Group source = containing(id);
-            if (source != null && !groupWindows.containsKey(source.id)) return new MoveCheck.NoChange();
-            ReturnLocation remembered = returnTargets.get(id);
-            MoveCheck refusal = moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id,
-                    "No remembered main-window destination or designated fallback");
-            if (remembered != null) {
-                MoveCheck result = resolveMainTarget(dockable, remembered.target());
-                if (!(result instanceof MoveCheck.Rejected)) return result;
-                refusal = result;
-                DockFailure.Code code = ((MoveCheck.Rejected) result).failure().code();
-                if (code == DockFailure.Code.TARGET_NOT_FOUND || code == DockFailure.Code.REFERENCE_TAB_NOT_FOUND) {
-                    MoveCheck areaResult = resolveMainTarget(dockable, DockTarget.area(remembered.areaId()));
-                    if (!(areaResult instanceof MoveCheck.Rejected)) return areaResult;
-                    refusal = areaResult;
-                }
-            }
-            return fallbackTarget == null ? refusal : resolveMainTarget(dockable, fallbackTarget);
+        return fallbackTarget == null ? refusal : resolveMainTarget(dockable, fallbackTarget);
+    }
+
+    /** Resolves Split placement while preserving destination checks and refusal reasons.
+     * @param dockable item to move
+     * @param split requested destination
+     * @return the placement or refusal
+     */
+    private MoveCheck resolveSplit(Dockable dockable, DockTarget.Split split) {
+        DockableId id = dockable.getId();
+        Group receiver = group(split.id());
+        if (receiver == null) return moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id, "Destination does not exist");
+        if (groupClosing(receiver)) return moveRejected(DockFailure.Code.CLOSE_IN_PROGRESS, id, "A close request covers this group");
+        if (containing(id) == receiver && receiver.tabs.getTabs().size() == 1) return new MoveCheck.NoChange();
+        if ((((DockGroupPane) receiver.tabs).isCollapsed() || ((DockGroupPane) receiver.tabs).isOverlay())
+                && !canChangeGroupGeometry(receiver)) {
+            return moveRejected(DockFailure.Code.CLOSE_IN_PROGRESS, id,
+                    "Opening this group would resize a group awaiting close consent");
         }
-        if (target instanceof DockTarget.Split split) {
-            Group receiver = group(split.id());
-            if (receiver == null) return moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id, "Destination does not exist");
-            if (groupClosing(receiver)) return moveRejected(DockFailure.Code.CLOSE_IN_PROGRESS, id, "A close request covers this group");
-            if (containing(id) == receiver && receiver.tabs.getTabs().size() == 1) return new MoveCheck.NoChange();
-            if ((((DockGroupPane) receiver.tabs).isCollapsed() || ((DockGroupPane) receiver.tabs).isOverlay())
-                    && !canChangeGroupGeometry(receiver)) {
-                return moveRejected(DockFailure.Code.CLOSE_IN_PROGRESS, id,
-                        "Opening this group would resize a group awaiting close consent");
-            }
-            if (!receiver.definition.getSplitDirections().allows(split.side())) {
-                return moveRejected(DockFailure.Code.SPLIT_DISABLED, id, "Splitting is disabled in this direction");
-            }
-            double available = split.side().isVertical() ? receiver.tabs.getWidth() : receiver.tabs.getHeight();
-            if (available <= 0) available = split.side().isVertical()
-                    ? receiver.definition.getPreferredWidth() : receiver.definition.getPreferredHeight();
-            double minimum = split.side().isVertical()
-                    ? receiver.definition.getMinimumWidth() : receiver.definition.getMinimumHeight();
-            if (available - 8 < minimum * 2) {
-                return moveRejected(DockFailure.Code.SPLIT_TOO_SMALL, id, "Both group minima do not fit beside the divider");
-            }
-            return checkPlacement(dockable, new ResolvedDockTarget.Split(receiver.id, split.side()));
+        if (!receiver.definition.getSplitDirections().allows(split.side())) {
+            return moveRejected(DockFailure.Code.SPLIT_DISABLED, id, "Splitting is disabled in this direction");
         }
-        if (target instanceof DockTarget.Area area) {
-            List<Group> candidates = java.util.stream.Stream.concat(java.util.stream.Stream.of(tree),
-                    floatingWindows.values().stream().map(FloatingWindow::tree))
-                    .flatMap(candidate -> candidate.groups(area.id()).stream()).sorted(java.util.Comparator
-                    .comparingLong((Group candidate) -> groupActivationOrder.getOrDefault(candidate.id, 0L)).reversed()).toList();
-            MoveCheck rejected = moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id, "Destination does not exist");
-            for (Group candidate : candidates) {
-                MoveCheck result = resolve(dockable, DockTarget.group(candidate.id));
-                if (!(result instanceof MoveCheck.Rejected)) return result;
-                if (candidate == candidates.getFirst()) rejected = result;
-            }
-            return rejected;
+        double available = split.side().isVertical() ? receiver.tabs.getWidth() : receiver.tabs.getHeight();
+        if (available <= 0) available = split.side().isVertical()
+                ? receiver.definition.getPreferredWidth() : receiver.definition.getPreferredHeight();
+        double minimum = split.side().isVertical()
+                ? receiver.definition.getMinimumWidth() : receiver.definition.getMinimumHeight();
+        if (available - 8 < minimum * 2) {
+            return moveRejected(DockFailure.Code.SPLIT_TOO_SMALL, id, "Both group minima do not fit beside the divider");
         }
-        DockTarget.Group concrete = (DockTarget.Group) target;
+        return checkPlacement(dockable, new ResolvedDockTarget.Split(receiver.id, split.side()));
+    }
+
+    /** Resolves Area placement while preserving destination checks and refusal reasons.
+     * @param dockable item to move
+     * @param area requested destination
+     * @return the placement or refusal
+     */
+    private MoveCheck resolveArea(Dockable dockable, DockTarget.Area area) {
+        DockableId id = dockable.getId();
+        List<Group> candidates = java.util.stream.Stream.concat(java.util.stream.Stream.of(tree),
+                floatingWindows.values().stream().map(FloatingWindow::tree))
+                .flatMap(candidate -> candidate.groups(area.id()).stream()).sorted(java.util.Comparator
+                .comparingLong((Group candidate) -> groupActivationOrder.getOrDefault(candidate.id, 0L)).reversed()).toList();
+        MoveCheck rejected = moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id, "Destination does not exist");
+        for (Group candidate : candidates) {
+            MoveCheck result = resolve(dockable, DockTarget.group(candidate.id));
+            if (!(result instanceof MoveCheck.Rejected)) return result;
+            if (candidate == candidates.getFirst()) rejected = result;
+        }
+        return rejected;
+    }
+
+    /** Resolves Group placement while preserving destination checks and refusal reasons.
+     * @param dockable item to move
+     * @param concrete requested destination
+     * @return the placement or refusal
+     */
+    private MoveCheck resolveGroup(Dockable dockable, DockTarget.Group concrete) {
+        DockableId id = dockable.getId();
         Group receiver = group(concrete.id());
         TabPosition position = concrete.position();
         if (receiver == null) return moveRejected(DockFailure.Code.TARGET_NOT_FOUND, id, "Destination does not exist");

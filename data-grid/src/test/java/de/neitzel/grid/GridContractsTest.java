@@ -13,7 +13,7 @@ class GridContractsTest {
     /** Creates the GridContractsTest fixture. */
     GridContractsTest() {}
 
-    /** Checks that text is literal and missing is not empty. */
+    /** Matches percent and underscore literally and distinguishes empty text from a missing cell. */
     @Test
     void textIsLiteralAndMissingIsNotEmpty() {
         assertTrue(
@@ -26,7 +26,7 @@ class GridContractsTest {
         assertFalse(new TextFilter("name", TextFilter.Operator.EQUALS, "ss", false).matches("ß"));
     }
 
-    /** Verifies that the implementation decimals are exact and checklists keep exact text. */
+    /** Distinguishes adjacent integers beyond double precision, ignores decimal scale and preserves text case. */
     @Test
     void decimalsAreExactAndChecklistsKeepExactText() {
         assertTrue(
@@ -54,7 +54,7 @@ class GridContractsTest {
         assertTrue(new MissingFilter("name", false).matches(""));
     }
 
-    /** Checks that query and setup are defensively copied and reject ambiguity. */
+    /** Clearing the input list preserves the query, while duplicate filters and invalid setup values are rejected. */
     @Test
     void queryAndSetupAreDefensivelyCopiedAndRejectAmbiguity() {
         var filters = new ArrayList<FilterCondition>();
@@ -86,7 +86,7 @@ class GridContractsTest {
         assertThrows(IllegalArgumentException.class, () -> new ColumnWidth.Explicit(Double.NaN));
     }
 
-    /** Verifies that the implementation results validate counts but allow disappeared pages. */
+    /** Rejects duplicate rows and inconsistent counts, but accepts an empty page beyond the new total. */
     @Test
     void resultsValidateCountsButAllowDisappearedPages() {
         var row = new GridRow<>(1, "one");

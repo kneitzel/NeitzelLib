@@ -380,7 +380,13 @@ public final class ExternalUciEngine {
     public record Capabilities(String name, String author, int minVariations, int maxVariations,
                                Map<String, Option> options) {
 
-        /** Copies the advertised options into an immutable map. */
+        /** Copies the advertised options into an immutable map.
+         * @param name displayed engine name
+         * @param author engine author, possibly empty
+         * @param minVariations minimum setting
+         * @param maxVariations maximum setting, one for single-line engines
+         * @param options option declarations keyed by case-folded names
+         */
         public Capabilities {
             options = Map.copyOf(options);
         }
@@ -397,7 +403,13 @@ public final class ExternalUciEngine {
      */
     public record Option(String name, String type, int min, int max, List<String> variants) {
 
-        /** Copies any declared combo variants. */
+        /** Copies any declared combo variants.
+         * @param name exact engine spelling
+         * @param type standard option type
+         * @param min lower spin limit, zero for other types
+         * @param max upper spin limit, zero for other types
+         * @param variants supported combo values
+         */
         public Option {
             variants = List.copyOf(variants);
         }

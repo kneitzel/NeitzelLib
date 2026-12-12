@@ -124,6 +124,10 @@ public final class BookPlayer {
         /**
          * Validates the positive sample requirement and depth range.
          *
+         * @param strategy selection mode
+         * @param maximumPly first half-move at which the book is disabled
+         * @param minimumSamples required observations per candidate
+         * @param seed repeatability seed for weighted mode
          * @throws IllegalArgumentException if the settings are invalid
          */
         public Settings {
@@ -168,7 +172,13 @@ public final class BookPlayer {
     public record Decision(Optional<Move> move, List<OpeningBook.Statistics> candidates, Optional<String> version,
                            String reason, Optional<SearchReport> searchResult) {
 
-        /** Copies the candidate list to keep the explanation immutable. */
+        /** Copies the candidate list to keep the explanation immutable.
+         * @param move chosen move if one is available
+         * @param candidates eligible book candidates
+         * @param version book revision when loaded
+         * @param reason policy or reason for leaving the book
+         * @param searchResult fallback search report when search was used
+         */
         public Decision {
             candidates = List.copyOf(candidates);
         }

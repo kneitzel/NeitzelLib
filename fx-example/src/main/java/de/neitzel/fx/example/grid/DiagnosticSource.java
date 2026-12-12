@@ -116,10 +116,12 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
         } catch (RuntimeException error) {
             result.completeExceptionally(error);
             return new QueryExecution<>() {
+                /** {@inheritDoc} */
                 public CompletionStage<PageResult<Long, Product>> result() {
                     return result;
                 }
 
+                /** {@inheritDoc} */
                 public void cancel() {
                     result.cancel(false);
                 }
@@ -165,10 +167,12 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
                             }
                         });
         return new QueryExecution<>() {
+            /** {@inheritDoc} */
             public CompletionStage<PageResult<Long, Product>> result() {
                 return result;
             }
 
+            /** {@inheritDoc} */
             public void cancel() {
                 cancelled.set(true);
                 log.accept("Request " + id + " cancellation requested");

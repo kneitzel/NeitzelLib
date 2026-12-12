@@ -1,8 +1,8 @@
 package de.neitzel.core.io;
 
-import de.neitzel.core.util.ArrayUtils;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -12,10 +12,18 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -25,24 +33,46 @@ import java.util.stream.Collectors;
 @Slf4j
 public class FileUtils {
 
-    /**
-     * Defines a standardized timestamp format for debugging purposes, specifically used for naming
-     * or identifying files with precise timestamps. The format is "yyyy-MM-dd_HH_mm_ss_SSS", which
-     * includes:
-     * - Year in four digits (yyyy)
-     * - Month in two digits (MM)
-     * - Day of the month in two digits (dd)
-     * - Hour in 24-hour format with two digits (HH)
-     * - Minutes in two digits (mm)
-     * - Seconds in two digits (ss)
-     * - Milliseconds in three digits (SSS)
-     * <p>
-     * This ensures timestamps are sortable and easily identifiable.
-     */
-    public static final SimpleDateFormat DEBUG_FILE_TIMESTAMP_FORMAT = new SimpleDateFormat("yyyy-MM-dd_HH_mm_ss_SSS");
+    /** Pattern for sortable file timestamps with millisecond precision. */
+    private static final String DEBUG_FILE_TIMESTAMP_PATTERN = "yyyy-MM-dd_HH_mm_ss_SSS";
 
     /**
-     * Default encoding used for string checks and validations in the application.
+     * Legacy mutable formatter for debug file timestamps.
+     *
+     * @deprecated Use {@link #formatDebugFileTimestamp(Instant)} for UTC, or
+     * {@link #formatDebugFileTimestamp(Instant, ZoneId)} to select a time zone explicitly.
+     */
+    @Deprecated
+    public static final SimpleDateFormat DEBUG_FILE_TIMESTAMP_FORMAT =
+            new SimpleDateFormat(DEBUG_FILE_TIMESTAMP_PATTERN);
+
+    /** Immutable formatter shared by the debug file timestamp methods. */
+    private static final DateTimeFormatter DEBUG_FILE_TIMESTAMP =
+            DateTimeFormatter.ofPattern(DEBUG_FILE_TIMESTAMP_PATTERN, Locale.ROOT);
+
+    /**
+     * Formats a debug file timestamp in UTC.
+     *
+     * @param instant timestamp to format
+     * @return UTC timestamp using the pattern {@code yyyy-MM-dd_HH_mm_ss_SSS}
+     */
+    public static String formatDebugFileTimestamp(Instant instant) {
+        return formatDebugFileTimestamp(instant, ZoneOffset.UTC);
+    }
+
+    /**
+     * Formats a debug file timestamp in the supplied time zone using locale-independent digits.
+     *
+     * @param instant timestamp to format
+     * @param zone time zone in which to express the timestamp
+     * @return timestamp using the pattern {@code yyyy-MM-dd_HH_mm_ss_SSS}
+     */
+    public static String formatDebugFileTimestamp(Instant instant, ZoneId zone) {
+        return DEBUG_FILE_TIMESTAMP.format(instant.atZone(zone));
+    }
+
+    /**
+     * Default fallback encoding for files opened without an explicit encoding.
      * <p>
      * This constant represents the `ISO-8859-15` encoding, which is a standardized
      * character set encoding, commonly used in contexts where backward compatibility
@@ -73,66 +103,117 @@ public class FileUtils {
     }
 
     /**
-     * Determines if the content of the given file is encoded in UTF-8.
+     * Validates the complete file as UTF-8. An empty file or an ASCII-only file is valid UTF-8.
      *
-     * @param file The file to check for UTF-8 encoding. Must not be null.
-     * @return true if the file content is in UTF-8 encoding; false otherwise.
-     * @throws IOException If an I/O error occurs while reading the file.
+     * @param file file whose bytes to validate
+     * @return whether the entire file can be decoded as UTF-8
+     * @throws IOException if the file cannot be opened or read
      */
     public static boolean isUTF8(final File file) throws IOException {
-        return isUTF8(file, DEFAULT_CHECK_ENCODING);
+        return inspectUtf8(file).valid();
     }
 
     /**
-     * Determines whether the given file is encoded in UTF-8.
+     * Validates the file as UTF-8 regardless of the former comparison encoding.
      *
-     * @param file          The file to be checked for UTF-8 encoding.
-     * @param checkEncoding The character encoding to use while checking the file content.
-     * @return true if the file is determined to be encoded in UTF-8; false otherwise.
-     * @throws IOException If an I/O error occurs while reading the file.
+     * @param file file whose bytes to validate
+     * @param checkEncoding former comparison encoding, retained for source compatibility
+     * @return whether the entire file can be decoded as UTF-8
+     * @throws IOException if the file cannot be opened or read
      */
     public static boolean isUTF8(final File file, final String checkEncoding) throws IOException {
+        return isUTF8(file);
+    }
 
-        if (hasUTF8BOM(file)) return true;
+    /**
+     * Indicates whether automatic detection should select UTF-8 over a caller's fallback.
+     *
+     * @param file file whose bytes to inspect
+     * @return whether the file is valid UTF-8 with a BOM or at least one multibyte character
+     * @throws IOException if an I/O error occurs or a UTF-8 BOM precedes malformed input
+     */
+    static boolean shouldReadAsUtf8(File file) throws IOException {
+        Utf8Inspection inspection = inspectUtf8(file);
+        if (inspection.bom() && !inspection.valid()) {
+            throw new IOException("Malformed UTF-8 after byte order mark in " + file);
+        }
+        return inspection.valid() && (inspection.bom() || inspection.multibyte());
+    }
 
-        int BUFFER_SIZE = 1024;
-        char[] buffer = new char[BUFFER_SIZE];
+    /**
+     * Records the encoding evidence found while decoding a file.
+     *
+     * @param valid whether decoding reached the end without malformed input
+     * @param bom whether the file starts with the UTF-8 byte order mark
+     * @param multibyte whether a non-ASCII character was decoded
+     */
+    private record Utf8Inspection(boolean valid, boolean bom, boolean multibyte) {}
 
-        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), checkEncoding)) {
-
-            while (reader.read(buffer, 0, BUFFER_SIZE) > 0) {
-
-                if (
-                        (ArrayUtils.contains(buffer, (char) 0x00C2)) // Part of UTF-8 Characters 0xC2 0xZZ
-                                || (ArrayUtils.contains(buffer, (char) 0x00C3))) { // Part of UTF-8 Characters 0xC3 0xZZ
-                    return true;
+    /**
+     * Decodes the file with a strict decoder that carries partial sequences across buffer boundaries.
+     *
+     * @param file file whose bytes to inspect
+     * @return the observed encoding evidence
+     * @throws IOException if the file cannot be opened or read
+     */
+    private static Utf8Inspection inspectUtf8(File file) throws IOException {
+        try (var input = new BufferedInputStream(new FileInputStream(file))) {
+            boolean bom = consumeUtf8Bom(input);
+            try (var reader = new InputStreamReader(input, StandardCharsets.UTF_8.newDecoder())) {
+                char[] buffer = new char[BUFFER_SIZE];
+                boolean multibyte = false;
+                for (int count; (count = reader.read(buffer)) != -1;) {
+                    for (int i = 0; !multibyte && i < count; i++) {
+                        multibyte = buffer[i] > 0x7f;
+                    }
                 }
-
+                return new Utf8Inspection(true, bom, multibyte);
+            } catch (CharacterCodingException malformed) {
+                return new Utf8Inspection(false, bom, false);
             }
-
-            return false;
-        } catch (IOException ex) {
-            log.error("Exception while reading file.", ex);
-            throw ex;
         }
     }
 
     /**
-     * Checks if the provided file starts with a UTF-8 Byte Order Mark (BOM).
-     * <p>
-     * This method reads the first character of the file using a reader that assumes
-     * UTF-8 encoding and checks if it matches the Unicode Byte Order Mark (U+FEFF).
+     * Checks whether the file starts with a UTF-8 byte order mark.
      *
-     * @param file The file to check for a UTF-8 BOM. Must not be null.
-     * @return true if the file starts with a UTF-8 BOM, false otherwise.
-     * @throws IOException If an input or output exception occurs while reading the file.
+     * @param file file whose first bytes to inspect
+     * @return whether the first three bytes form the UTF-8 byte order mark
+     * @throws IOException if the file cannot be opened or read
      */
     public static boolean hasUTF8BOM(final File file) throws IOException {
-        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-            return reader.read() == 0xFEFF;
-        } catch (IOException ex) {
-            log.error("Exception while reading file.", ex);
-            throw ex;
+        try (var input = new BufferedInputStream(new FileInputStream(file))) {
+            return consumeUtf8Bom(input);
+        }
+    }
+
+    /**
+     * Skips an initial UTF-8 byte order mark and otherwise leaves the byte position unchanged.
+     *
+     * @param input buffered stream positioned at the start of the file
+     * @return whether the mark was consumed
+     * @throws IOException if the prefix cannot be read or the stream cannot reset
+     */
+    private static boolean consumeUtf8Bom(BufferedInputStream input) throws IOException {
+        input.mark(3);
+        if (input.read() == 0xef && input.read() == 0xbb && input.read() == 0xbf) {
+            return true;
+        }
+        input.reset();
+        return false;
+    }
+
+    /**
+     * Resolves an encoding while preserving the stream API's checked failure.
+     * @param name encoding requested by the caller
+     * @return the supported charset
+     * @throws UnsupportedEncodingException for an invalid or unknown name
+     */
+    static Charset encoding(String name) throws UnsupportedEncodingException {
+        try {
+            return Charset.forName(name);
+        } catch (IllegalArgumentException invalid) {
+            throw new UnsupportedEncodingException(name);
         }
     }
 
@@ -146,15 +227,21 @@ public class FileUtils {
      * @param sourceFormat The character encoding of the input file. Must not be null or empty.
      * @param outFile      The output text file to write the converted content to. Must not be null.
      * @param targetFormat The character encoding to be used for the output file. Must not be null or empty.
-     * @throws IOException If an I/O error occurs during reading or writing.
+     * @throws IOException if the paths name the same file, an encoding is unsupported, or reading or writing fails
      */
     public static void convertTextFile(final File inFile, final String sourceFormat, final File outFile, final String targetFormat) throws IOException {
+        if (Files.exists(outFile.toPath()) && Files.isSameFile(inFile.toPath(), outFile.toPath())) {
+            throw new IOException("Source and destination refer to the same file");
+        }
+        // Validate both encodings before opening the destination for writing.
+        Charset source = encoding(sourceFormat);
+        Charset target = encoding(targetFormat);
         char[] buffer = new char[BUFFER_SIZE];
 
         int charsRead, startIndex;
         boolean first = true;
-        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(inFile), sourceFormat);
-             OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(outFile), targetFormat)) {
+        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(inFile), source);
+             OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(outFile), target)) {
 
             while ((charsRead = reader.read(buffer, 0, BUFFER_SIZE)) > 0) {
                 startIndex = 0;
@@ -179,56 +266,58 @@ public class FileUtils {
     }
 
     /**
-     * Creates a universal file reader for the specified file and format.
-     * The method resolves the file using its name and the expected format,
-     * returning an InputStreamReader for reading the file contents.
+     * Opens a file with automatic UTF-8 detection and the supplied fallback.
      *
-     * @param filename       the name of the file to be read.
-     * @param expectedFormat the format expected for the file content.
-     * @return an InputStreamReader for the specified file and format.
-     * @throws IOException if an I/O error occurs while opening or reading the file.
+     * @param filename file to read
+     * @param expectedFormat fallback charset name
+     * @return reader owned by the caller
+     * @throws IOException if detection or opening fails
      */
     public static InputStreamReader createUniversalFileReader(final String filename, final String expectedFormat) throws IOException {
         return createUniversalFileReader(new File(filename), expectedFormat);
     }
 
     /**
-     * Creates a universal file reader for the specified file with an expected format.
-     * This method wraps the given file in an InputStreamReader for consistent character stream manipulation.
+     * Opens a file with automatic UTF-8 detection and the supplied fallback.
      *
-     * @param file           The file to be read. Must not be null.
-     * @param expectedFormat The expected format of the file (e.g., encoding). Must not be null.
-     * @return An InputStreamReader for the specified file, allowing the caller to read the file
-     * with the desired format applied.
-     * @throws IOException If an I/O error occurs during the creation of the reader.
+     * @param file file to read
+     * @param expectedFormat fallback charset name
+     * @return reader owned by the caller
+     * @throws IOException if detection or opening fails
      */
     public static InputStreamReader createUniversalFileReader(final File file, final String expectedFormat) throws IOException {
         return createUniversalFileReader(file, expectedFormat, true);
     }
 
     /**
-     * Creates an InputStreamReader for reading a file, considering the specified encoding format
-     * and whether UTF-8 should be accepted. Handles potential BOM for UTF-8 encoded files.
+     * Opens a reader using the supplied encoding or automatic UTF-8 detection.
+     * With detection enabled, valid UTF-8 with a BOM or multibyte characters takes precedence.
+     * Empty, ASCII-only and malformed input without a BOM uses the fallback. A UTF-8 BOM
+     * followed by malformed bytes is reported as an error. When UTF-8 is selected by either
+     * route, the reader skips an initial UTF-8 BOM.
      *
-     * @param file           The file to be read.
-     * @param expectedFormat The expected encoding format of the file.
-     * @param acceptUTF8     Indicates whether UTF-8 encoding should be accepted if detected.
-     * @return An InputStreamReader for the specified file and encoding.
-     * @throws IOException If there is an error accessing the file or reading its content.
+     * @param file file to read
+     * @param expectedFormat charset name used when UTF-8 detection is disabled or falls back
+     * @param acceptUTF8 whether to detect UTF-8 before choosing a charset
+     * @return reader owned by the caller
+     * @throws IOException if detection or opening fails or the selected charset is unsupported
      */
     public static InputStreamReader createUniversalFileReader(final File file, final String expectedFormat, final boolean acceptUTF8) throws IOException {
-        String encoding = acceptUTF8 && isUTF8(file, expectedFormat)
-                ? "UTF-8"
-                : expectedFormat;
-
-        boolean skipBOM = encoding.equals("UTF-8") && hasUTF8BOM(file);
-
-        InputStreamReader result = new InputStreamReader(new FileInputStream(file), encoding);
-        if (skipBOM) {
-            int BOM = result.read();
-            if (BOM != 0xFEFF) log.error("Skipping BOM but value not 0xFEFF!");
+        Charset charset = acceptUTF8 && shouldReadAsUtf8(file) ? StandardCharsets.UTF_8 : encoding(expectedFormat);
+        var input = new BufferedInputStream(new FileInputStream(file));
+        try {
+            if (charset.equals(StandardCharsets.UTF_8)) {
+                consumeUtf8Bom(input);
+            }
+            return new InputStreamReader(input, charset);
+        } catch (IOException | RuntimeException | Error failure) {
+            try {
+                input.close();
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
         }
-        return result;
     }
 
     /**

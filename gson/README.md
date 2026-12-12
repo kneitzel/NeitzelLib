@@ -11,6 +11,14 @@ revision-aware JSON file store. It reuses core application-directory resolution;
 construction creates no files. FX attachment, failure/conflict recovery and lifecycle
 are documented in the [layout/persistence guide](../fx/docs/data-grid-layout.md).
 
+## Excluding fields from JSON output
+
+When constructing `ExcludeFieldsAdapter` with a `GsonBuilder`, configure
+the delegate's type adapters and options on the builder first. The constructor
+takes a snapshot of those settings. Register the field-excluding adapter on
+the same builder after constructing it. Reads use the captured delegate and
+the field list applies to writes.
+
 ## Native Image
 
 `GridSetupJson` constructs and parses JSON explicitly. Register custom filter

@@ -99,10 +99,12 @@ class DataGridSetupTest {
             var f = new CompletableFuture<PageResult<Integer, String>>();
             pending.add(f);
             return new QueryExecution<>() {
+                /** {@inheritDoc} */
                 public CompletionStage<PageResult<Integer, String>> result() {
                     return f;
                 }
 
+                /** {@inheritDoc} */
                 public void cancel() {}
             };
         }

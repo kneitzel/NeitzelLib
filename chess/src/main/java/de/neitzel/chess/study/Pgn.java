@@ -215,7 +215,10 @@ public final class Pgn {
      */
     public record ImportReport(List<ImportedGame> games, List<ImportProblem> problems) {
 
-        /** Copies both lists before publishing the report. */
+        /** Copies both lists before publishing the report.
+         * @param games valid games in input order
+         * @param problems separate errors for unrecognized records
+         */
         public ImportReport {
             games = List.copyOf(games);
             problems = List.copyOf(problems);

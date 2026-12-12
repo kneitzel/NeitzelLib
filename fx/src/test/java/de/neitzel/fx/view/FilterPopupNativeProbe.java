@@ -140,18 +140,24 @@ public final class FilterPopupNativeProbe {
         VBox content = new VBox(8, editor.view(), date);
         FilterEditor wrapped =
                 new FilterEditor() {
+                    /** {@inheritDoc} */
                     public Parent view() {
                         return content;
                     }
 
+                    /** {@inheritDoc} */
                     public FilterCondition draft() {
                         return editor.draft();
                     }
 
+                    /** Observes validation message.
+                     * @return the read-only property for validation message
+                     */
                     public ReadOnlyStringProperty validationMessageProperty() {
                         return editor.validationMessageProperty();
                     }
 
+                    /** {@inheritDoc} */
                     public void close() {
                         date.hide();
                         editor.close();
