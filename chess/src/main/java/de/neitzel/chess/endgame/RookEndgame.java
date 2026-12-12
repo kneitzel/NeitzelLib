@@ -155,7 +155,10 @@ public final class RookEndgame {
      */
     public record Evidence(Outcome outcome, List<Move> line) {
 
-        /** Captures the line in an immutable list. */
+        /** Captures the line in an immutable list.
+         * @param outcome reference outcome
+         * @param line legal illustrative continuation preserving the outcome
+         */
         public Evidence {
             line = List.copyOf(line);
         }
@@ -172,7 +175,13 @@ public final class RookEndgame {
      */
     public record Plan(Kind kind, Side pawnSide, List<Square> keySquares, Optional<Evidence> evidence, String idea) {
 
-        /** Captures the marked fields in an immutable list. */
+        /** Captures the marked fields in an immutable list.
+         * @param kind detected pattern
+         * @param pawnSide side trying to promote
+         * @param keySquares promotion, bridge or defense targets in actual board coordinates
+         * @param evidence present on a verified example, absent for just a geometric match
+         * @param idea teaching text for the position
+         */
         public Plan {
             keySquares = List.copyOf(keySquares);
         }

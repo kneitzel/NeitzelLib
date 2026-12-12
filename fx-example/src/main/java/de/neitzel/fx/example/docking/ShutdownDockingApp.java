@@ -85,9 +85,11 @@ public final class ShutdownDockingApp extends Application {
         nextOwnership.getItems().setAll(MainWindowCloseMode.values());
         nextOwnership.setValue(MainWindowCloseMode.AUTOMATIC);
         nextOwnership.setConverter(new StringConverter<>() {
+            /** {@inheritDoc} */
             @Override public String toString(MainWindowCloseMode value) {
                 return value == MainWindowCloseMode.AUTOMATIC ? "Library closes main" : "Application closes main";
             }
+            /** {@inheritDoc} */
             @Override public MainWindowCloseMode fromString(String text) { throw new UnsupportedOperationException("Selection only"); }
         });
         quit.setId("quit-workspace"); replace.setId("replace-workspace"); applicationClose.setId("close-application-window");

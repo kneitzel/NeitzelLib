@@ -22,9 +22,15 @@ public final class ToolBarPane extends BorderPane {
     private final ToolBar toolbar = new ToolBar();
     /** Control invoking the toolbar's dismissal callback. */
     private final Button dismiss = new Button("×");
-    /** Exposes whether the dismissal action is available for JavaFX observation and binding. */
+    /**
+     * Exposes whether the dismissal action is available for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final BooleanProperty dismissible = new SimpleBooleanProperty(this, "dismissible");
-    /** Exposes application callback receiving a dismissal request for JavaFX observation and binding. */
+    /**
+     * Exposes application callback receiving a dismissal request for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final ObjectProperty<EventHandler<ActionEvent>> onDismiss =
             new SimpleObjectProperty<>(this, "onDismiss");
 

@@ -207,8 +207,7 @@ class JdbcProductTest {
     void unsupportedAndInvalidSemanticsFailBeforeBorrowing() throws Exception {
         var tracking = new Tracking(catalog.database);
         var source = source(tracking, ProductCatalog::read);
-        for (FilterCondition invalid :
-                List.of(
+        var invalidFilters = List.<FilterCondition>of(
                         new LocalNameLength("name"),
                         new TextFilter("price", TextFilter.Operator.EQUALS, "1", true),
                         new NumericFilter(
@@ -227,9 +226,15 @@ class JdbcProductTest {
                                 new BigDecimal("10000000000"),
                                 null),
                         new ValueFilter("quantity", Set.of(new FilterValue.Text("1")), false),
-                        new MissingFilter("not_mapped", true))) {
-            assertThrows(RuntimeException.class, () -> source.validateFilter(invalid));
-            assertThrows(
+                        new MissingFilter("not_mapped", true));
+        var errors = List.of(UnsupportedOperationException.class, IllegalArgumentException.class,
+                ArithmeticException.class, ArithmeticException.class, IllegalArgumentException.class,
+                IllegalArgumentException.class, IllegalArgumentException.class);
+        for (int i = 0; i < invalidFilters.size(); i++) {
+            var invalid = invalidFilters.get(i);
+            var expected = errors.get(i);
+            assertThrowsExactly(expected, () -> source.validateFilter(invalid));
+            var async = assertThrows(
                     ExecutionException.class,
                     () ->
                             result(
@@ -238,6 +243,7 @@ class JdbcProductTest {
                                             List.of(invalid),
                                             List.of(),
                                             new PageRequest.Paged(0, 50))));
+            assertEquals(expected, async.getCause().getClass());
         }
         assertEquals(0, tracking.opened.get());
         assertThrows(

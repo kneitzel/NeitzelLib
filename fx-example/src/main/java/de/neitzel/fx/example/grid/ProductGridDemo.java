@@ -33,7 +33,7 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
     /** Product data sources owned by the running example. */
     public final ProductCatalog catalog;
     /** Scheduler for delayed fixture or demo operations. */
-    private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledExecutorService clock;
     /** Source used for the corresponding local or JDBC execution path. */
     private final DiagnosticSource memory;
     /** Source used for the corresponding local or JDBC execution path. */
@@ -54,6 +54,16 @@ public final class ProductGridDemo extends VBox implements AutoCloseable {
      * @param setupFile file used to persist this example's grid settings
      */
     public ProductGridDemo(ProductCatalog catalog, Path setupFile) {
+        this(catalog, setupFile, Executors.newSingleThreadScheduledExecutor());
+    }
+
+    /** Creates the demo with an owned scheduler for its diagnostic completions.
+     * @param catalog sources displayed by the grid
+     * @param setupFile saved grid settings
+     * @param clock scheduler shut down when the demo closes
+     */
+    ProductGridDemo(ProductCatalog catalog, Path setupFile, ScheduledExecutorService clock) {
+        this.clock = clock;
         this.catalog = catalog;
         this.setupFile = setupFile;
         setSpacing(8);

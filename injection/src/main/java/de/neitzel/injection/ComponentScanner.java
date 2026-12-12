@@ -30,25 +30,12 @@ import org.reflections.Reflections;
  * </ul>
  * <p>
  * The result is a mapping from injectable types to {@link ComponentData} describing how to create
- * and inject the corresponding component.
+ * and inject the corresponding component. Discovered components use {@link Scope#SINGLETON}.
+ * The result collections are mutable and access is unsynchronized.
  */
 public class ComponentScanner {
 
-    /**
-     * A set that stores classes annotated with {@code @Component}, representing
-     * FXML-compatible components detected during the scanning process.
-     * These components are used as part of the dependency injection mechanism
-     * within the {@code InjectableComponentScanner}.
-     * <p>
-     * The {@code fxmlComponents} set is populated during the component scanning
-     * phase by identifying all classes within a specified package hierarchy
-     * annotated with the {@code @Component} annotation. These classes serve
-     * as the primary source for further analysis, resolution, and instantiation
-     * in the scanning workflow.
-     * <p>
-     * This field is immutable, ensuring thread safety and consistent state
-     * throughout the lifetime of the {@code InjectableComponentScanner}.
-     */
+    /** Candidate classes supplied explicitly or discovered via Singleton and Named. */
     private final Set<Class<?>> components = new HashSet<>();
 
     /**
@@ -124,8 +111,8 @@ public class ComponentScanner {
     private final Map<Class<?>, ComponentData> instantiableComponents = new HashMap<>();
 
     /**
-     * Initializes a new instance of the {@code InjectableComponentScanner} class, which scans for injectable
-     * components within the specified base package and resolves the set of recognizable and instantiable components.
+     * Scans the base package for types annotated with {@link Named} or {@link Singleton}
+     * and resolves their construction and injection plans.
      *
      * @param basePackage the base package to scan for injectable components
      */

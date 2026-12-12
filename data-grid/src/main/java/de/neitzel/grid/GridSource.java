@@ -55,10 +55,12 @@ public interface GridSource<K, T> {
                             new UnsupportedOperationException(
                                     "Source does not support guarded All execution"));
             return new QueryExecution<>() {
+                /** {@inheritDoc} */
                 public CompletionStage<PageResult<K, T>> result() {
                     return failure;
                 }
 
+                /** {@inheritDoc} */
                 public void cancel() {}
             };
         }

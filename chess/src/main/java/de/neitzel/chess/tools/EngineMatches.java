@@ -183,7 +183,13 @@ public final class EngineMatches {
      */
     public record Player(String name, String revision, int threads, Map<String, String> configuration, Engine engine) {
 
-        /** Copies configuration metadata and validates the thread count. */
+        /** Copies configuration metadata and validates the thread count.
+         * @param name displayed name
+         * @param revision implementation revision
+         * @param threads engine thread setting
+         * @param configuration switches and settings
+         * @param engine configured search implementation
+         */
         public Player {
             configuration = Map.copyOf(configuration);
             if (threads < 1) {
@@ -201,7 +207,11 @@ public final class EngineMatches {
      */
     public record Opening(String label, Position start, List<Move> moves) {
 
-        /** Captures the prescribed moves in order. */
+        /** Captures the prescribed moves in order.
+         * @param label named opening or regression position
+         * @param start starting position
+         * @param moves prescribed legal opening moves
+         */
         public Opening {
             moves = List.copyOf(moves);
         }
@@ -217,7 +227,12 @@ public final class EngineMatches {
      */
     public record Schedule(String dataVersion, List<Opening> openings, SearchLimits limits, int maximumPlies) {
 
-        /** Captures the openings and validates the nonnegative cap. */
+        /** Captures the openings and validates the nonnegative cap.
+         * @param dataVersion fixture or opening schedule version
+         * @param openings openings in deterministic order
+         * @param limits identical move limits for each engine
+         * @param maximumPlies maximum searched moves after the opening
+         */
         public Schedule {
             openings = List.copyOf(openings);
             if (maximumPlies < 1) {
@@ -240,7 +255,15 @@ public final class EngineMatches {
     public record Played(String opening, Side firstSide, List<Move> moves, Optional<GameResult> outcome,
                          String unfinished, long firstNanos, long secondNanos) {
 
-        /** Retains the exact chronological move list. */
+        /** Retains the exact chronological move list.
+         * @param opening opening label
+         * @param firstSide color of the first engine
+         * @param moves actual played moves, including prescribed opening
+         * @param outcome official result, if reached
+         * @param unfinished reason for an incomplete game
+         * @param firstNanos observed time of the first engine
+         * @param secondNanos observed time of the second engine
+         */
         public Played {
             moves = List.copyOf(moves);
         }
@@ -282,7 +305,14 @@ public final class EngineMatches {
     public record Report(Player first, Player second, Schedule schedule, List<Played> games, Summary summary,
                          Optional<Interval> interval) {
 
-        /** Captures the immutable chronological game reports. */
+        /** Captures the immutable chronological game reports.
+         * @param first reported engine
+         * @param second opposing engine
+         * @param schedule data and common limits
+         * @param games outcomes in pair order
+         * @param summary wins, draws, losses, missing outcomes and clock flags
+         * @param interval uncertainty based on completed pairs
+         */
         public Report {
             games = List.copyOf(games);
         }

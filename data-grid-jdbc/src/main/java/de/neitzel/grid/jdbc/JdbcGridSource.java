@@ -188,6 +188,9 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
                             execution.check();
                             execution.result.complete(
                                     execute(execution, query, options, where, rows, parameters));
+                        } catch (Error failure) {
+                            execution.result.completeExceptionally(failure);
+                            throw failure;
                         } catch (Exception failure) {
                             execution.result.completeExceptionally(failure);
                         }

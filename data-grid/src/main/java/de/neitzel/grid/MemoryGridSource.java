@@ -177,6 +177,9 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
                             result.complete(
                                     new PageResult<>(
                                             query.page(), rows, OptionalLong.of(count), hasNext));
+                        } catch (Error failure) {
+                            result.completeExceptionally(failure);
+                            throw failure;
                         } catch (RuntimeException failure) {
                             result.completeExceptionally(failure);
                         }
@@ -185,10 +188,12 @@ public final class MemoryGridSource<K, T> implements GridSource<K, T> {
             result.completeExceptionally(failure);
         }
         return new QueryExecution<>() {
+            /** {@inheritDoc} */
             public CompletionStage<PageResult<K, T>> result() {
                 return result;
             }
 
+            /** {@inheritDoc} */
             public void cancel() {
                 cancelled.set(true);
                 result.completeExceptionally(new CancellationException("Superseded query"));

@@ -248,14 +248,17 @@ class GridConfigurationTest {
         var backing = new MemoryStore();
         GridSetupStore store =
                 new GridSetupStore() {
+                    /** {@inheritDoc} */
                     public Stored load(Key key) {
                         return backing.load(key);
                     }
 
+                    /** {@inheritDoc} */
                     public String revision(Key key) {
                         return backing.revision(key);
                     }
 
+                    /** {@inheritDoc} */
                     public String save(Key key, String revision, GridSetup setup)
                             throws IOException {
                         entered.countDown();

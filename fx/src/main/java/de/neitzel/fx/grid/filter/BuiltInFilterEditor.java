@@ -140,6 +140,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
             for (var op : NumericFilter.Operator.values()) operator.getItems().add(op.name());
         else for (var op : TextFilter.Operator.values()) operator.getItems().add(op.name());
         mode.setConverter(new javafx.util.StringConverter<>() {
+            /** {@inheritDoc} */
             @Override public String toString(String value) {
                 if (value == null) return "";
                 return messages.text(switch (value) {
@@ -148,12 +149,15 @@ public final class BuiltInFilterEditor implements FilterEditor {
                     default -> "mode." + value;
                 });
             }
+            /** {@inheritDoc} */
             @Override public String fromString(String value) { throw new UnsupportedOperationException(); }
         });
         operator.setConverter(new javafx.util.StringConverter<>() {
+            /** {@inheritDoc} */
             @Override public String toString(String value) {
                 return value == null ? "" : messages.text("op." + value);
             }
+            /** {@inheritDoc} */
             @Override public String fromString(String value) { throw new UnsupportedOperationException(); }
         });
         operator.setValue("EQUALS");

@@ -99,7 +99,10 @@ public final class GameArchive {
      */
     public record Entry(UUID id, Map<String, String> tags) {
 
-        /** Copies the metadata for independent index queries. */
+        /** Copies the metadata for independent index queries.
+         * @param id document identity, independent of player names
+         * @param tags PGN metadata fields without loading the game tree
+         */
         public Entry {
             tags = Map.copyOf(tags);
         }
@@ -161,7 +164,10 @@ public final class GameArchive {
      */
     public record Index(List<Entry> entries, List<Unreadable> unreadable) {
 
-        /** Captures the rebuild result in immutable lists. */
+        /** Captures the rebuild result in immutable lists.
+         * @param entries verified metadata
+         * @param unreadable malformed or inaccessible archive files
+         */
         public Index {
             entries = List.copyOf(entries);
             unreadable = List.copyOf(unreadable);

@@ -66,6 +66,11 @@ class FilterCandidatesTest {
      */
     @Test
     void sourceWideRespectsOtherFiltersAndClosingCancelsPendingWork() throws Exception {
+        /** Row used to distinguish candidate values across filter groups.
+         * @param id row key
+         * @param value candidate label
+         * @param group grouping key
+         */
         record Item(long id, String value, long group) {}
         var jobs = new ArrayDeque<Runnable>();
         var data =

@@ -47,7 +47,10 @@ public final class TraySupport implements AutoCloseable {
     private final Runnable quit;
     /** JavaFX implicit-exit setting to restore after removing tray integration. */
     private final boolean previousImplicitExit;
-    /** Exposes whether the requested observation is supported for JavaFX observation and binding. */
+    /**
+     * Exposes whether the requested observation is supported for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread. Closing tray support resets it to false.
+     */
     private final ReadOnlyBooleanWrapper available = new ReadOnlyBooleanWrapper(false);
     /** Event handler coordinating closure of this detached window. */
     private final EventHandler<WindowEvent> closeHandler;

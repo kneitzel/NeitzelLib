@@ -72,7 +72,10 @@ public final class FilterPopup implements AutoCloseable {
     private final Popup popup = new Popup();
     /** Exception explaining the unsuccessful operation. */
     private final Label error = new Label();
-    /** Observable disposal failure exposed to JavaFX bindings. */
+    /**
+     * Observable disposal failure exposed to JavaFX bindings.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<RuntimeException> disposalFailure =
             new ReadOnlyObjectWrapper<>();
     /** Root node of the owned presentation or layout subtree. */

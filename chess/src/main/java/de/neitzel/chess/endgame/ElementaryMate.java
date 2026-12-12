@@ -138,7 +138,11 @@ public final class ElementaryMate {
      */
     public record Plan(Side winner, int distance, List<Step> steps) {
 
-        /** Captures the steps in an immutable list. */
+        /** Captures the steps in an immutable list.
+         * @param winner side with the extra piece
+         * @param distance number of half-moves to mate
+         * @param steps deterministic principal variation
+         */
         public Plan {
             steps = List.copyOf(steps);
         }

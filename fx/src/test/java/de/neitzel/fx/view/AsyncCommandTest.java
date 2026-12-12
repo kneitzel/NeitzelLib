@@ -60,6 +60,7 @@ class AsyncCommandTest {
                 assertEquals(RUNNING, command.get().getState().phase());
                 queue.execute(action);
             }, () -> new Task<String>() {
+                /** {@inheritDoc} */
                 @Override
                 protected String call() {
                     calls.incrementAndGet();
@@ -295,6 +296,7 @@ class AsyncCommandTest {
      */
     private static Task<String> task(Callable<String> work) {
         return new Task<>() {
+            /** {@inheritDoc} */
             @Override
             protected String call() throws Exception {
                 return work.call();

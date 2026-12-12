@@ -34,12 +34,37 @@ domain or usable under a license compatible with this project's license.
 
 Core utilities, including [foreground desktop observations](core/docs/foreground-detection.md)
 using JNA for optional native desktop integration, and [native application configuration folders](core/docs/application-directories.md). Use [ImageScaler.fitOpaque](core/docs/image-fitting.md) to fit images within bounds and composite transparent pixels onto a background.
-See [configuration files and application resources](core/docs/configuration.md) for path
-precedence and consumer-owned SQL and translation resources.
+See the configuration guide for path precedence, charset detection, typed
+properties and consumer-owned SQL and translation resources. [Configuration files
+and application resources](core/docs/configuration.md)
+
+`ArgumentProvider.next()` throws `NoSuchElementException` when exhausted.
+Callers that previously used a null return as an end marker should use
+`hasNext()` before advancing. A null array element is a value.
+`peek()` leaves the cursor in place and returns null at the end.
+
+```java
+while (provider.hasNext()) {
+    String argument = provider.next();
+    // Process the argument.
+}
+```
+
+For debug file names, use `FileUtils.formatDebugFileTimestamp(instant)` for UTC
+or `FileUtils.formatDebugFileTimestamp(instant, zone)` for a specific zone.
+Both methods are thread-safe and return timestamps in
+`yyyy-MM-dd_HH_mm_ss_SSS` format with locale-independent digits.
+`DEBUG_FILE_TIMESTAMP_FORMAT` is deprecated.
 
 ### encryption
 
 Some encryption classes that use format-preserving-encryption.
+
+`FF1Encryption.encrypt` and `decrypt` throw `IllegalArgumentException`
+when the input contains a character outside the configured alphabet. Both
+return `null` for null input. With `ignoreToShortStrings` enabled, inputs
+shorter than the configured minimum pass through unchanged before alphabet
+validation.
 
 **Important** This is not for production use! Please use secure encryption in production!
 

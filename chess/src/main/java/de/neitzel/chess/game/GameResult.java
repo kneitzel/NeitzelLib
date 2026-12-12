@@ -16,6 +16,8 @@ public record GameResult(Optional<Side> winner, Reason reason) {
     /**
      * Validates the relationship between the winner and the reason.
      *
+     * @param winner winning side, empty for a draw
+     * @param reason rule or action that ended the game
      * @throws NullPointerException if a component is null
      * @throws IllegalArgumentException if the outcome does not match the reason
      */

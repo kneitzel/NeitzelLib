@@ -20,6 +20,7 @@ public class VisitForm extends VBox {
      * Returns the model property Repeat sets.
      * <p>
      * The visit this form edits. Repeat sets it once.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 

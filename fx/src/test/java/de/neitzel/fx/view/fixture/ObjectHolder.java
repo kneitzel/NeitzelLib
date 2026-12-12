@@ -12,7 +12,10 @@ public class ObjectHolder extends Pane {
     /** Creates the ObjectHolder fixture. */
     public ObjectHolder() {}
 
-    /** The value a direct binding writes. */
+    /**
+     * The value a direct binding writes.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final ObjectProperty<Object> value = new SimpleObjectProperty<>(this, "value");
 
     public ObjectProperty<Object> valueProperty() {

@@ -30,12 +30,16 @@ public class ReadableSourcesController {
         private int evaluations;
         /**
          * Exposes sample control demonstrating this presentation state in the theme gallery for JavaFX observation and binding.
+         * The public property is read-only and is observed on the JavaFX application thread.
          */
         private final BooleanBinding disabled = Bindings.createBooleanBinding(() -> {
             evaluations++;
             return choices.isEmpty();
         }, choices);
-        /** Exposes human-readable label displayed for the content for JavaFX observation and binding. */
+        /**
+         * Exposes human-readable label displayed for the content for JavaFX observation and binding.
+         * The public property is read-only and is observed on the JavaFX application thread.
+         */
         private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper("First");
 
         /**

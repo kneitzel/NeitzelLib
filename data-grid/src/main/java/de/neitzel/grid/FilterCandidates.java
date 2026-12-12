@@ -161,10 +161,12 @@ public final class FilterCandidates {
         Objects.requireNonNull(capture);
         Objects.requireNonNull(executor);
         return new Provider() {
+            /** {@inheritDoc} */
             public Set<Scope> scopes() {
                 return supported;
             }
 
+            /** {@inheritDoc} */
             public Session open(Context context) {
                 if (!supported.contains(context.scope()))
                     throw new UnsupportedOperationException(
@@ -173,9 +175,12 @@ public final class FilterCandidates {
                         new java.util.concurrent.atomic.AtomicReference<>(
                                 Objects.requireNonNull(capture.apply(context)));
                 return new Session() {
+                    /** Whether the candidate session has stopped accepting requests. */
                     private boolean closed;
+                    /** Candidate requests awaiting completion or cancellation. */
                     private final Set<CompletableFuture<Batch>> pending = new HashSet<>();
 
+                    /** {@inheritDoc} */
                     public synchronized CompletionStage<Batch> load(Request request) {
                         if (closed) throw new IllegalStateException("Candidate session closed");
                         if (!context.equals(request.context()))
@@ -231,6 +236,7 @@ public final class FilterCandidates {
                         return future;
                     }
 
+                    /** {@inheritDoc} */
                     public synchronized void close() {
                         closed = true;
                         captured.set(null);

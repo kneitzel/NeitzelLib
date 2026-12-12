@@ -56,6 +56,9 @@ public final class PgnCorpus {
         /**
          * Validates reproducible, single-line provenance values.
          *
+         * @param source public origin of the input
+         * @param license explicit license identifier, such as CC0-1.0
+         * @param minimumElo required rating for both sides, or zero to ignore rating
          * @throws IllegalArgumentException if the origin is relative, the license is invalid or Elo is negative
          */
         public Options {

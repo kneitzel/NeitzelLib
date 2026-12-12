@@ -34,7 +34,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private TableResults<K, T> renderer;
     /** Serializes query changes, edit guards and asynchronous results. */
     private GridCoordinator<K, T> coordinator;
-    /** Exposes current immutable operation status for JavaFX observation and binding. */
+    /**
+     * Exposes current immutable operation status for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<GridCoordinator.State<K, T>> state =
             new ReadOnlyObjectWrapper<>();
     /** Announces the current query state, page and visible result count. */
@@ -63,6 +66,7 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private Map<Integer, java.util.function.UnaryOperator<GridSetup>> setupMigrations = Map.of();
     /**
      * Exposes adjustments needed to restore the saved setup against the current schema for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyObjectWrapper<List<String>> restorationAdjustments =
             new ReadOnlyObjectWrapper<>(List.of());
@@ -76,7 +80,10 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     private FilterPopup.Options filterPopupOptions = FilterPopup.Options.defaults();
     /** Active popup owning the current filter-editing draft. */
     private FilterPopup filterPopup;
-    /** Observable filter disposal failure exposed to JavaFX bindings. */
+    /**
+     * Observable filter disposal failure exposed to JavaFX bindings.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<RuntimeException> filterDisposalFailure =
             new ReadOnlyObjectWrapper<>();
     /** Guards against reentrant updates while applying changes to the live view. */
@@ -106,9 +113,13 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
      * Observes effective visibility changes, which are independent of saved grid setups.
      * <p>
      * Observable column visibility revision exposed to JavaFX bindings.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyLongWrapper columnVisibilityRevision = new ReadOnlyLongWrapper();
-    /** Exposes revision identifying the last committed grid state for JavaFX observation and binding. */
+    /**
+     * Exposes revision identifying the last committed grid state for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyLongWrapper committedRevision = new ReadOnlyLongWrapper();
     /** Initial definition of group columns and expansion policy. */
     private List<String> defaultGrouping = List.of();
@@ -170,19 +181,35 @@ public final class DataGrid<K, T> extends VBox implements AutoCloseable {
     /** Grid selection observed by the fixture controller. */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
-    /** Exposes stable identity of the selected row for JavaFX observation and binding. */
+    /**
+     * Exposes stable identity of the selected row for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
-    /** Exposes model represented by the selected row for JavaFX observation and binding. */
+    /**
+     * Exposes model represented by the selected row for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
-    /** Exposes stable identities included in the current selection for JavaFX observation and binding. */
+    /**
+     * Exposes stable identities included in the current selection for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyListWrapper<K> selectedKeys = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
-    /** Exposes models represented by the selected rows for JavaFX observation and binding. */
+    /**
+     * Exposes models represented by the selected rows for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyListWrapper<T> selectedElements = new ReadOnlyListWrapper<>(
             FXCollections.emptyObservableList());
-    /** Exposes policy for choosing one or several rows for JavaFX observation and binding. */
+    /**
+     * Exposes policy for choosing one or several rows for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final ObjectProperty<RowSelectionMode> selectionMode =
             new SimpleObjectProperty<>(this, "selectionMode", RowSelectionMode.SINGLE) {
+                /** {@inheritDoc} */
                 @Override public void set(RowSelectionMode value) {
                     requireFx();
                     if (closed) throw new IllegalStateException("Grid is closed");

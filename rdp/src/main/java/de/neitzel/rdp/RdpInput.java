@@ -22,7 +22,11 @@ public sealed interface RdpInput {
      * @param pressed whether this is a press or repeat
      */
     record Key(int code, KeyPrefix prefix, boolean pressed) implements RdpInput {
-        /** Checks the code and prefix. */
+        /** Checks the code and prefix.
+         * @param code one-byte Scan 1 make code
+         * @param prefix extended-key prefix
+         * @param pressed whether this is a press or repeat
+         */
         public Key {
             if (code < 0 || code > 255) {
                 throw new IllegalArgumentException("Invalid scan code");
@@ -39,7 +43,9 @@ public sealed interface RdpInput {
         /** Maximum committed text length in UTF-16 code units per queued action. */
         static final int MAX_CODE_UNITS = 512;
 
-        /** Requires text. */
+        /** Requires text.
+         * @param text committed text
+         */
         public Text {
             Objects.requireNonNull(text);
             if (text.isEmpty() || text.length() > MAX_CODE_UNITS) {
@@ -93,7 +99,12 @@ public sealed interface RdpInput {
      * @param pressed whether this is a press
      */
     record Click(int x, int y, Button button, boolean pressed) implements RdpInput {
-        /** Requires a button. */
+        /** Requires a button.
+         * @param x horizontal coordinate in remote pixels
+         * @param y vertical coordinate in remote pixels
+         * @param button remote button
+         * @param pressed whether this is a press
+         */
         public Click {
             Objects.requireNonNull(button);
         }
@@ -104,7 +115,9 @@ public sealed interface RdpInput {
      * @param delta signed rotation to encode across one or more events
      */
     record Wheel(int delta) implements RdpInput {
-        /** Bounds each local rotation batch to 120 detents. */
+        /** Bounds each local rotation batch to 120 detents.
+         * @param delta signed rotation to encode across one or more events
+         */
         public Wheel {
             if (delta == 0 || delta < -14400 || delta > 14400) {
                 throw new IllegalArgumentException("Invalid wheel rotation");

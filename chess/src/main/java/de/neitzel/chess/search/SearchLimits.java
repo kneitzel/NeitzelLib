@@ -19,6 +19,10 @@ public record SearchLimits(int maxDepth, long maxNodes, Duration time, Duration 
     /**
      * Validates that limits fit the supported depth and monotonic clock range.
      *
+     * @param maxDepth maximum completed depth in half-moves
+     * @param maxNodes maximum visited search nodes, including quiescence nodes
+     * @param time total time allowance, including the reserve
+     * @param reserve part of the allowance left for reporting and scheduling
      * @throws IllegalArgumentException if a limit is negative or exceeds the supported range
      * @throws NullPointerException if a duration is null
      */

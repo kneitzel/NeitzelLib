@@ -6,6 +6,17 @@ Modules contribute public `ViewModelRegistry` marker services annotated with rep
 
 `ViewModelDefaults.select` checks duplicate/conflicting defaults, finds the most-specific applicable Model declaration, and requires an explicit override to extend the corresponding generated base. No declaration preserves generic/default replacement behavior. A compatible explicit request takes precedence before creation. Existing instances are reused for a requested superclass/interface that they satisfy; incompatible requests fail. Nested lazy loading uses the same registry and identity table as direct loading. Failed subclass construction removes its partially registered instance.
 
+Construction selects the unique most specific declared single-argument constructor
+that accepts the runtime Model. If several incomparable parameter types remain,
+`IllegalArgumentException` names the Model, the ViewModel and the competing
+signatures in sorted order. Declare a constructor accepting the concrete Model
+type to resolve the ambiguity.
+
+The selected Model context is bound for the duration of the constructor call.
+Nested construction may bind a different context, and returning or throwing
+restores the outer binding. The base `ViewModel` constructor uses the legacy
+context when called without a binding.
+
 Native Image consumers of generated ViewModels package the Designer processor's
 reachability contribution with their Models and registry. The runtime still
 uses JavaBean accessor discovery and selects a declared constructor accepting
@@ -14,7 +25,7 @@ generated classes and configured defaults. Application-selected ViewModels
 outside that configuration supply their own constructor metadata. [Designer
 metadata output and archived qualification](https://github.com/kneitzel/NeitzelFXDesigner/blob/main/docs/generated-viewmodels.md#native-image-metadata)
 
-Generated Java source and compiler integration live in NeitzelFXDesigner; its [generation guide](https://github.com/kneitzel/NeitzelFXDesigner/src/branch/main/docs/user-guide/generation.md) explains processor setup, generated defaults and reviewed FXML creation. This library API is a development snapshot, not a published release. Runtime regressions cover stored identity/write-back, cycles, null children, Messages, compatible/incompatible requests, most-specific defaults, provider non-execution, conflicting contributions and constructor failure cleanup. Existing ungenerated Model and Component tests remain required.
+Generated Java source and compiler integration live in NeitzelFXDesigner; its [generation guide](https://github.com/kneitzel/NeitzelFXDesigner/blob/main/docs/user-guide/generation.md) explains processor setup, generated defaults and reviewed FXML creation. The first published FX artifact containing the registry SPI is [de.neitzel.lib:fx:1.0](https://gitea.neitzel.de/api/packages/konrad/maven/de/neitzel/lib/fx/1.0/fx-1.0.jar). Runtime regressions cover stored identity/write-back, cycles, null children, Messages, compatible/incompatible requests, most-specific defaults, provider non-execution, conflicting contributions and constructor failure cleanup. Existing ungenerated Model and Component tests remain required.
 
 ## What a generated class represents
 

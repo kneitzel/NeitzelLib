@@ -1,6 +1,7 @@
 package de.neitzel.core.commandline;
 
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 /**
  * The ArgumentProvider class is a helper utility for iterating over an array
@@ -24,10 +25,7 @@ public class ArgumentProvider implements Iterator<String> {
     /**
      * Tracks the current position within an array of arguments.
      * This variable is used to index into the arguments array, enabling sequential access
-     * to command-line tokens. It is incremented as arguments are processed or retrieved
-     * using methods such as {@code next()} or {@code peek()} in the {@link ArgumentProvider}
-     * class. Its value starts at 0 and increases until it reaches the length of the provided
-     * arguments array, at which point iteration ends.
+     * to command-line tokens. Only {@link #next()} advances this position.
      */
     private int current = 0;
 
@@ -60,7 +58,8 @@ public class ArgumentProvider implements Iterator<String> {
      * Returns the next argument in the sequence without advancing the iterator.
      * If there are no more arguments available, this method returns null.
      *
-     * @return the next argument in the sequence or null if no arguments are available
+     * @return the next argument, or {@code null} if exhausted
+     * @see #hasNext()
      */
     public String peek() {
         if (!hasNext()) return null;
@@ -72,21 +71,20 @@ public class ArgumentProvider implements Iterator<String> {
      *
      * @return true if there are additional arguments available; false otherwise.
      */
+    @Override
     public boolean hasNext() {
         return current < arguments.length;
     }
 
     /**
-     * Retrieves the next argument in the sequence.
-     * If no more arguments are available, returns {@code null}.
+     * Consumes and returns the next argument. Use {@link #hasNext()} to test for exhaustion.
      *
-     * @return the next argument as a {@code String}, or {@code null} if no further arguments are available
+     * @return the next array element, which may be {@code null}
+     * @throws NoSuchElementException if there are no arguments left
      */
+    @Override
     public String next() {
-        if (!hasNext()) return null;
-
-        String result = arguments[current];
-        current++;
-        return result;
+        if (!hasNext()) throw new NoSuchElementException("No arguments remaining");
+        return arguments[current++];
     }
 }

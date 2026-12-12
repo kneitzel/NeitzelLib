@@ -9,7 +9,7 @@
 | `jmap.quota`, `jmap.sharing`, `jmap.contacts`, `jmap.sieve` | Optional standard extensions for Quota (RFC 9425), Principals and sharing notifications (RFC 9670), Contacts (RFC 9610) and Sieve (RFC 9661). Discover support for the selected account before use. |
 | `jmap.stalwart.directory`, `jmap.stalwart.management` | Stalwart registry objects under `urn:stalwart:jmap`. `StalwartDirectory` reads domain relationships. `StalwartManagement`, `RegistryWriter` and `StalwartTelemetry` expose operations with their own rights, schema constraints and outcomes. |
 | `stalwart.http` | Stalwart HTTP endpoints for native sign-in, identity and grants, schema, health and server-side MX diagnostics. `StalwartAccess` selects the corresponding HTTP operation. |
-| `imap` | IMAPS folder polling and new-message events through `ImapAccountMonitor`. |
+| `imap` | [IMAPS folder polling and new-message events](#imaps-account-monitoring) through `ImapAccountMonitor`. |
 | `http` | Shared HTTP infrastructure such as the event-stream parser. |
 
 The JavaDoc identifies the protocol origin and applicable capability on the API types.
@@ -19,10 +19,10 @@ The Stalwart adapter was qualified against the 1.2.1 Community schema. Read cove
 
 From the NeitzelLib root, run `./mvnw -pl net -am clean verify` to compile the
 library, run its tests and attach the API documentation. The build expands Lombok
-during `generate-sources`, preserving the fluent JMAP accessors and their protocol
+during `process-classes`, preserving the fluent JMAP accessors and their protocol
 descriptions in the generated documentation. To also inspect private members,
-run `./mvnw -pl net javadoc:javadoc -Dshow=private`. Generate the test
-documentation separately with `./mvnw -pl net test-compile javadoc:test-javadoc -Dshow=private`.
+run `./mvnw -pl net -am process-classes javadoc:javadoc -Dshow=private`. Generate the test
+documentation separately with `./mvnw -pl net -am test-compile javadoc:test-javadoc -Dshow=private`.
 
 ## Connect to a JMAP server
 
@@ -394,6 +394,17 @@ uses the JDK trust configuration. The
 [archived HTTP fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/jmap-http/README.md) covers
 discovery credentials, error envelopes, blobs, schema changes and TLS
 verification on Linux ARM64.
+
+## IMAPS account monitoring
+
+`ImapAccountMonitor` opens an IMAPS store. Leave the protocol unset or blank
+to use the default, or set it to `imaps` in any letter case. Other values cause
+`IllegalArgumentException` before connecting. Change existing configurations
+that specify `imap` to `imaps` or leave the field blank.
+
+Each monitor creates its own JavaMail session from a snapshot of the JVM
+`mail.*` settings. Set options such as `mail.imaps.port` before constructing
+the monitor. The session sets its own `mail.store.protocol` to `imaps`.
 
 ## IMAPS in Native Image
 

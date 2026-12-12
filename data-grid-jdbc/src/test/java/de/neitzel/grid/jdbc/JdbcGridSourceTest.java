@@ -1,5 +1,7 @@
 package de.neitzel.grid.jdbc;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -14,6 +16,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
@@ -78,4 +81,26 @@ final class JdbcGridSourceTest {
                 List.of(JdbcColumn.text("name", "name", "name_key")),
                 row -> new GridRow<>(row.getLong("id"), row.getString("name")), 5, 5);
     }
+    /** A mapper error on a worker reaches both the query's future and the worker's error handler.
+     * @throws Exception if the database fixture or worker cannot be started
+     */
+    @Test
+    void completesAfterMapperError() throws Exception {
+        var failure = new AssertionError("mapper");
+        var uncaught = new CompletableFuture<Throwable>();
+        var worker = Thread.ofPlatform().uncaughtExceptionHandler((thread, error) -> uncaught.complete(error));
+        var h2 = new JdbcDataSource();
+        h2.setURL("jdbc:h2:mem:" + UUID.randomUUID());
+        try (var connection = h2.getConnection(); var schema = connection.createStatement()) {
+            schema.execute("create table products(id bigint primary key, name varchar, name_key varchar)");
+            schema.execute("insert into products values (1,'one','one')");
+            var source = new JdbcGridSource<Long, String>(h2, worker::start, JdbcDialect.h2(), "products", "id",
+                    List.of(JdbcColumn.text("name", "name", "name_key")), row -> { throw failure; }, 5, 5);
+            var result = source.query(new GridQuery(List.of(), List.of(), new PageRequest.Paged(0, 1))).result();
+            assertSame(failure, assertThrows(ExecutionException.class,
+                    () -> result.toCompletableFuture().get(5, TimeUnit.SECONDS)).getCause());
+            assertSame(failure, uncaught.get(5, TimeUnit.SECONDS));
+        }
+    }
+
 }

@@ -18,6 +18,7 @@ public final class DataGridSelection<K, T> implements AutoCloseable {
      * Returns one read-only observable containing the selected keys and available elements.
      * <p>
      * Grid selection observed by the fixture controller.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection = new ReadOnlyObjectWrapper<>();
     /** Grid whose query or presentation is being exercised. */

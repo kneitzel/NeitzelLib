@@ -2,7 +2,10 @@ package de.neitzel.fx.view;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * The ViewModels already built, one for each Model instance.
@@ -17,8 +20,8 @@ final class ViewModels {
     static final ViewModelContext LEGACY = new ViewModelContext();
 
     // Preserve the single-argument constructor used by custom and generated ViewModels.
-    /** Thread-local model context visible while a custom view model is being created. */
-    private static final ThreadLocal<ViewModelContext> CONSTRUCTING = new ThreadLocal<>();
+    /** Model context bound for the duration of a view-model constructor invocation. */
+    private static final ScopedValue<ViewModelContext> CONSTRUCTING = ScopedValue.newInstance();
 
     /**
      * Prevents instantiation.
@@ -53,8 +56,7 @@ final class ViewModels {
      * @return model context active while the current view-model instance is created
      */
     static ViewModelContext constructingContext() {
-        ViewModelContext context = CONSTRUCTING.get();
-        return context == null ? LEGACY : context;
+        return CONSTRUCTING.orElse(LEGACY);
     }
 
     /**
@@ -77,21 +79,14 @@ final class ViewModels {
             }
             return existing;
         }
-        ViewModelContext previous = CONSTRUCTING.get();
-        CONSTRUCTING.set(context);
         try {
-            Object created = selected == ViewModel.class ? new ViewModel(model) : construct(model, selected);
+            Object created = ScopedValue.where(CONSTRUCTING, context)
+                    .call(() -> selected == ViewModel.class ? new ViewModel(model) : construct(model, selected));
             instances.put(model, created);
             return created;
         } catch (RuntimeException | Error failure) {
             instances.remove(model);
             throw failure;
-        } finally {
-            if (previous == null) {
-                CONSTRUCTING.remove();
-            } else {
-                CONSTRUCTING.set(previous);
-            }
         }
     }
 
@@ -138,31 +133,33 @@ final class ViewModels {
     }
 
     /**
-     * Returns the constructor that takes the Model, preferring the most specific parameter type.
+     * Selects the unique most-specific single-argument constructor accepting the model.
      *
-     * @param model          the Model instance
+     * @param model instance supplying the runtime model type
      * @param viewModelClass the class to construct
-     * @return the constructor
+     * @return the only matching constructor without a more specific alternative
+     * @throws IllegalArgumentException if no constructor matches or several remain equally specific
      */
     private static Constructor<?> constructor(Object model, Class<?> viewModelClass) {
-        Constructor<?> chosen = null;
-        for (Constructor<?> candidate : viewModelClass.getDeclaredConstructors()) {
-            if (candidate.getParameterCount() != 1) {
-                continue;
-            }
-            Class<?> parameter = candidate.getParameterTypes()[0];
-            if (!parameter.isAssignableFrom(model.getClass())) {
-                continue;
-            }
-            if (chosen == null || chosen.getParameterTypes()[0].isAssignableFrom(parameter)) {
-                chosen = candidate;
-            }
-        }
-        if (chosen == null) {
+        Class<?> modelType = model.getClass();
+        List<? extends Constructor<?>> candidates = Arrays.stream(viewModelClass.getDeclaredConstructors())
+                .filter(candidate -> candidate.getParameterCount() == 1
+                        && candidate.getParameterTypes()[0].isAssignableFrom(modelType))
+                .toList();
+        if (candidates.isEmpty()) {
             throw new IllegalArgumentException(
                     "No constructor taking the Model on " + viewModelClass.getName());
         }
-        return chosen;
+        List<? extends Constructor<?>> mostSpecific = candidates.stream()
+                .filter(candidate -> candidates.stream().noneMatch(other -> other != candidate
+                        && candidate.getParameterTypes()[0].isAssignableFrom(other.getParameterTypes()[0])))
+                .toList();
+        if (mostSpecific.size() == 1) {
+            return mostSpecific.getFirst();
+        }
+        String signatures = mostSpecific.stream().map(Constructor::toGenericString).sorted()
+                .collect(Collectors.joining(", "));
+        throw new IllegalArgumentException("Ambiguous constructors on " + viewModelClass.getName()
+                + " for model " + modelType.getName() + ": " + signatures);
     }
-
 }

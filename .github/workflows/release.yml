@@ -49,7 +49,10 @@ jobs:
           while pending:
               path, inherited_version = pending.pop()
               pom = ET.parse(path)
-              current = pom.findtext("m:version", namespaces=ns) or inherited_version
+              parent = pom.findtext("m:parent/m:version", namespaces=ns)
+              if inherited_version is not None and parent != inherited_version:
+                  sys.exit(f"{path} references parent {parent}, expected {inherited_version}")
+              current = pom.findtext("m:version", namespaces=ns) or parent
               if current != version:
                   sys.exit(f"{path} has version {current}, expected {version} from the tag")
               for module in pom.findall("m:modules/m:module", ns):

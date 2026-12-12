@@ -59,8 +59,11 @@ public class FxFixtureTest {
         var problem = new IllegalStateException("callback failed");
         nested.start();
         var view = nested.loadWithDependencies(getClass().getResource("name.fxml"), person, new ViewDependencies() {
+            /** {@inheritDoc} */
             public boolean isComponent(Class<?> type) { return false; }
+            /** {@inheritDoc} */
             public <T> Optional<T> findService(Class<T> type) { return Optional.empty(); }
+            /** {@inheritDoc} */
             public <T> ViewObject<T> createViewObject(Class<T> type) {
                 throw new AssertionError("Unexpected view type: " + type);
             }

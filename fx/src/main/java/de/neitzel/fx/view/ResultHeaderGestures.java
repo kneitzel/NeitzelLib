@@ -417,8 +417,10 @@ final class ResultHeaderGestures implements AutoCloseable {
         pointerX = pointerY = Double.NaN;
         scrolling =
                 new AnimationTimer() {
+                    /** Timestamp of the previous gesture frame. */
                     long last;
 
+                    /** {@inheritDoc} */
                     @Override
                     public void handle(long now) {
                         if (now - last < 35_000_000) return;

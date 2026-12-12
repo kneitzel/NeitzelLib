@@ -53,15 +53,22 @@ public final class Dockable {
      * @param onClosed cleanup callback invoked after committed closure
      */
     @Getter @Setter private Runnable onClosed;
-    /** Exposes human-readable label displayed for the content for JavaFX observation and binding. */
+    /**
+     * Exposes human-readable label displayed for the content for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final StringProperty title = new SimpleStringProperty(this, "title", "");
     /**
      * Name spoken for an icon-only tab; tabs with visible text use their title.
      * <p>
      * Text identifying a dockable to accessibility tools.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty accessibleName = new SimpleStringProperty(this, "accessibleName", "");
-    /** Exposes graphic representing the action or content for JavaFX observation and binding. */
+    /**
+     * Exposes graphic representing the action or content for JavaFX observation and binding.
+     * The public property is writable and is observed on the JavaFX application thread.
+     */
     private final ObjectProperty<Node> icon = new SimpleObjectProperty<>(this, "icon");
 
     /**

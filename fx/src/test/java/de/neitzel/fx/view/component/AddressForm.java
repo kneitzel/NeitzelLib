@@ -25,6 +25,7 @@ public class AddressForm extends VBox implements HasViewModel {
      * Returns the model property a parent view sets with a direct binding.
      * <p>
      * The model this component edits. A parent view or a repeat sets it once.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 

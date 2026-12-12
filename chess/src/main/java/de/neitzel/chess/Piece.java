@@ -13,6 +13,8 @@ public record Piece(Side side, PieceType type) {
     /**
      * Creates a piece of the given side and type.
      *
+     * @param side side the piece belongs to
+     * @param type movement category of the piece
      * @throws NullPointerException if either component is null
      */
     public Piece {

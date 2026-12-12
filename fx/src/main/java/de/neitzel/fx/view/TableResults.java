@@ -54,19 +54,32 @@ public final class TableResults<K, T> implements AutoCloseable {
     private final Set<String> hiddenColumns = new HashSet<>();
     /** Rendered rows and their installed input handlers. */
     private List<Entry<K, T>> entries = List.of();
-    /** Exposes grid selection observed by the fixture controller for JavaFX observation and binding. */
+    /**
+     * Exposes grid selection observed by the fixture controller for JavaFX observation and binding.
+     * The property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<GridSelection<K, T>> selection =
             new ReadOnlyObjectWrapper<>(GridSelection.empty());
-    /** Exposes stable identity of the selected row for JavaFX observation and binding. */
+    /**
+     * Exposes stable identity of the selected row for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<K> selectedKey = new ReadOnlyObjectWrapper<>();
-    /** Exposes model represented by the selected row for JavaFX observation and binding. */
+    /**
+     * Exposes model represented by the selected row for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ReadOnlyObjectWrapper<T> selectedElement = new ReadOnlyObjectWrapper<>();
-    /** Exposes stable identities included in the current selection for JavaFX observation and binding. */
+    /**
+     * Exposes stable identities included in the current selection for JavaFX observation and binding.
+     * The public property is read-only and is observed on the JavaFX application thread.
+     */
     private final ObservableList<K> selectedKeys = FXCollections.observableArrayList();
     /**
      * Only selected models currently visible and interactive are actionable.
      * <p>
      * Models represented by the selected rows.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ObservableList<T> selectedElements = FXCollections.observableArrayList();
     /** Observable keys view exposed to JavaFX bindings. */
@@ -83,6 +96,7 @@ public final class TableResults<K, T> implements AutoCloseable {
      * Cleanup failures are exposed separately: they do not roll back an already published page.
      * <p>
      * Observable disposal failure exposed to JavaFX bindings.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyObjectWrapper<RuntimeException> disposalFailure =
             new ReadOnlyObjectWrapper<>();
@@ -1226,6 +1240,7 @@ public final class TableResults<K, T> implements AutoCloseable {
                             path -> {
                                 Button control =
                                         new Button() {
+                                            /** {@inheritDoc} */
                                             @Override
                                             public Object queryAccessibleAttribute(
                                                     javafx.scene.AccessibleAttribute attribute,

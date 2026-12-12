@@ -106,6 +106,8 @@ public final class OpeningBook {
         /**
          * Validates the dataset identifier and source.
          *
+         * @param version dataset revision
+         * @param statisticsSource origin of the aggregated games
          * @throws IllegalArgumentException if the revision is blank or the source is relative
          */
         public Metadata {
@@ -127,6 +129,9 @@ public final class OpeningBook {
         /**
          * Checks the standardized ECO identifier and required metadata.
          *
+         * @param eco ECO code
+         * @param title displayed name
+         * @param source origin of the name
          * @throws IllegalArgumentException if the identifier, title or source is invalid
          */
         public Name {
@@ -149,6 +154,10 @@ public final class OpeningBook {
         /**
          * Checks counts and the supported total.
          *
+         * @param move legal continuation seen in the corpus
+         * @param wins games won by the moving side
+         * @param draws games drawn
+         * @param losses games lost by the moving side
          * @throws IllegalArgumentException if a count is negative or the move is null
          * @throws ArithmeticException if the total exceeds the long range
          */
@@ -177,7 +186,10 @@ public final class OpeningBook {
      */
     public record Entry(List<Name> names, List<Statistics> candidates) {
 
-        /** Captures the published ordering independently of the input lists. */
+        /** Captures the published ordering independently of the input lists.
+         * @param names matching names in preferred order
+         * @param candidates observed moves in descending sample order
+         */
         public Entry {
             names = names.stream().distinct().sorted(Comparator.comparing(Name::eco)
                     .thenComparing(Name::title).thenComparing(name -> name.source().toASCIIString())).toList();

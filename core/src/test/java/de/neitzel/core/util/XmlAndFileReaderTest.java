@@ -3,12 +3,14 @@ package de.neitzel.core.util;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.neitzel.core.io.ConvertedEncodingFileReader;
+import de.neitzel.core.io.FileUtils;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,4 +47,39 @@ final class XmlAndFileReaderTest {
         assertThrows(FileNotFoundException.class, () -> new ConvertedEncodingFileReader(
                 directory.resolve("missing.txt").toFile(), "ISO-8859-15"));
     }
+    /** Rejects aliased destinations and invalid encodings before overwriting either file.
+     * @param directory isolated filesystem fixture
+     * @throws IOException if the fixture cannot be prepared
+     */
+    @Test
+    void preservesExistingBytes(@TempDir Path directory) throws IOException {
+        var input = Files.writeString(directory.resolve("in"), "Grüße");
+        var alias = Files.createLink(directory.resolve("alias"), input);
+        var output = Files.writeString(directory.resolve("out"), "old");
+        for (var destination : List.of(input, alias)) {
+            assertThrows(IOException.class, () -> FileUtils.convertTextFile(
+                    input.toFile(), "UTF-8", destination.toFile(), "UTF-16"));
+            assertEquals("Grüße", Files.readString(input));
+        }
+        assertThrows(IOException.class, () -> FileUtils.convertTextFile(input.toFile(), "UTF-8", output.toFile(), "unknown"));
+        assertEquals("old", Files.readString(output));
+        FileUtils.convertTextFile(input.toFile(), "UTF-8", output.toFile(), "UTF-16");
+        assertEquals("Grüße", Files.readString(output, StandardCharsets.UTF_16));
+    }
+
+    /** Converts short BOM-prefixed names and releases the temporary input on close.
+     * @param directory isolated filesystem fixture
+     * @throws IOException if opening or reading fails
+     */
+    @Test
+    void convertsShortNames(@TempDir Path directory) throws IOException {
+        for (var name : List.of("a", "ab")) {
+            var input = Files.writeString(directory.resolve(name), "\uFEFFä");
+            try (var reader = new ConvertedEncodingFileReader(input.toFile(), "ISO-8859-1")) {
+                assertEquals('ä', reader.read());
+                assertEquals(-1, reader.read());
+            }
+        }
+    }
+
 }

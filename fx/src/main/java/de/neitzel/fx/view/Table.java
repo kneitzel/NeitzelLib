@@ -123,6 +123,7 @@ public class Table extends VBox {
      * A Direct binding can tie this property to the parent Model's Selection.
      * <p>
      * The element the user selected, or {@code null}.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> selection = new SimpleObjectProperty<>(this, "selection");
 
@@ -145,9 +146,11 @@ public class Table extends VBox {
      * The Rows currently showing.
      */
     private final VBox body = new VBox() {
+        /** Stylesheet used to render selection state in result tables. */
         private static final String SELECTION_CSS =
                 Table.class.getResource("result-selection.css").toExternalForm();
 
+        /** {@inheritDoc} */
         @Override
         public String getUserAgentStylesheet() {
             return SELECTION_CSS;

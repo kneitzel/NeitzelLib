@@ -91,6 +91,7 @@ class AccessibleDockTabsTest {
             main.setScene(new Scene(pane, 760, 480));
             DockingOptions options = new DockingOptions();
             options.setResourceBundle(new java.util.ListResourceBundle() {
+                /** {@inheritDoc} */
                 @Override protected Object[][] getContents() {
                     return new Object[][] {{"dock.action.close", "Fermer le document"}};
                 }

@@ -165,7 +165,12 @@ public final class MoveAnalysis {
      */
     public record Report(Side perspective, List<Candidate> ranked, Optional<Candidate> played, boolean visitedAll) {
 
-        /** Captures the ranked candidates in an immutable list. */
+        /** Captures the ranked candidates in an immutable list.
+         * @param perspective side from whose point of view values are shown
+         * @param ranked best examined candidates up to the requested count
+         * @param played separately retained played move if analyzed
+         * @param visitedAll whether every legal move was visited before cancellation
+         */
         public Report {
             ranked = List.copyOf(ranked);
         }
@@ -195,7 +200,13 @@ public final class MoveAnalysis {
             this(move, line, deltas, stopReason, true);
         }
 
-        /** Copies the deltas into an immutable list. */
+        /** Copies the deltas into an immutable list.
+         * @param move candidate move
+         * @param line last completed search line, absent before a result is available
+         * @param deltas static explanation before and immediately after the move
+         * @param stopReason how the search of the reply position stopped
+         * @param featureDeltasAvailable whether the engine provided feature evidence
+         */
         public Candidate {
             deltas = List.copyOf(deltas);
         }
@@ -213,7 +224,13 @@ public final class MoveAnalysis {
     public record Line(Score score, SearchResult.Bound bound, int depth, List<Move> variation,
                        Optional<SearchResult.Claim> replyClaim) {
 
-        /** Captures the examined variation in an immutable list. */
+        /** Captures the examined variation in an immutable list.
+         * @param score ordinary or mate score
+         * @param bound quality of the completed score
+         * @param depth completed depth including the root move
+         * @param variation examined continuation beginning with the candidate
+         * @param replyClaim draw action found immediately after the candidate, if chosen
+         */
         public Line {
             variation = List.copyOf(variation);
         }

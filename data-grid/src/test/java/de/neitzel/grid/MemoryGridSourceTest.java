@@ -182,10 +182,12 @@ class MemoryGridSourceTest {
                                 .join());
         FilterCondition custom =
                 new FilterCondition() {
+                    /** {@inheritDoc} */
                     public String columnId() {
                         return "name";
                     }
 
+                    /** {@inheritDoc} */
                     public String typeId() {
                         return "unsupported";
                     }
@@ -290,4 +292,28 @@ class MemoryGridSourceTest {
             executor.shutdownNow();
         }
     }
+    /** An application predicate failing on the worker completes the query with its original error.
+     * @throws Exception if the worker does not report the fatal error
+     */
+    @Test
+    void completesAfterPredicateError() throws Exception {
+        var failure = new AssertionError("predicate");
+        var uncaught = new CompletableFuture<Throwable>();
+        var worker = Thread.ofPlatform().uncaughtExceptionHandler((thread, error) -> uncaught.complete(error));
+        var column = new MemoryColumn<String>("name", MemoryColumn.Kind.TEXT, FilterValue.Text::new,
+                Map.of("broken", condition -> value -> { throw failure; }));
+        var source = new MemoryGridSource<String, String>(() -> List.of("one"), value -> value,
+                String::compareTo, List.of(column), worker::start, 10);
+        var condition = new FilterCondition() {
+            /** {@inheritDoc} */
+            public String columnId() { return "name"; }
+            /** {@inheritDoc} */
+            public String typeId() { return "broken"; }
+        };
+        var result = source.query(query(List.of(condition), new PageRequest.Paged(0, 1))).result();
+        assertSame(failure, assertThrows(ExecutionException.class,
+                () -> result.toCompletableFuture().get(5, TimeUnit.SECONDS)).getCause());
+        assertSame(failure, uncaught.get(5, TimeUnit.SECONDS));
+    }
+
 }

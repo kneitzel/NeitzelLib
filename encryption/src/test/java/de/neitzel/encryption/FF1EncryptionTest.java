@@ -36,13 +36,25 @@ final class FF1EncryptionTest {
         var lenient = cipher(true);
         assertEquals("123", lenient.encrypt("123"));
         assertEquals("123", lenient.decrypt("123"));
+        assertEquals("12x", lenient.encrypt("12x"));
+        assertEquals("12x", lenient.decrypt("12x"));
         assertThrows(IllegalArgumentException.class, () -> strict.encrypt("123"));
         assertThrows(IllegalArgumentException.class, () -> strict.decrypt("123"));
         assertThrows(IllegalArgumentException.class, () -> lenient.encrypt("01234567890"));
-        assertThrows(NullPointerException.class, () -> strict.encrypt("01234x6789"));
         assertEquals("123456", strict.decrypt(strict.encrypt("123456")));
         assertNull(strict.encrypt(null));
         assertNull(strict.decrypt(null));
+    }
+
+    /** Rejects a nonalphabet character in both directions without echoing the input. */
+    @Test
+    void rejectsCharactersOutsideTheConfiguredAlphabet() {
+        var cipher = cipher(false);
+        var input = "01234x6789";
+        var forEncryption = assertThrowsExactly(IllegalArgumentException.class, () -> cipher.encrypt(input));
+        var forDecryption = assertThrowsExactly(IllegalArgumentException.class, () -> cipher.decrypt(input));
+        assertEquals("Character outside the FF1 alphabet at index 5", forEncryption.getMessage());
+        assertEquals(forEncryption.getMessage(), forDecryption.getMessage());
     }
 
     /**
@@ -52,10 +64,19 @@ final class FF1EncryptionTest {
      * @return configured test cipher
      */
     private static FF1Encryption cipher(boolean ignoreShort) {
+        return cipher(ignoreShort, new byte[0]);
+    }
+
+    /** Creates a decimal cipher with caller-owned tweak bytes.
+     * @param ignoreShort whether short inputs pass through
+     * @param tweak bytes to capture
+     * @return configured cipher
+     */
+    private static FF1Encryption cipher(boolean ignoreShort, byte[] tweak) {
         var alphabet = new DecimalAlphabet();
         var transformations = new GenericTransformations(alphabet.availableCharacters());
         var domain = new GenericDomain(alphabet, transformations::transform, transformations::transform);
-        return new FF1Encryption(KEY, new byte[0], ignoreShort, domain, 6, 10);
+        return new FF1Encryption(KEY, tweak, ignoreShort, domain, 6, 10);
     }
 
     /** Decimal symbols in the order required by the NIST vector. */
@@ -77,4 +98,15 @@ final class FF1EncryptionTest {
             return 10;
         }
     }
+    /** Mutating a caller-owned tweak after encryption preserves the cipher's mapping in both directions. */
+    @Test
+    void snapshotsTweak() {
+        byte[] tweak = {1, 2, 3};
+        var cipher = cipher(false, tweak);
+        String encrypted = cipher.encrypt("0123456789");
+        tweak[0] = 4;
+        assertEquals(encrypted, cipher.encrypt("0123456789"));
+        assertEquals("0123456789", cipher.decrypt(encrypted));
+    }
+
 }

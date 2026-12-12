@@ -100,7 +100,9 @@ public interface ForegroundDetector extends AutoCloseable {
      */
     private static ForegroundDetector unavailable(String reason) {
         return new ForegroundDetector() {
+            /** {@inheritDoc} */
             public Snapshot snapshot() { return new Snapshot(null, null, false, reason); }
+            /** {@inheritDoc} */
             public Inventory inventory() { return new Inventory(List.of(), List.of(), false, reason); }
         };
     }

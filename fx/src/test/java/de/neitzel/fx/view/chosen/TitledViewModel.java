@@ -14,6 +14,7 @@ public class TitledViewModel extends ViewModel {
      * Returns the title property a binding element addresses by name.
      * <p>
      * The title this view model adds beside the model attributes.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty title = new SimpleStringProperty();
 

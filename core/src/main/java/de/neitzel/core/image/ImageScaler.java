@@ -144,7 +144,7 @@ public class ImageScaler {
      */
     protected static byte[] createScaledImage(final BufferedImage originalImage, final int width, final int height, final boolean enforceSize) {
         // Validation
-        if (originalImage == null) return null;
+        if (originalImage == null || width <= 0 || height <= 0) return null;
 
         try {
             // Get the scale factor.
@@ -159,8 +159,8 @@ public class ImageScaler {
             }
 
             // Calculate target size of scaled image.
-            int newHeight = (int) (scaleFactor * originalImage.getHeight());
-            int newWidth = (int) (scaleFactor * originalImage.getWidth());
+            int newHeight = Math.max(1, (int) (scaleFactor * originalImage.getHeight()));
+            int newWidth = Math.max(1, (int) (scaleFactor * originalImage.getWidth()));
 
             // Cooordinates of new picture and size of new picture.
             int x, y, usedHeight, usedWidth;
@@ -179,8 +179,12 @@ public class ImageScaler {
             // Scale the image
             BufferedImage scaledImage = new BufferedImage(usedWidth, usedHeight, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics = scaledImage.createGraphics();
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            graphics.drawImage(originalImage, x, y, newWidth, newHeight, null);
+            try {
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                graphics.drawImage(originalImage, x, y, newWidth, newHeight, null);
+            } finally {
+                graphics.dispose();
+            }
 
             // Get the bytes of the image
             try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {

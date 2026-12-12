@@ -22,7 +22,10 @@ class ListSourceBindingTest {
         /** Creates the Tags fixture. */
         public Tags() {}
 
-        /** Observable tags exposed to JavaFX bindings. */
+        /**
+         * Observable tags exposed to JavaFX bindings.
+         * The public property is writable and is observed on the JavaFX application thread.
+         */
         private final ListProperty<String> tags =
                 new SimpleListProperty<>(FXCollections.observableArrayList("First"));
         public ListProperty<String> tagsProperty() { return tags; }

@@ -14,6 +14,7 @@ public class BadgeViewModel {
      * Returns the badge property a binding element addresses by name.
      * <p>
      * The badge text this view model adds beside the model attributes.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final StringProperty badge = new SimpleStringProperty();
 

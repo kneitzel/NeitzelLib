@@ -378,95 +378,9 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
                     (result, failure) -> {
                         execution = null;
                         if (failure != null) {
-                            Throwable cause = unwrap(failure);
-                            if (cause instanceof AllRowsConfirmationRequired required
-                                    && query.page() instanceof PageRequest.All
-                                    && !approved) {
-                                update(query, Phase.CONFIRMATION, null);
-                                if (!current(token)) return;
-                                try {
-                                    await(
-                                            Objects.requireNonNull(
-                                                    confirmation.apply(query, required.count())),
-                                            token,
-                                            (allowed, error) -> {
-                                                if (error != null) fail(query, error);
-                                                else if (Boolean.TRUE.equals(allowed))
-                                                    execute(
-                                                            target,
-                                                            query,
-                                                            token,
-                                                            true,
-                                                            corrected,
-                                                            before,
-                                                            attemptThreshold);
-                                                else restore(before);
-                                            });
-                                } catch (RuntimeException error) {
-                                    fail(query, error);
-                                }
-                            } else fail(query, cause);
-                            return;
-                        }
-                        try {
-                            Objects.requireNonNull(result, "Missing page result");
-                            if (!query.page().equals(result.request()))
-                                throw new IllegalArgumentException(
-                                        "Source returned a different page request");
-                            if (target.capabilities().exactTotal() && result.total().isEmpty())
-                                throw new IllegalArgumentException(
-                                        "Source promised an exact count");
-                            if (query.page() instanceof PageRequest.Paged page
-                                    && page.pageIndex() > 0
-                                    && result.rows().isEmpty()
-                                    && (result.total().isEmpty()
-                                            || result.total().getAsLong() > 0)) {
-                                if (corrected)
-                                    throw new IllegalStateException(
-                                            "Page changed again during recovery; retry");
-                                long last =
-                                        result.total().isPresent()
-                                                ? (result.total().getAsLong() - 1) / page.pageSize()
-                                                : 0;
-                                execute(
-                                        target,
-                                        new GridQuery(
-                                                query.filters(),
-                                                query.sort(),
-                                                new PageRequest.Paged(last, page.pageSize())),
-                                        token,
-                                        approved,
-                                        true,
-                                        before,
-                                        attemptThreshold);
-                                return;
-                            }
-                            notifying = true;
-                            try {
-                                requestPublisher.accept(result);
-                            } finally {
-                                notifying = false;
-                            }
-                            if (!current(token)) return;
-                            if (source != target) {
-                                source = target;
-                                sourceVersion++;
-                            }
-                            restoring = false;
-                            restoreBefore = null;
-                            requestPublisher = null;
-                            state =
-                                    new State<>(
-                                            generation,
-                                            query,
-                                            query,
-                                            result,
-                                            Phase.READY,
-                                            null,
-                                            sourceVersion);
-                            notifyState();
-                        } catch (RuntimeException invalid) {
-                            fail(query, invalid);
+                            handleQueryFailure(target, query, token, approved, corrected, before, attemptThreshold, failure);
+                        } else {
+                            acceptPage(target, query, token, approved, corrected, before, attemptThreshold, result);
                         }
                     });
         } catch (RuntimeException failure) {
@@ -475,11 +389,127 @@ public final class GridCoordinator<K, T> implements AutoCloseable {
         }
     }
 
+    /** Handles confirmation and errors for the current request.
+     * @param target data source that received the request
+     * @param query requested page and filters
+     * @param token generation used to reject superseded completions
+     * @param approved whether the caller approved loading all rows
+     * @param corrected whether a page correction has already been attempted
+     * @param before state restored on refused confirmation
+     * @param attemptThreshold row count requiring confirmation
+     * @param failure source error
+     */
+    private void handleQueryFailure(GridSource<K, T> target, GridQuery query, long token,
+            boolean approved, boolean corrected, State<K, T> before, long attemptThreshold, Throwable failure) {
+        Throwable cause = unwrap(failure);
+        if (cause instanceof AllRowsConfirmationRequired required
+                && query.page() instanceof PageRequest.All
+                && !approved) {
+            update(query, Phase.CONFIRMATION, null);
+            if (!current(token)) return;
+            try {
+                await(
+                        Objects.requireNonNull(
+                                confirmation.apply(query, required.count())),
+                        token,
+                        (allowed, error) -> {
+                            if (error != null) fail(query, error);
+                            else if (Boolean.TRUE.equals(allowed))
+                                execute(
+                                        target,
+                                        query,
+                                        token,
+                                        true,
+                                        corrected,
+                                        before,
+                                        attemptThreshold);
+                            else restore(before);
+                        });
+            } catch (RuntimeException error) {
+                fail(query, error);
+            }
+        } else fail(query, cause);
+    }
+
+    /** Validates and publishes a page, or starts one corrective request.
+     * @param target data source that received the request
+     * @param query requested page and filters
+     * @param token generation used to reject superseded completions
+     * @param approved whether the caller approved loading all rows
+     * @param corrected whether a page correction has already been attempted
+     * @param before state restored on refused confirmation
+     * @param attemptThreshold row count requiring confirmation
+     * @param result response from the current source
+     */
+    private void acceptPage(GridSource<K, T> target, GridQuery query, long token,
+            boolean approved, boolean corrected, State<K, T> before, long attemptThreshold, PageResult<K, T> result) {
+        try {
+            Objects.requireNonNull(result, "Missing page result");
+            if (!query.page().equals(result.request()))
+                throw new IllegalArgumentException(
+                        "Source returned a different page request");
+            if (target.capabilities().exactTotal() && result.total().isEmpty())
+                throw new IllegalArgumentException(
+                        "Source promised an exact count");
+            if (query.page() instanceof PageRequest.Paged page
+                    && page.pageIndex() > 0
+                    && result.rows().isEmpty()
+                    && (result.total().isEmpty()
+                            || result.total().getAsLong() > 0)) {
+                if (corrected)
+                    throw new IllegalStateException(
+                            "Page changed again during recovery; retry");
+                long last =
+                        result.total().isPresent()
+                                ? (result.total().getAsLong() - 1) / page.pageSize()
+                                : 0;
+                execute(
+                        target,
+                        new GridQuery(
+                                query.filters(),
+                                query.sort(),
+                                new PageRequest.Paged(last, page.pageSize())),
+                        token,
+                        approved,
+                        true,
+                        before,
+                        attemptThreshold);
+                return;
+            }
+            notifying = true;
+            try {
+                requestPublisher.accept(result);
+            } finally {
+                notifying = false;
+            }
+            if (!current(token)) return;
+            if (source != target) {
+                source = target;
+                sourceVersion++;
+            }
+            restoring = false;
+            restoreBefore = null;
+            requestPublisher = null;
+            state =
+                    new State<>(
+                            generation,
+                            query,
+                            query,
+                            result,
+                            Phase.READY,
+                            null,
+                            sourceVersion);
+            notifyState();
+        } catch (RuntimeException invalid) {
+            fail(query, invalid);
+        }
+    }
+
     /**
      * Observes completion of the guarded query decision or source result.
      *
      * @param <V> type of the associated value
-     * @param stage JavaFX stage hosting the interaction
+     * @param stage asynchronous decision or source response to observe
      * @param token identity used to recognize the pending operation
      * @param callback callback invoked when the event occurs
      */

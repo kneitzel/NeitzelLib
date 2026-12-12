@@ -31,10 +31,12 @@ final class GridColumnSettings<K, T> {
         column.getItems().setAll(renderer.definitions());
         column.setConverter(
                 new StringConverter<>() {
+                    /** {@inheritDoc} */
                     public String toString(ResultColumn c) {
                         return c == null ? "" : c.header();
                     }
 
+                    /** {@inheritDoc} */
                     public ResultColumn fromString(String text) {
                         throw new UnsupportedOperationException();
                     }

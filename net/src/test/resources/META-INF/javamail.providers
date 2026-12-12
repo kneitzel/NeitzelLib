@@ -1,0 +1,1 @@
+protocol=neitzellib-test-store; type=store; class=de.neitzel.net.imap.FixtureMailStore; vendor=NeitzelLib tests;

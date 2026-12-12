@@ -286,7 +286,7 @@ public class TrimmingResultSet implements ResultSet {
      */
     @Override
     public InputStream getUnicodeStream(final int columnIndex) throws SQLException {
-        return null;
+        return resultSet.getUnicodeStream(columnIndex);
     }
 
     /** {@inheritDoc} */
@@ -509,7 +509,7 @@ public class TrimmingResultSet implements ResultSet {
      */
     @Override
     public InputStream getUnicodeStream(final String columnLabel) throws SQLException {
-        return null;
+        return resultSet.getUnicodeStream(columnLabel);
     }
 
     /**
@@ -547,7 +547,7 @@ public class TrimmingResultSet implements ResultSet {
      */
     @Override
     public SQLWarning getWarnings() throws SQLException {
-        return null;
+        return resultSet.getWarnings();
     }
 
     /**

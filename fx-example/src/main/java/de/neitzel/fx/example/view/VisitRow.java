@@ -29,6 +29,7 @@ public class VisitRow extends HBox {
      * Returns the model property the table sets.
      * <p>
      * The visit this row edits. The table sets it once.
+     * The public property is writable and is observed on the JavaFX application thread.
      */
     private final ObjectProperty<Object> model = new SimpleObjectProperty<>(this, "model");
 

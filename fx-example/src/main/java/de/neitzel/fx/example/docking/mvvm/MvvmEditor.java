@@ -58,6 +58,7 @@ public final class MvvmEditor implements AutoCloseable {
      * Exposes observable changes to the editor's unsaved state.
      * <p>
      * Whether local changes still need to be saved.
+     * The public property is read-only and is observed on the JavaFX application thread.
      */
     private final ReadOnlyBooleanWrapper dirty = new ReadOnlyBooleanWrapper(this, "dirty");
     /** Listener observing edits to the active document. */

@@ -23,7 +23,13 @@ import de.neitzel.chess.Move;
 public record GameDocument(UUID id, VariationTree tree, long cursor, Optional<PlayedGame> played,
                            Map<Long, AnalysisNote> analysis) {
 
-    /** Copies the document and verifies its references. */
+    /** Copies the document and verifies its references.
+     * @param id persistent document identity
+     * @param tree annotated variation tree
+     * @param cursor selected node identity
+     * @param played original played line and clock state, if recorded
+     * @param analysis retained engine evidence indexed by node identity
+     */
     public GameDocument {
         Objects.requireNonNull(id, "id");
         tree = tree.copy();
@@ -60,7 +66,11 @@ public record GameDocument(UUID id, VariationTree tree, long cursor, Optional<Pl
      */
     public record PlayedGame(List<Move> moves, Optional<GameResult> outcome, GameClock.Snapshot clock) {
 
-        /** Captures the chronological moves in an immutable list. */
+        /** Captures the chronological moves in an immutable list.
+         * @param moves chronological moves of the actual game
+         * @param outcome termination result, if present
+         * @param clock both remaining times and session clock state
+         */
         public PlayedGame {
             moves = List.copyOf(moves);
             Objects.requireNonNull(outcome, "outcome");
@@ -80,7 +90,13 @@ public record GameDocument(UUID id, VariationTree tree, long cursor, Optional<Pl
     public record AnalysisNote(String engine, Map<String, String> parameters, int depth, String dataVersion,
                                String summary) {
 
-        /** Captures the parameters and checks the metadata. */
+        /** Captures the parameters and checks the metadata.
+         * @param engine engine identifier or name
+         * @param parameters search settings used for the evidence
+         * @param depth completed depth in half-moves
+         * @param dataVersion external dataset revision or blank for no external data
+         * @param summary readable analysis result
+         */
         public AnalysisNote {
             Objects.requireNonNull(engine, "engine");
             parameters = Map.copyOf(parameters);

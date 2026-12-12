@@ -41,6 +41,12 @@ public record Position(
     /**
      * Captures a position with immutable copies of its collections.
      *
+     * @param pieces pieces indexed by occupied square
+     * @param sideToMove next side to play
+     * @param castlingRights rights retained from earlier moves
+     * @param enPassantTarget raw target square left by the preceding double pawn step, if present
+     * @param halfmoveClock number of half-moves since the last capture or pawn move
+     * @param fullmoveNumber move number starting at one and incremented after Black's move
      * @throws NullPointerException if a reference component or collection element is null
      * @throws IllegalArgumentException if either counter lies outside its range
      */

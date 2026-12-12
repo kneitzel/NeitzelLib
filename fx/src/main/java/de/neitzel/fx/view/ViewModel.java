@@ -1,8 +1,5 @@
 package de.neitzel.fx.view;
 
-import java.beans.BeanInfo;
-import java.beans.IntrospectionException;
-import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -140,7 +137,7 @@ public class ViewModel {
         this.model = model;
         models = ViewModels.constructingContext();
         models.viewModels().put(model, this);
-        for (PropertyDescriptor descriptor : descriptors(model.getClass())) {
+        for (PropertyDescriptor descriptor : Attributes.descriptors(model.getClass())) {
             Method getter = descriptor.getReadMethod();
             Method setter = descriptor.getWriteMethod();
             if (getter == null || setter == null || descriptor.getPropertyType() == null) {
@@ -242,21 +239,6 @@ public class ViewModel {
     }
 
     /**
-     * Returns the JavaBean attributes of {@code type}, excluding those declared on {@link Object}.
-     *
-     * @param type the Model class
-     * @return the attributes
-     */
-    private static List<PropertyDescriptor> descriptors(Class<?> type) {
-        try {
-            BeanInfo info = Introspector.getBeanInfo(type, Object.class);
-            return List.of(info.getPropertyDescriptors());
-        } catch (IntrospectionException failure) {
-            throw new IllegalStateException("Could not introspect " + type.getName(), failure);
-        }
-    }
-
-    /**
      * Returns whether {@code type} itself has a read-write attribute and is not a simple value.
      *
      * @param type the declared attribute type
@@ -266,7 +248,7 @@ public class ViewModel {
         if (simpleValue(type)) {
             return false;
         }
-        for (PropertyDescriptor descriptor : descriptors(type)) {
+        for (PropertyDescriptor descriptor : Attributes.descriptors(type)) {
             if (descriptor.getReadMethod() != null
                     && descriptor.getWriteMethod() != null
                     && descriptor.getPropertyType() != null) {

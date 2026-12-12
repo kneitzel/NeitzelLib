@@ -133,6 +133,7 @@ public final class KeyboardThemeDockingApp extends Application {
      */
     private static ListResourceBundle translations() {
         return new ListResourceBundle() {
+            /** {@inheritDoc} */
             @Override protected Object[][] getContents() {
                 return new Object[][] {
                         {"dock.action.move", "Verschieben"}, {"dock.action.split", "Unterteilen"},

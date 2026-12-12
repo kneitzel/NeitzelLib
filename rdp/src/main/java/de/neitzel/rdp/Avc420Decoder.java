@@ -40,7 +40,13 @@ public interface Avc420Decoder extends AutoCloseable {
         /** Maximum coded area accepted by the graphics pipeline. */
         public static final int MAX_PIXELS = BitmapDecoder.MAX_PIXELS;
 
-        /** Validates the coded geometry and tightly packed planes. */
+        /** Validates the coded geometry and tightly packed planes.
+         * @param width coded width, a multiple of 16
+         * @param height coded height, a multiple of 16
+         * @param y unsigned luma values in top-down row order
+         * @param u unsigned U values at half width and half height
+         * @param v unsigned V values at half width and half height
+         */
         public Picture {
             long pixels = (long) width * height;
             if (width <= 0 || height <= 0 || (width & 15) != 0 || (height & 15) != 0 || pixels > MAX_PIXELS
