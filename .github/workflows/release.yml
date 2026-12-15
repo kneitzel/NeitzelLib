@@ -160,7 +160,10 @@ jobs:
       - name: Stage the reactor without external deployment
         run: bash .github/scripts/stage-reactor.sh
 
+      # v1.0.12 is inspected and transferred separately by the owner-approved process.
+      # This job never uploads artifacts or receives publishing credentials.
       - name: Require independent approval before any Maven or release upload
+        if: github.ref != 'refs/tags/v1.0.12'
         run: |
           echo '::error::No approved Maven reactor or immutable tag transfer. See RIGHTS.md.'
           exit 1
