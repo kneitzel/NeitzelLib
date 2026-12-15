@@ -274,6 +274,106 @@ def check_licenses(prefix, mit):
         require(hashlib.sha256(content).hexdigest() == sha, f"review changed license {name}")
 
 
+CATALOG = "src/main/resources/de/neitzel/nchess/credits.tsv"
+NOTICES = "THIRD-PARTY-NOTICES.md"
+
+
+def credits(read, files):
+    """Render the English block from the same rows the German dialog reads. Never execute staged code."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import urlsplit
+
+    rows = read(CATALOG).splitlines()
+    require(rows and rows[0].split("\t") == "id group name version url license texts artifacts en de resources".split(),
+            "invalid credits.tsv header")
+    names, artifacts, documents, resources = set(), {}, set(), {CATALOG}
+    lines = ["## Acknowledgements", "", "<!-- Generated from credits.tsv by scripts/check-nchess-rights write-credits -->",
+             "", "Thank you to the people and projects who make it possible to play, study and build NChess.", ""]
+    current = None
+    for number, line in enumerate(rows[1:], 2):
+        fields = line.split("\t")
+        require(len(fields) == 11 and all(value.strip() and value == value.strip() for value in fields)
+                and "|" not in line and "<" not in line, f"invalid credits.tsv row {number}")
+        key, group, name, version, url, license, texts, coords, english, german, assets = fields
+        require(key not in names and re.fullmatch("[a-z][a-z0-9-]*", key), f"invalid or duplicate credit: {key}")
+        names.add(key)
+        require(group in ("Project", "Application", "Runtime", "Development", "Optional"),
+                f"unknown credit group: {group}")
+        link = urlsplit(url)
+        require(link.scheme == "https" and link.hostname and link.username is None
+                and not re.search(r"[\\()\s]", url), f"invalid source link: {key}")
+        require(all(value not in ("-", "–") for value in (name, license, english, german)),
+                f"missing credit details: {key}")
+        if assets != "-":
+            for asset in assets.split(","):
+                path = (Path(CATALOG).parent / asset).as_posix()
+                require(path in files and path not in resources, f"missing or duplicate resource credit: {path}")
+                resources.add(path)
+        if coords != "-":
+            for coord in coords.split(","):
+                require(coord not in artifacts and re.fullmatch(r"[\w.-]+:[\w.-]+", coord),
+                        f"duplicate or invalid artifact: {coord}")
+                artifacts[coord] = version
+        refs = []
+        if texts == "-":
+            require(group in ("Development", "Optional"), f"missing local license: {key}")
+        else:
+            for path in texts.split(","):
+                require(".." not in path and re.fullmatch(r"(LICENSE[.]md|(?:licenses|legal)/[\w./-]+)", path),
+                        f"invalid license path: {path}")
+                if path.startswith("legal/"):
+                    refs.append(f"`{path}`")
+                else:
+                    require(path in files and read(path).strip(), f"missing license: {path}")
+                    documents.add(path)
+                    refs.append(f"[{Path(path).name}]({path})")
+        if group != current:
+            if current:
+                lines.append("")
+            lines += [f"### {group}", "", "| Project | Version | Contribution | Terms and notices |",
+                      "| --- | --- | --- | --- |"]
+            current = group
+        terms = license + (" · " + ", ".join(refs) if refs else "")
+        lines.append(f"| [{name}]({url}) | {version} | {english} | {terms} |")
+    required = set("code course library eco openjfx annotations slf4j jdk temurin freetype jpeg gcc mesa pipewire "
+                   "maven lombok junit tablebase lichess".split())
+    require(required <= names, "missing credits: " + ", ".join(sorted(required - names)))
+    missing = {p for p in files if p.startswith("licenses/")} - documents
+    require(not missing, "uncredited license files: " + ", ".join(sorted(missing)))
+    missing = {p for p in files if p.startswith("src/main/resources/")} - resources
+    require(not missing, "uncredited resources: " + ", ".join(sorted(missing)))
+    try:
+        pom = ET.fromstring(read("pom.xml"))
+    except ET.ParseError as error:
+        sys.exit(f"NChess rights review: cannot parse pom.xml: {error}")
+    for dep in pom.findall(".//{*}dependencies/{*}dependency") + pom.findall(".//{*}annotationProcessorPaths/{*}path"):
+        coord = dep.findtext("{*}groupId", "") + ":" + dep.findtext("{*}artifactId", "")
+        version = dep.findtext("{*}version", "")
+        if version.startswith("${") and version.endswith("}"):
+            version = pom.findtext("{*}properties/{*}" + version[2:-1], "")
+        require(coord in artifacts and artifacts[coord] == version, f"missing or stale credit for {coord} {version}")
+    notice = read(NOTICES)
+    before, start, tail = notice.partition("## Acknowledgements\n")
+    _, end, after = tail.partition("<!-- End of generated credits -->")
+    require(start and end, "restore credit delimiters")
+    return before + "\n".join(lines) + "\n\n" + end + after
+
+
+def working_credits(root, write=False):
+    """Validate a checkout or explicitly regenerate just the English credit tables."""
+    def read(path):
+        return (root / path).read_text(encoding="utf-8")
+
+    files = {"LICENSE.md"} | {p.relative_to(root).as_posix() for p in (root / "licenses").rglob("*") if p.is_file()}
+    files.update(p.relative_to(root).as_posix() for p in (root / "src/main/resources").rglob("*") if p.is_file())
+    expected = credits(read, files)
+    if write:
+        require(not (root / NOTICES).is_symlink(), "unsafe notices path")
+        (root / NOTICES).write_bytes(expected.encode())
+    else:
+        require(expected == read(NOTICES), "regenerate and review credits with scripts/check-nchess-rights write-credits")
+
+
 def check_notices():
     if ROLE == "app":
         notice = staged("THIRD-PARTY-NOTICES.md")
@@ -284,10 +384,12 @@ def check_notices():
         for key in ("neitzellib.version", "javafx.version"):
             match = re.search(r"<" + re.escape(key) + r">([^<]+)<", pom)
             require(match and match.group(1) in notice, f"check notice against {key}")
-        files = git("ls-files", "-z", "--", "licenses/").decode().split("\0")
+        files = set(git("ls-files", "-z").decode().split("\0"))
         links = re.findall(r"\]\((licenses/[^)]+)\)", notice)
         require(links and all(any(f == p or (p.endswith("/") and f.startswith(p))
                                   for f in files) for p in links), "broken license reference")
+        require(credits(staged, files) == notice,
+                "regenerate and stage credits with scripts/check-nchess-rights write-credits")
         check_licenses("licenses/", "LICENSE.md")
         require("LICENSE.md" in pom and "CC BY 4.0" in notice, "restore code and lesson notices")
         lesson = staged("src/main/resources/de/neitzel/nchess/teaching-game.pgn")
@@ -341,6 +443,8 @@ if __name__ == "__main__":
             push()
         else:
             check(git("rev-parse", "HEAD").decode().strip(), sys.argv[1:], ".git/hooks/pre-commit")
+    elif PROJECT == "app" and sys.argv[1:] in (["credits"], ["write-credits"]):
+        working_credits(Path(__file__).resolve().parents[1], sys.argv[1] == "write-credits")
     elif sys.argv[1:] in (["install"], ["doctor"]):
         setup(sys.argv[1])
     elif len(sys.argv) >= 3 and sys.argv[1] == "review":
@@ -353,4 +457,5 @@ if __name__ == "__main__":
     elif len(sys.argv) == 4 and sys.argv[1] == "binding":
         print(json.dumps(binding(sys.argv[2], sys.argv[3], PROJECT), sort_keys=True))
     else:
-        sys.exit("Use install, doctor, review COMMIT, trust BASE, binding BASE HEAD or verify BASE HEAD")
+        sys.exit("Use install, doctor, review COMMIT, trust BASE, binding BASE HEAD or verify BASE HEAD"
+                 + (" or credits, write-credits" if PROJECT == "app" else ""))
