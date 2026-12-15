@@ -21,22 +21,33 @@ class RookEndgameTest {
     /** Replays the bridge for the original, color-mirrored and file-mirrored boards. */
     @Test
     void explainsAndMirrorsLucena() {
-        Position white = Fen.parse("6K1/4k1P1/8/8/8/7r/8/5R2 w - - 0 1");
-        Position black = Fen.parse("5r2/8/7R/8/8/8/4K1p1/6k1 b - - 0 1");
-        Position reflected = Fen.parse("1K6/1P1k4/8/8/8/r7/8/2R5 w - - 0 1");
-        check(white, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "e4g4");
-        check(black, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "e5g5");
-        check(reflected, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "d4b4");
+        Position white = Fen.parse("5K2/1k3P2/8/8/8/7r/2R5/8 w - - 0 1");
+        Position black = Fen.parse("8/2r5/7R/8/8/8/1K3p2/5k2 b - - 0 1");
+        Position reflected = Fen.parse("2K5/2P3k1/8/8/8/r7/5R2/8 w - - 0 1");
+        check(white, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "c4f4");
+        check(black, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "c5f5");
+        check(reflected, RookEndgame.Kind.LUCENA, RookEndgame.Outcome.PAWN_SIDE_WIN, "f4c4");
     }
 
-    /** Replays the third-rank barrier and checks that near misses have no verified result. */
+    /** Replays the switch from the third rank to rear checks in both orientations. */
     @Test
-    void explainsPhilidorAndDeclinesNearMisses() {
-        Position defense = Fen.parse("1r2k3/R7/8/4PK2/8/8/8/8 b - - 0 1");
-        check(defense, RookEndgame.Kind.PHILIDOR, RookEndgame.Outcome.DRAW, "f1g1");
-        assertTrue(RookEndgame.analyze(Fen.parse("1r1k4/R7/8/4PK2/8/8/8/8 b - - 0 1")).isEmpty());
-        assertTrue(RookEndgame.analyze(Fen.parse("6K1/6P1/5k2/8/8/7r/8/5R2 w - - 0 1")).isEmpty());
-        assertTrue(RookEndgame.analyze(Fen.parse("6K1/4k1P1/8/8/8/7r/8/5R2 w - - 99 55"))
+    void explainsAndMirrorsPhilidor() {
+        Position white = Fen.parse("5k2/4R3/r7/5PK1/8/8/8/8 w - - 0 1");
+        Position black = Fen.parse("8/8/8/8/5pk1/R7/4r3/5K2 b - - 0 1");
+        Position reflected = Fen.parse("2k5/3R4/7r/1KP5/8/8/8/8 w - - 0 1");
+        check(white, RookEndgame.Kind.PHILIDOR, RookEndgame.Outcome.DRAW, "f1e1");
+        check(black, RookEndgame.Kind.PHILIDOR, RookEndgame.Outcome.DRAW, "f8e8");
+        check(reflected, RookEndgame.Kind.PHILIDOR, RookEndgame.Outcome.DRAW, "c1d1");
+    }
+
+    /** Rejects misplaced kings and withholds evidence for a different clock or rook placement. */
+    @Test
+    void declinesNearMisses() {
+        assertTrue(RookEndgame.analyze(Fen.parse("3k4/4R3/r7/5PK1/8/8/8/8 w - - 0 1")).isEmpty());
+        assertTrue(RookEndgame.analyze(Fen.parse("5K2/5P2/4k3/8/8/7r/2R5/8 w - - 0 1")).isEmpty());
+        assertTrue(RookEndgame.analyze(Fen.parse("5K2/1k3P2/8/8/8/7r/2R5/8 w - - 99 55"))
+                .orElseThrow().evidence().isEmpty());
+        assertTrue(RookEndgame.analyze(Fen.parse("5k2/4R3/1r6/5PK1/8/8/8/8 w - - 0 1"))
                 .orElseThrow().evidence().isEmpty());
     }
 
@@ -58,6 +69,7 @@ class RookEndgameTest {
         for (Move move : evidence.line()) {
             position = ChessRules.play(position, move);
         }
+        assertEquals(kind == RookEndgame.Kind.PHILIDOR, ChessRules.isInCheck(position, position.sideToMove()));
         assertEquals(UciMove.parse(finalMove), evidence.line().getLast());
     }
 }

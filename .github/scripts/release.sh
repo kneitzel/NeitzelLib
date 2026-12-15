@@ -51,54 +51,12 @@ maven_deploy_needed() {
   fi
 }
 
-publish() {
-  local expected_object=$1 expected_commit=$2
-  shift 2
-  local tag=$GITHUB_REF_NAME repo=$GITHUB_REPOSITORY asset release published_checksums digest
-  local note='The macOS archive is not notarized by Apple. Gatekeeper may block opening a downloaded copy.'
-  verify_tag "$expected_object" "$expected_commit"
-
-  local requested=("$@" SHA256SUMS.txt)
-  release=$(release_metadata)
-  if [[ -n "$release" ]] && jq -e '.isDraft == false' <<< "$release" >/dev/null; then
-    for asset in "${requested[@]}"; do
-      jq -e --arg name "$asset" 'any(.assets[]; .name == $name and .size > 0)' <<< "$release" >/dev/null ||
-        fail "Published release $tag is missing a non-empty $asset."
-    done
-    # Compare against the published assets themselves, since a rebuild can produce different bytes.
-    published_checksums=$(gh release download "$tag" --repo "$repo" --pattern SHA256SUMS.txt --output -)
-    for asset in "$@"; do
-      digest=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release") ||
-        fail "GitHub has no SHA-256 digest for published asset $asset."
-      awk -v asset="$asset" -v hash="${digest#sha256:}" '$2 == asset { count++; matches += ($1 == hash) } END { exit count != 1 || matches != 1 }' \
-        <<< "$published_checksums" || fail "Published checksum does not match $asset."
-    done
-    echo "Published release $tag already has all expected assets."
-    return
-  fi
-
-  for asset in "$@"; do test -s "$asset" || fail "Build did not supply a non-empty $asset."; done
-  sha256sum "$@" > SHA256SUMS.txt
-  verify_tag "$expected_object" "$expected_commit"
-  if [[ -z "$release" ]]; then
-    gh release create "$tag" --repo "$repo" --draft --verify-tag --generate-notes --notes "$note"
-  fi
-  gh release upload "$tag" "${requested[@]}" --repo "$repo" --clobber
-  local notes
-  notes=$(gh release view "$tag" --repo "$repo" --json body --jq .body)
-  if [[ "$notes" != *"$note"* ]]; then
-    gh release edit "$tag" --repo "$repo" --notes "$(printf '%s\n\n%s' "$notes" "$note")"
-  fi
-  verify_tag "$expected_object" "$expected_commit"
-  gh release edit "$tag" --repo "$repo" --draft=false
-}
-
 command=${1:?Expected a release command}
 shift
 case "$command" in
   record-tag) record_tag ;;
   verify-tag) verify_tag "$@" ;;
-  publish) publish "$@" ;;
+  publish) fail "Publication suspended pending signed, byte-for-byte transfer. See RIGHTS.md." ;;
   maven-deploy-needed) maven_deploy_needed "$@" ;;
   *) fail "Unknown release command $command" ;;
 esac

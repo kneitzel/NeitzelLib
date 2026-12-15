@@ -31,7 +31,7 @@ jobs:
           overwrite-settings: false
           cache: maven
 
-      - name: Check whether this run can publish
+      - name: Check whether to stage the current snapshot
         id: publication
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -44,24 +44,15 @@ jobs:
           fi
           version=$(./mvnw -q -N help:evaluate -Dexpression=project.version -DforceStdout)
           if [[ "$version" != *-SNAPSHOT ]]; then
-            echo '::notice::Release versions are published by the tag workflow. Running verification only.'
+            echo '::notice::Release builds are handled by the tag workflow. Running verification only.'
             exit 0
           fi
-          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          echo 'stage=true' >> "$GITHUB_OUTPUT"
 
       - name: Verify the reactor
-        if: steps.publication.outputs.publish != 'true'
+        if: steps.publication.outputs.stage != 'true'
         run: ./mvnw -B -ntp clean verify
 
-      - name: Verify and publish Maven snapshots to Gitea
-        if: steps.publication.outputs.publish == 'true'
-        env:
-          GITEA_MAVEN_TOKEN: ${{ secrets.GITEA_MAVEN_TOKEN }}
-        run: |
-          if [[ -z "$GITEA_MAVEN_TOKEN" ]]; then
-            ./mvnw -B -ntp clean verify
-            echo '::error::Set the GITEA_MAVEN_TOKEN Actions secret to publish Maven snapshots.'
-            exit 1
-          fi
-          ./mvnw -B -ntp --settings .github/maven-settings.xml \
-            clean deploy -DdeployAtEnd=true -Dmaven.deploy.skip=releases
+      - name: Inspect the complete snapshot without external deployment
+        if: steps.publication.outputs.stage == 'true'
+        run: bash .github/scripts/stage-reactor.sh

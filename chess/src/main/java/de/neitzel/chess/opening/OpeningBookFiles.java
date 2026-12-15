@@ -16,7 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import de.neitzel.chess.ChessRules;
 import de.neitzel.chess.Move;
+import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chess.study.VariationTree;
@@ -111,36 +113,71 @@ public final class OpeningBookFiles {
      */
     public static OpeningBook read(Path input) throws IOException {
         try (BufferedReader reader = Files.newBufferedReader(input)) {
-            String first = reader.readLine();
-            String[] header = first == null ? new String[0] : first.split("\t", -1);
-            if (header.length != 3 || !header[0].equals(SCHEMA)) {
-                throw new IOException("Unsupported opening book format");
-            }
-            int number = 1;
-            try {
-                var metadata = new OpeningBook.Metadata(unescape(header[1]), URI.create(header[2]));
-                Map<String, List<OpeningBook.Name>> names = new HashMap<>();
-                Map<String, List<OpeningBook.Statistics>> stats = new HashMap<>();
-                for (String line; (line = reader.readLine()) != null; ) {
-                    number++;
-                    String[] fields = line.split("\t", -1);
-                    if (fields.length == 5 && fields[0].equals("N")) {
-                        names.computeIfAbsent(fields[1], ignored -> new ArrayList<>())
-                                .add(new OpeningBook.Name(fields[2], unescape(fields[3]), URI.create(fields[4])));
-                    } else if (fields.length == 6 && fields[0].equals("S")) {
-                        stats.computeIfAbsent(fields[1], ignored -> new ArrayList<>())
-                                .add(new OpeningBook.Statistics(UciMove.parse(fields[2]), Long.parseLong(fields[3]),
-                                        Long.parseLong(fields[4]), Long.parseLong(fields[5])));
-                    } else {
-                        throw new IllegalArgumentException("Invalid opening record");
-                    }
+            return read(reader);
+        }
+    }
+
+    /**
+     * Decodes the same index from a caller-owned reader, including packaged resources.
+     *
+     * @param input decoded UTF-8 data
+     * @return immutable, validated index
+     * @throws IOException for malformed records, duplicate candidates or illegal moves
+     */
+    public static OpeningBook read(Reader input) throws IOException {
+        var reader = input instanceof BufferedReader buffered ? buffered : new BufferedReader(input);
+        String first = reader.readLine();
+        String[] header = first == null ? new String[0] : first.split("\t", -1);
+        if (header.length != 3 || !header[0].equals(SCHEMA)) {
+            throw new IOException("Unsupported opening book format");
+        }
+        int number = 1;
+        try {
+            var metadata = new OpeningBook.Metadata(unescape(header[1]), URI.create(header[2]));
+            Map<String, List<OpeningBook.Name>> names = new HashMap<>();
+            Map<String, List<OpeningBook.Statistics>> stats = new HashMap<>();
+            for (String line; (line = reader.readLine()) != null; ) {
+                number++;
+                String[] fields = line.split("\t", -1);
+                if (fields.length == 5 && fields[0].equals("N")) {
+                    names.computeIfAbsent(fields[1], ignored -> new ArrayList<>())
+                            .add(new OpeningBook.Name(fields[2], unescape(fields[3]), URI.create(fields[4])));
+                } else if (fields.length == 6 && fields[0].equals("S")) {
+                    stats.computeIfAbsent(fields[1], ignored -> new ArrayList<>())
+                            .add(new OpeningBook.Statistics(UciMove.parse(fields[2]), Long.parseLong(fields[3]),
+                                    Long.parseLong(fields[4]), Long.parseLong(fields[5])));
+                } else {
+                    throw new IllegalArgumentException("Invalid opening record");
                 }
-                Map<String, OpeningBook.Entry> entries = new HashMap<>();
-                names.forEach((key, items) -> entries.put(key, new OpeningBook.Entry(items, stats.getOrDefault(key, List.of()))));
-                stats.forEach((key, items) -> entries.putIfAbsent(key, new OpeningBook.Entry(List.of(), items)));
-                return new OpeningBook(metadata, entries);
-            } catch (IllegalArgumentException | ArithmeticException failure) {
-                throw new IOException("Invalid opening book near line " + number, failure);
+            }
+            Map<String, OpeningBook.Entry> entries = new HashMap<>();
+            names.forEach((key, items) -> entries.put(key, new OpeningBook.Entry(items, stats.getOrDefault(key, List.of()))));
+            stats.forEach((key, items) -> entries.putIfAbsent(key, new OpeningBook.Entry(List.of(), items)));
+            for (var entry : entries.entrySet()) {
+                validate(entry.getKey(), entry.getValue());
+            }
+            return new OpeningBook(metadata, entries);
+        } catch (IllegalArgumentException | ArithmeticException failure) {
+            throw new IOException("Invalid opening book near line " + number, failure);
+        }
+    }
+
+    /**
+     * Rejects unreachable keys in the index format and ambiguous or illegal observations.
+     *
+     * @param key four canonical position fields
+     * @param entry data indexed under that key
+     * @throws IllegalArgumentException if the key or a candidate is invalid
+     */
+    private static void validate(String key, OpeningBook.Entry entry) {
+        var position = Fen.parse(key + " 0 1");
+        if (!key.equals(OpeningBook.key(position))) {
+            throw new IllegalArgumentException("Noncanonical opening position");
+        }
+        var moves = new java.util.HashSet<Move>();
+        for (var candidate : entry.candidates()) {
+            if (candidate.samples() == 0 || !moves.add(candidate.move()) || !ChessRules.isLegal(position, candidate.move())) {
+                throw new IllegalArgumentException("Expected a unique, legal, observed move");
             }
         }
     }

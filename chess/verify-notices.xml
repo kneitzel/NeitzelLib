@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="chess-notices" default="verify">
+    <!-- Both modules use the repository license. Inspect the final archives. -->
+    <target name="verify">
+        <fail message="Missing or changed MIT notice in ${archive} or its Javadoc">
+            <condition>
+                <not><and>
+                    <resourcesmatch>
+                        <file file="${license}"/>
+                        <zipentry zipfile="${archive}.jar" name="META-INF/LICENSE.md"/>
+                        <zipentry zipfile="${archive}-javadoc.jar" name="META-INF/LICENSE.md"/>
+                    </resourcesmatch>
+                    <resourcecount count="6">
+                        <zipfileset src="${archive}-javadoc.jar"
+                            includes="legal/LICENSE,legal/ADDITIONAL_LICENSE_INFO,legal/ASSEMBLY_EXCEPTION,legal/jquery.md,legal/jqueryUI.md,legal/dejavufonts.md"/>
+                    </resourcecount>
+                </and></not>
+            </condition>
+        </fail>
+    </target>
+</project>

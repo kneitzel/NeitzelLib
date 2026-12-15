@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""NChess rights review. Install local, self-contained hooks from the Java workspace."""
+import hashlib
+import os
+import shutil
+import tempfile
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+PROJECT = "library"
+ROLE = None
+PROJECTS = {".": "workspace", "NChess": "app", "NeitzelLib": "library",
+            "web/nchess.neitzel.de": "site"}
+SCOPES = {
+    "workspace": ["AGENTS.md", ".agents/rules/nchess-rights.md", "scripts/*nchess*",
+                  ":(icase,glob)docs/**/*nchess*", ":(icase,glob)docs/**/*nchess*/**",
+                  ":(icase,glob)docs/**/*schach*", ":(icase,glob)docs/**/*schach*/**"],
+    "library": ["chess", "chessfx", "pom.xml", "LICENSE.md", ".mvn", "mvnw*", ".gitattributes", "README.md"],
+}
+
+
+def git(*args, repo="."):
+    return subprocess.check_output(["git", "-C", str(repo), *args])
+
+
+def require(ok, message):
+    if not ok:
+        sys.exit("NChess rights review: " + message)
+
+
+def installed(repo, role, source, check_only):
+    actual = Path(git("rev-parse", "--show-toplevel", repo=repo).decode().strip()).resolve()
+    require(actual == repo.resolve(), f"missing checkout {repo}")
+    require(subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=repo,
+                               stdout=subprocess.DEVNULL).returncode == 1, f"custom hook path for {repo}")
+    hooks = repo / ".git/hooks"
+    require(not hooks.is_symlink() and (repo / ".git").is_dir(), f"unsupported hook directory {repo}")
+    rendered = source.replace("ROLE = None", f"ROLE = {role!r}", 1)
+    if PROJECT == "workspace":
+        rendered = rendered.replace('PROJECT = "workspace"', f'PROJECT = "{role}"', 1)
+    result = {}
+    for kind in ("pre-commit", "pre-push"):
+        hook = hooks / kind
+        require(not hook.is_symlink(), f"unsafe hook {hook}")
+        if hook.exists():
+            require(hook.is_file() and hook.read_bytes().startswith(
+                b'#!/usr/bin/env python3\n"""NChess rights review.'), f"foreign hook {hook}")
+        if check_only:
+            require(hook.is_file() and os.access(hook, os.X_OK) and hook.read_bytes() == rendered.encode(),
+                    f"missing, stale or wrong-role hook {hook}")
+        result[hook] = rendered
+    return result
+
+
+def setup(command):
+    root = Path(__file__).resolve().parents[1]
+    require(shutil.which("ssh-keygen") is not None, "OpenSSH required")
+    check_only = command == "doctor"
+    source = Path(__file__).read_text()
+    hooks = {}
+    for folder, role in (PROJECTS if PROJECT == "workspace" else {".": PROJECT}).items():
+        repo = root / folder
+        if PROJECT == "workspace" and folder != ".":
+            copy = repo / "scripts/check-nchess-rights"
+            if copy.exists():
+                require(copy.read_text() == source.replace('PROJECT = "workspace"', f'PROJECT = "{role}"', 1),
+                        f"outdated standalone checker {repo}")
+            elif check_only:
+                sys.exit(f"missing standalone checker {repo}")
+        hooks.update(installed(repo, role, source, check_only))
+    for hook, content in hooks.items():
+        if not check_only:
+            hook.parent.mkdir(exist_ok=True)
+            hook.write_bytes(content.encode())
+            hook.chmod(0o755)
+        print(hook, "OK")
+    print("Hook check only. Publication requires independent trust and signed evidence.")
+
+
+PROOF = ".rights/review.json"
+TRUST = ".rights/allowed_signers"
+RELEASE_TRUST = ".rights/release_signers"
+CONTROL = [".rights", ".github", "RIGHTS.md", ".agents/rules/nchess-rights.md", "AGENTS.md", "scripts/*nchess*"]
+
+
+def commit_hash(value):
+    require(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", value)
+            and git("cat-file", "-t", value).strip() == b"commit", "expected full commit ID")
+    return value
+
+
+def ancestry(base, head):
+    commit_hash(base)
+    commit_hash(head)
+    require(git("rev-parse", "--is-shallow-repository").strip() == b"false", "fetch full history")
+    require(git("merge-base", base, head).decode().strip() == base, "target changed, review again")
+    return git("rev-list", head, "^" + base).decode().splitlines()
+
+
+def digest_tree(head):
+    digest = hashlib.sha256()
+    entries = git("ls-tree", "-rz", head).split(b"\0")[:-1]
+    with tempfile.TemporaryFile() as queue:
+        for entry in entries:
+            queue.write(entry.split(b"\t", 1)[0].split()[2] + b"\n")
+        queue.seek(0)
+        with subprocess.Popen(["git", "cat-file", "--batch"], stdin=queue, stdout=subprocess.PIPE) as reader:
+            try:
+                for entry in entries:
+                    meta, name = entry.split(b"\t", 1)
+                    mode, kind, oid = meta.split()
+                    require(kind == b"blob", "submodule requires separate review")
+                    current, objtype, size = reader.stdout.readline().split()
+                    require(current == oid and objtype == kind, "missing Git object")
+                    data = reader.stdout.read(int(size))
+                    require(reader.stdout.read(1) == b"\n", "truncated object")
+                    for part in (mode, kind, name, data):
+                        digest.update(len(part).to_bytes(8, "big"))
+                        digest.update(part)
+                require(reader.wait() == 0, "tree read failed")
+            finally:
+                reader.stdout.close()
+    return digest.hexdigest()
+
+
+def binding(base, head, role):
+    commits = ancestry(base, head)
+    history = hashlib.sha256()
+    for oid in sorted(commits):
+        history.update(hashlib.sha256(git("cat-file", "commit", oid)).digest())
+    return dict(schema=1, project=role, base=base, head=head,
+                history=history.hexdigest(), tree=digest_tree(head))
+
+
+def changed(oid, paths):
+    return git("diff-tree", "-m", "--root", "-r", "--no-commit-id", "--no-renames",
+               "--name-only", "-z", oid, "--", *paths)
+
+
+def parents(oid):
+    return git("show", "-s", "--format=%P", oid).decode().split()
+
+
+def trusted_file(base, path):
+    """Only real files at the independently selected base can define a trusted key list."""
+    require(git("ls-tree", base, "--", path).startswith(b"100644 blob "), "missing or unsafe " + path)
+    data = git("show", base + ":" + path)
+    require(data.strip() and len(data) <= 65536, "empty or oversized " + path)
+    return data
+
+
+def trust_report(base):
+    """Print the fingerprints for owner comparison. Neither enroll keys nor grant trust."""
+    commit_hash(base)
+    for path in (TRUST, RELEASE_TRUST):
+        found = False
+        for line in trusted_file(base, path).decode().splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            parts = line.split()
+            require(len(parts) >= 3 and re.fullmatch(r"[a-zA-Z0-9._@+-]+", parts[0]),
+                    "expected an explicit identity in " + path)
+            if path == RELEASE_TRUST:
+                require(parts[0] == "nchess-release", "expected nchess-release in " + path)
+            fingerprint = subprocess.check_output(
+                ["ssh-keygen", "-l", "-E", "sha256", "-f", "-"],
+                input=(" ".join(parts[1:3]) + "\n").encode()).decode().split()[1]
+            print(path, parts[0], fingerprint)
+            found = True
+        require(found, "no signer in " + path)
+
+
+def verify(base, head, role):
+    commits = ancestry(base, head)
+    if not commits:
+        print("No changes")
+        return
+    if role in SCOPES and not any(changed(i, SCOPES[role] + CONTROL) for i in commits):
+        print("Outside NChess scope, including all intermediate commits")
+        return
+    pair = parents(head)
+    if len(pair) == 2:
+        require(pair[0] == base and git("rev-parse", pair[1] + "^{tree}") == git("rev-parse", head + "^{tree}"), "merge differs from reviewed result")
+        head = pair[1]
+        pair = parents(head)
+    require(len(pair) == 1 and changed(head, []) == PROOF.encode() + b"\0", "expected proof-only commit")
+    require(git("ls-tree", head, PROOF).startswith(b"100644 blob "), "invalid proof mode")
+    parent = pair[0]
+    for oid in ancestry(base, parent):
+        require(not changed(oid, CONTROL), "reviewer, rule or workflow change requires separate authorization")
+    raw = git("show", head + ":" + PROOF)
+    require(len(raw) <= 8192, "oversized proof")
+    record = json.loads(raw)
+    expected = binding(base, parent, role)
+    fields = {"finding", "evidence", "uses", "limits"}
+    require(record.keys() == expected.keys() | fields and all(record[k] == v for k, v in expected.items()),
+            "stale or foreign proof")
+    require(all(isinstance(record[k], str) and len(record[k].strip()) >= 8 for k in fields),
+            "complete all review fields")
+    require(raw == (json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n").encode(),
+            "use canonical JSON without extra data")
+    require(b"\ngpgsig -----BEGIN SSH SIGNATURE-----" in git("cat-file", "commit", head).split(b"\n\n", 1)[0],
+            "SSH signature required")
+    with tempfile.TemporaryDirectory() as temp:
+        keys = Path(temp) / "allowed_signers"
+        keys.write_bytes(trusted_file(base, TRUST))
+        git("-c", "gpg.format=ssh", "-c", "gpg.ssh.program=ssh-keygen",
+            "-c", "gpg.minTrustLevel=fully", "-c", "gpg.ssh.allowedSignersFile=" + str(keys),
+            "verify-commit", head)
+    print("Signed review verified for", parent, "against", base)
+
+
+def push():
+    require(sys.argv[1] == "origin", "review destination separately")
+    for line in sys.stdin:
+        _, tip, remote_ref, old = line.split()
+        require(remote_ref.startswith("refs/heads/"), "tag or non-branch delivery requires separate approval")
+        require(tip.strip("0"), "review branch deletion separately")
+        base = git("rev-parse", "--verify", "refs/remotes/origin/main").decode().strip()
+        if remote_ref == "refs/heads/main":
+            require(old == base, "main has advanced, fetch and review again")
+        verify(base, tip, ROLE)
+
+
+def staged(path):
+    return git("show", ":" + path).decode()
+
+
+def check_licenses(prefix, mit):
+    require("MIT License" in staged(mit), "restore the NChess MIT license")
+    for name, sha in (("CC-BY-4.0.txt", "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"),
+                      ("CC0-1.0.txt", "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499")):
+        content = staged(prefix + name).replace("\r\n", "\n").encode()
+        require(hashlib.sha256(content).hexdigest() == sha, f"review changed license {name}")
+
+
+def check_notices():
+    if ROLE == "app":
+        notice = staged("THIRD-PARTY-NOTICES.md")
+        pom = staged("pom.xml")
+        require("## Acknowledgements" in notice and "THIRD-PARTY-NOTICES.md" in pom
+                and "THIRD-PARTY-NOTICES.md#acknowledgements" in staged("README.md"),
+                "restore acknowledgements, README link and packaging")
+        for key in ("neitzellib.version", "javafx.version"):
+            match = re.search(r"<" + re.escape(key) + r">([^<]+)<", pom)
+            require(match and match.group(1) in notice, f"check notice against {key}")
+        files = git("ls-files", "-z", "--", "licenses/").decode().split("\0")
+        links = re.findall(r"\]\((licenses/[^)]+)\)", notice)
+        require(links and all(any(f == p or (p.endswith("/") and f.startswith(p))
+                                  for f in files) for p in links), "broken license reference")
+        check_licenses("licenses/", "LICENSE.md")
+        require("LICENSE.md" in pom and "CC BY 4.0" in notice, "restore code and lesson notices")
+        lesson = staged("src/main/resources/de/neitzel/nchess/teaching-game.pgn")
+        require('[License "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"]' in lesson
+                and '[Copyright "' in lesson and '[Source "' in lesson, "restore lesson attribution")
+    elif ROLE == "site":
+        page = staged("danksagung.html")
+        require("LICENSE-NeitzelLib.txt" in page and "Danksagung" in page
+                and "MIT License" in staged("LICENSE-NeitzelLib.txt"), "restore attribution")
+        for name in git("ls-files", "-z", "--", "*.html").decode().split("\0"):
+            if name and name != "danksagung.html":
+                require('href="danksagung.html"' in staged(name), f"missing credits link in {name}")
+        check_licenses("", "LICENSE-NChess.txt")
+        for name in ("CC-BY-4.0.txt", "CC0-1.0.txt", "LICENSE-NChess.txt"):
+            require(f'href="{name}"' in page, "restore course license link to " + name)
+    elif ROLE == "library":
+        require("MIT License" in staged("LICENSE.md"), "review library license and downstream copies")
+
+
+def check():
+    paths = SCOPES[ROLE] + CONTROL if ROLE in SCOPES else []
+    diff = git("diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z",
+               "--", *paths)
+    if not diff:
+        return
+    check_notices()
+    base = git("rev-parse", "HEAD").strip()
+    digest = hashlib.sha256(base + b"\0" + diff).hexdigest()
+    directory = Path(git("rev-parse", "--git-path", "nchess-rights").decode().strip())
+    proof = directory / (digest + ".json")
+    if len(sys.argv) > 1:
+        require(len(sys.argv) == 4 and sys.argv[1:3] == ["record", digest]
+                and len(sys.argv[3].strip()) >= 20 and sys.argv[3].strip() != "<review result and evidence>",
+                "check fingerprint and give a specific reason")
+        directory.mkdir(exist_ok=True)
+        proof.write_text(json.dumps(dict(digest=digest, reviewed=datetime.now(timezone.utc).isoformat(),
+                                         reason=sys.argv[3].strip()), indent=2) + "\n")
+    if not proof.exists():
+        print("Review the staged diff and sources. See .agents/rules/nchess-rights.md in the workspace.")
+        print("After review run in this checkout:")
+        print(f".git/hooks/pre-commit record {digest} '<review result and evidence>'")
+        sys.exit(1)
+    evidence = json.loads(proof.read_text())
+    require(evidence["digest"] == digest and len(evidence["reason"]) >= 20, "invalid review record")
+    print("NChess rights review recorded for", digest)
+
+
+if __name__ == "__main__":
+    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
+    if ROLE is not None:
+        if Path(sys.argv[0]).name == "pre-push":
+            push()
+        else:
+            check()
+    elif sys.argv[1:] in (["install"], ["doctor"]):
+        setup(sys.argv[1])
+    elif len(sys.argv) == 3 and sys.argv[1] == "trust":
+        trust_report(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "verify":
+        verify(sys.argv[2], sys.argv[3], PROJECT)
+    elif len(sys.argv) == 4 and sys.argv[1] == "binding":
+        print(json.dumps(binding(sys.argv[2], sys.argv[3], PROJECT), sort_keys=True))
+    else:
+        sys.exit("Use install, doctor, trust BASE, binding BASE HEAD or verify BASE HEAD")

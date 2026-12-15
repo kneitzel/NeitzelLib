@@ -13,7 +13,9 @@ the reference engine.
 ```mermaid
 flowchart TD
     Form[Read complete settings dialog] --> Store[Atomically write preferences]
-    Store --> Cancel[Cancel and invalidate the old search]
+    Store --> Change{Search resources changed?}
+    Change -->|No| Display[Keep the live search and refresh display]
+    Change -->|Yes| Cancel[Cancel and invalidate the old search]
     Cancel --> Request[Capture new source and options for each request]
     Request --> UCI{External engine configured and usable}
     UCI -->|Yes| Negotiate[Negotiate option names, types and bounds]
@@ -25,7 +27,7 @@ flowchart TD
 
 ```text
 save the validated settings before changing the active configuration
-invalidate the active request and switch the chosen engine
+invalidate the active request only when its engine or resources change
 on external startup, apply only advertised options with valid values
 preserve compatibility by negotiating MultiPV separately
 when external lookup fails, use the internal engine with the remaining time
@@ -38,6 +40,12 @@ option named “Hash” whose range includes 32. A renamed executable displays
 a notice in the application. In Settings, “Integrierte Engine nutzen”
 clears the engine path. The current game remains in place and the new
 engine uses its own request.
+
+The optional `notation` and `reducedMotion` fields default to international
+initials and a visible drag preview. The high-contrast palette is a third
+board theme. German piece letters apply to individual SAN tokens in the
+presentation. For example, `bxa8=Q+` appears as `bxa8=D+`. Comments,
+PGN, UCI, saved moves and the promotion keys retain their original text.
 
 ## Cost and limits
 

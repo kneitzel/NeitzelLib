@@ -59,7 +59,28 @@ public final class GameClock {
      * @return remaining times, active side and running state
      */
     public Snapshot snapshot() {
-        long left = remaining(nanos.getAsLong());
+        return snapshot(nanos.getAsLong());
+    }
+
+    /**
+     * Reads the stored balances without debiting elapsed time. Capture this immediately
+     * after construction or a successful move to remember the exact start of a turn.
+     * Pausing, resuming or restoring establishes a new reference point.
+     *
+     * @return both balances and clock state at the last transition
+     */
+    public Snapshot transitionSnapshot() {
+        return snapshot(started);
+    }
+
+    /**
+     * Evaluates both balances at the same time.
+     *
+     * @param now monotonic time in nanoseconds
+     * @return relative clock state at that instant
+     */
+    private Snapshot snapshot(long now) {
+        long left = remaining(now);
         return new Snapshot(settings, active, Duration.ofNanos(active == Side.WHITE ? left : white),
                 Duration.ofNanos(active == Side.BLACK ? left : black), running && left > 0,
                 settings.timed() && left == 0);

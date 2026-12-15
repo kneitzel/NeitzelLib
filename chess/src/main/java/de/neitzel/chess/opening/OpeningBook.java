@@ -65,13 +65,62 @@ public final class OpeningBook {
      * @return preferred name at the deepest named position
      */
     public Optional<Name> identify(List<Position> path) {
-        for (Position position : path.reversed()) {
-            Optional<Name> name = lookup(position).flatMap(entry -> entry.names().stream().findFirst());
-            if (name.isPresent()) {
-                return name;
+        return match(path, List.of(this)).map(hit -> hit.names().getFirst());
+    }
+
+    /**
+     * Finds all aliases at the most recent named position across independent indexes.
+     * Earlier positions cannot override a closer hit. No statistics are combined.
+     *
+     * @param path chronological positions ending at the cursor
+     * @param indexes name sources in display priority order
+     * @return matching labels with distance to the cursor, empty for an unknown line
+     */
+    public static Optional<Match> match(List<Position> path, List<OpeningBook> indexes) {
+        int distance = 0;
+        for (var position : path.reversed()) {
+            String key = key(position);
+            var names = new java.util.LinkedHashSet<Name>();
+            for (var book : indexes) {
+                var entry = book.positions.get(key);
+                if (entry != null) {
+                    names.addAll(entry.names());
+                }
             }
+            if (!names.isEmpty()) {
+                return Optional.of(new Match(distance, List.copyOf(names)));
+            }
+            distance++;
         }
         return Optional.empty();
+    }
+
+    /**
+     * Most recent named point along a known path.
+     *
+     * @param distance number of half-moves since the hit, zero for the current position
+     * @param names all distinct labels including provenance in index priority order
+     */
+    public record Match(int distance, List<Name> names) {
+        /**
+         * Freezes the nonempty list.
+         * @throws IllegalArgumentException on a negative distance or missing labels
+         */
+        public Match {
+            names = List.copyOf(names);
+            if (distance < 0 || names.isEmpty()) {
+                throw new IllegalArgumentException("Expected a named position on the path");
+            }
+        }
+    }
+
+    /**
+     * Counts indexed position keys including those with only names or only moves.
+     *
+     * @return size of this dataset
+     */
+    public int size() {
+        return positions.size();
     }
 
     /**

@@ -42,6 +42,20 @@ final class GameClockTest {
         assertEquals(Duration.ofSeconds(7), clock.snapshot().black());
     }
 
+    /** Records exactly one increment even when reading the next turn much later. */
+    @Test
+    void transitionExcludesTheNextPlayersThinkingTime() {
+        var time = new AtomicLong();
+        var clock = new GameClock(new GameClock.Settings(Duration.ofMinutes(5), Duration.ofSeconds(2)),
+                Side.WHITE, time::get);
+        time.set(Duration.ofSeconds(12).toNanos());
+        assertTrue(clock.completeMove(Side.WHITE, () -> true));
+        time.addAndGet(Duration.ofSeconds(7).toNanos());
+        assertEquals(Duration.ofSeconds(290), clock.transitionSnapshot().white());
+        assertEquals(Duration.ofSeconds(300), clock.transitionSnapshot().black());
+        assertEquals(Duration.ofSeconds(293), clock.snapshot().black());
+    }
+
     /** Restores saved relative times using a different monotonic origin. */
     @Test
     void restoresBothTimeBalancesAndRejectsMovesAfterFlag() {

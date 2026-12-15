@@ -23,6 +23,8 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
     private static final int SIZE = BoardGeometry.SIZE;
     /** Outlines the legal origin. */
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("chess-selected");
+    /** Dims the stationary piece while the preview follows the pointer. */
+    private static final PseudoClass DRAGGING = PseudoClass.getPseudoClass("chess-dragging");
     /** Shows a dashed border for the keyboard cursor. */
     private static final PseudoClass CURSOR = PseudoClass.getPseudoClass("chess-cursor");
     /** Visible cells indexed by screen row then column. */
@@ -35,8 +37,14 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
     private final Region[][] checks = new Region[SIZE][SIZE];
     /** Small badges for application-marked squares. */
     private final Region[][] marks = new Region[SIZE][SIZE];
+    /** Personal marks are rings, distinct from application badges. */
+    private final Region[][] rings = new Region[SIZE][SIZE];
+    /** Personal arrows have their own dashed shaft. */
+    private final BoardArrowLayer sketch = new BoardArrowLayer();
     /** Arrow overlay above all cells. */
     private final BoardArrowLayer arrows = new BoardArrowLayer();
+    /** Mouse-transparent preview above the arrows, present only during a drag. */
+    private ChessPieceGraphic preview;
     /** Checked king in the displayed snapshot, if any. */
     private Square checkedKing;
     /** Latest fitted geometry for immediate decoration changes. */
@@ -65,15 +73,41 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
                 lastMove[row][column] = overlay("chess-last-move", Pos.BOTTOM_CENTER, 18, 4);
                 checks[row][column] = overlay("chess-in-check", Pos.CENTER, Double.MAX_VALUE, Double.MAX_VALUE);
                 marks[row][column] = overlay("chess-marked", Pos.TOP_RIGHT, 9, 9);
+                rings[row][column] = overlay("chess-ring", Pos.CENTER, Double.MAX_VALUE, Double.MAX_VALUE);
                 getChildren().add(cell);
             }
         }
-        getChildren().add(arrows);
+        sketch.getStyleClass().add("chess-sketch");
+        getChildren().addAll(arrows, sketch);
+        registerChangeListener(board.drawingsProperty(), observable -> refreshOverlays());
         registerChangeListener(board.positionProperty(), observable -> refresh());
         registerChangeListener(board.orientationProperty(), observable -> refresh());
         registerChangeListener(board.input().visuals(), observable -> refreshOverlays());
+        registerChangeListener(board.input().dragPreview(), observable -> positionPreview());
         registerChangeListener(board.markingsProperty(), observable -> refreshOverlays());
         refresh();
+        positionPreview();
+    }
+
+    /** Moves one preview without reconstructing the cells on each pointer event. */
+    private void positionPreview() {
+        var board = getSkinnable();
+        var point = board.input().dragPreview().get();
+        if (point == null || board.reducedMotionProperty().get()) {
+            if (preview != null) {
+                getChildren().remove(preview);
+                preview = null;
+            }
+            return;
+        }
+        if (preview == null) {
+            preview = new ChessPieceGraphic(board.getPosition().pieces().get(point.origin()));
+            preview.getStyleClass().add("chess-drag-preview");
+            preview.setManaged(false);
+            getChildren().add(preview);
+        }
+        double size = geometry.cell();
+        preview.resizeRelocate(point.x() - size / 2, point.y() - size / 2, size, size);
     }
 
     /** Updates square names, pieces and coordinates from a single snapshot. */
@@ -96,7 +130,7 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
                     cell.getChildren().add(new ChessPieceGraphic(piece));
                 }
                 cell.getChildren().addAll(destinations[row][column], lastMove[row][column],
-                        checks[row][column], marks[row][column]);
+                        checks[row][column], marks[row][column], rings[row][column]);
                 if (column == 0) {
                     addCoordinate(cell, notation.substring(1), Pos.TOP_LEFT);
                 }
@@ -113,6 +147,7 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
         ChessBoard board = getSkinnable();
         var state = board.input().visuals().get();
         var annotations = board.getMarkings();
+        var drawing = board.drawingsProperty().get();
         var last = annotations.lastMove().orElse(null);
         var pieces = board.getPosition().pieces();
         String boardDescription = "Chessboard";
@@ -125,6 +160,7 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
                 boolean destination = state.destinations().contains(square);
                 cell.pseudoClassStateChanged(SELECTED, selected);
                 cell.pseudoClassStateChanged(CURSOR, cursor);
+                cell.pseudoClassStateChanged(DRAGGING, selected && state.dragging());
                 boolean played = last != null && (last.from().equals(square) || last.to().equals(square));
                 boolean check = square.equals(checkedKing);
                 String mark = annotations.markedSquares().get(square);
@@ -134,7 +170,7 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
                 marks[row][column].setVisible(mark != null);
                 String label = square.notation() + ", " + description(pieces.get(square));
                 if (selected) {
-                    label += ", selected";
+                    label += state.dragging() ? ", selected, dragging" : ", selected";
                 }
                 if (destination) {
                     label += ", legal destination";
@@ -148,6 +184,15 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
                 if (mark != null) {
                     label += ", marked " + mark;
                 }
+                boolean ring = drawing.markedSquares().containsKey(square);
+                boolean anchor = square.equals(state.arrowStart());
+                rings[row][column].setVisible(ring || anchor);
+                if (ring) {
+                    label += ", personal ring";
+                }
+                if (anchor) {
+                    label += ", arrow start";
+                }
                 cell.setAccessibleText(label);
                 if (cursor) {
                     boardDescription += ", " + label;
@@ -157,7 +202,11 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
         for (BoardMarkings.Arrow arrow : annotations.arrows()) {
             boardDescription += ", " + arrow.from().notation() + " to " + arrow.to().notation() + ", " + arrow.label();
         }
+        for (BoardMarkings.Arrow arrow : drawing.arrows()) {
+            boardDescription += ", personal arrow " + arrow.from().notation() + " to " + arrow.to().notation();
+        }
         board.setAccessibleText(boardDescription);
+        sketch.render(geometry, board.getOrientation(), board.drawingsProperty().get().arrows());
         arrows.render(geometry, board.getOrientation(), annotations.arrows());
     }
 
@@ -223,7 +272,9 @@ final class ChessBoardSkin extends SkinBase<ChessBoard> {
             }
         }
         ChessBoard board = getSkinnable();
+        sketch.render(geometry, board.getOrientation(), board.drawingsProperty().get().arrows());
         arrows.render(geometry, board.getOrientation(), board.getMarkings().arrows());
+        positionPreview();
     }
 
     /**

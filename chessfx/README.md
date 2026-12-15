@@ -8,3 +8,17 @@ independently of JavaFX.
 Use `new ChessBoard()` in any JavaFX container and set its position snapshot
 and orientation as needed. See the [JavaFX board chapter](../chess/docs/javafx-board.md)
 for layout, styling and the standalone demo.
+
+For move input, enable editing and register a handler with
+`setOnMoveRequested`. Dragging, clicking and keyboard selection share the
+same legal move choices. The handler owns the next position. See the
+[input guide](../chess/docs/javafx-input.md) for cancellation, promotion
+and accessible square labels.
+
+Enable `drawingEnabledProperty()` to allow temporary rings and arrows,
+including on a read-only board. Observe `drawingsProperty()` separately
+from application markings and use `clearDrawings()` to erase the sketch.
+Set `reducedMotionProperty()` to keep dragged pieces stationary. See
+[personal drawings](../chess/docs/javafx-markings.md#personal-drawings).
+
+[MIT notice for chess and chessfx (1.0.11 release and affected snapshots)](../chess/NOTICE-1.0.11.md)

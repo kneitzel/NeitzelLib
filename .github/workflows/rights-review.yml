@@ -1,0 +1,46 @@
+name: Source rights review
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Owner-approved initial import (ticket 55). The original base has no checker.
+  # Leave both jobs visibly skipped for this transition only.
+  verify:
+    if: (github.event.pull_request.base.sha || github.event.before) != '05e4892ed6ef6e50b88cabd8191af8a372765d20' || (github.event_name == 'pull_request' && github.head_ref != 'feature/nchess-rechte')
+    name: NeitzelLib verify proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check ${{ github.event.pull_request.base.sha || github.event.before }} to ${{ github.sha }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          RESULT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RESULT" == "$(git rev-parse HEAD)" && "$BASE" != "$RESULT" ]]
+          git show "$BASE:scripts/check-nchess-rights" > "$RUNNER_TEMP/review.py"
+          python3 -I "$RUNNER_TEMP/review.py" verify "$BASE" "$RESULT"
+
+  rights:
+    name: NeitzelLib signed source review
+    needs: verify
+    if: always() && ((github.event.pull_request.base.sha || github.event.before) != '05e4892ed6ef6e50b88cabd8191af8a372765d20' || (github.event_name == 'pull_request' && github.head_ref != 'feature/nchess-rechte'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require completed verification
+        env:
+          OUTCOME: ${{ needs.verify.result }}
+        run: test "$OUTCOME" = success
