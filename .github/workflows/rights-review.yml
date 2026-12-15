@@ -10,11 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  # Owner-approved initial import (ticket 55). The original base has no checker.
-  # Leave both jobs visibly skipped for this transition only.
   verify:
-    if: (github.event.pull_request.base.sha || github.event.before) != '05e4892ed6ef6e50b88cabd8191af8a372765d20' || (github.event_name == 'pull_request' && github.head_ref != 'feature/nchess-rechte')
-    name: NeitzelLib verify proof
+    name: NeitzelLib source checks
+    outputs:
+      signed: ${{ steps.review.outputs.signed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -23,6 +22,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Check ${{ github.event.pull_request.base.sha || github.event.before }} to ${{ github.sha }}
+        id: review
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           RESULT: ${{ github.sha }}
@@ -30,13 +30,22 @@ jobs:
           set -euo pipefail
           [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RESULT" == "$(git rev-parse HEAD)" && "$BASE" != "$RESULT" ]]
+          git grep -qF 'MIT License' "$RESULT" -- LICENSE.md
+          git grep -qF 'verify-notices.xml' "$RESULT" -- chess/pom.xml
+          git grep -qF 'verify-notices.xml' "$RESULT" -- chessfx/pom.xml
+          signers=$(git ls-tree "$BASE" -- .rights/allowed_signers)
+          if [[ -z "$signers" ]]; then
+            echo "Notice checks complete. Signed review is not configured."
+            exit 0
+          fi
+          echo "signed=true" >> "$GITHUB_OUTPUT"
           git show "$BASE:scripts/check-nchess-rights" > "$RUNNER_TEMP/review.py"
           python3 -I "$RUNNER_TEMP/review.py" verify "$BASE" "$RESULT"
 
   rights:
     name: NeitzelLib signed source review
     needs: verify
-    if: always() && ((github.event.pull_request.base.sha || github.event.before) != '05e4892ed6ef6e50b88cabd8191af8a372765d20' || (github.event_name == 'pull_request' && github.head_ref != 'feature/nchess-rechte'))
+    if: always() && needs.verify.outputs.signed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

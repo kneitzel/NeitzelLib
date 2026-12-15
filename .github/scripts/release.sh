@@ -56,7 +56,7 @@ shift
 case "$command" in
   record-tag) record_tag ;;
   verify-tag) verify_tag "$@" ;;
-  publish) fail "Publication suspended pending signed, byte-for-byte transfer. See RIGHTS.md." ;;
+  publish) fail "This helper does not publish. Follow the separate release procedure in RIGHTS.md." ;;
   maven-deploy-needed) maven_deploy_needed "$@" ;;
   *) fail "Unknown release command $command" ;;
 esac
