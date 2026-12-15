@@ -7,3 +7,5 @@ its interface and its role in the [package layout](docs/README.md#package-layout
 
 See the [algorithm handbook](docs/README.md). JavaFX applications can add
 [chessfx](../chessfx/README.md).
+
+[MIT notice for chess and chessfx (1.0.11 release and affected snapshots)](NOTICE-1.0.11.md)

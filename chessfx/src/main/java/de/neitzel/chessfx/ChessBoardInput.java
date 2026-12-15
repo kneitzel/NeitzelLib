@@ -10,6 +10,7 @@ import de.neitzel.chess.Position;
 import de.neitzel.chess.Square;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -25,13 +26,19 @@ final class ChessBoardInput {
     private Square selected;
     /** Source of the current primary-button press, if it started on the board. */
     private Square pressed;
+    /** Secondary pointer press or first keyboard arrow endpoint. */
+    private Square anchor;
+    /** Whether the unfinished arrow was started with the keyboard. */
+    private boolean keyboardArrow;
+    /** Pointer in board coordinates, independent of the less frequent square changes. */
+    private final ReadOnlyObjectWrapper<Drag> pointer = new ReadOnlyObjectWrapper<>();
     /** All legal moves from the selected origin. */
     private List<Move> choices = List.of();
     /** A currently visible promotion dialog, if any. */
     private PromotionDialog promotion;
     /** Overlay and accessibility state observed by the skin. */
     private final ReadOnlyObjectWrapper<Decoration> decoration =
-            new ReadOnlyObjectWrapper<>(new Decoration(null, null, Set.of()));
+            new ReadOnlyObjectWrapper<>(new Decoration(null, null, Set.of(), false, null));
 
     /**
      * Installs one set of input handlers on the control.
@@ -41,12 +48,26 @@ final class ChessBoardInput {
     ChessBoardInput(ChessBoard board) {
         this.board = board;
         board.addEventHandler(MouseEvent.MOUSE_PRESSED, this::press);
+        board.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::drag);
         board.addEventHandler(MouseEvent.MOUSE_RELEASED, this::release);
         board.addEventHandler(KeyEvent.KEY_PRESSED, this::key);
         board.positionProperty().addListener(observable -> clear());
         board.editableProperty().addListener(observable -> clear());
         board.disabledProperty().addListener(observable -> clear());
-        board.focusedProperty().addListener(observable -> publish());
+        board.orientationProperty().addListener(observable -> clear());
+        board.sceneProperty().addListener(observable -> clear());
+        board.drawingEnabledProperty().addListener(observable -> clear());
+        board.reducedMotionProperty().addListener(observable -> clear());
+        board.focusedProperty().addListener(observable -> {
+            if (!board.isFocused()) {
+                cancelDrawing();
+            }
+            if (!board.isFocused() && pressed != null) {
+                clear();
+            } else {
+                publish();
+            }
+        });
     }
 
     /**
@@ -64,7 +85,19 @@ final class ChessBoardInput {
      * @param event pointer press
      */
     private void press(MouseEvent event) {
-        if (enabled() && event.getButton() == MouseButton.PRIMARY) {
+        if (drawing() && event.getButton() == MouseButton.SECONDARY && pressed == null) {
+            clear();
+            anchor = board.squareAt(event.getX(), event.getY()).orElse(null);
+            if (anchor != null) {
+                focus = anchor;
+                board.requestFocus();
+                publish();
+                event.consume();
+            }
+            return;
+        }
+        if (enabled() && promotion == null && event.getButton() == MouseButton.PRIMARY) {
+            cancelDrawing();
             pressed = board.squareAt(event.getX(), event.getY()).orElse(null);
             if (pressed != null) {
                 focus = pressed;
@@ -76,27 +109,84 @@ final class ChessBoardInput {
     }
 
     /**
-     * Treats a release at the press square as a click and a release elsewhere as a drag.
+     * Exposes the local center of the floating piece to the skin.
+     *
+     * @return pointer position in board units, null outside a legal drag
+     */
+    ReadOnlyObjectProperty<Drag> dragPreview() {
+        return pointer.getReadOnlyProperty();
+    }
+
+    /**
+     * Starts a preview only after the platform's click tolerance is exceeded.
+     *
+     * @param event pointer movement while the primary button is down
+     */
+    private void drag(MouseEvent event) {
+        if (pressed == null || !event.isPrimaryButtonDown() || !enabled()) {
+            return;
+        }
+        event.consume();
+        boolean starting = pointer.get() == null;
+        if (starting) {
+            if (event.isStillSincePress()) {
+                return;
+            }
+            select(pressed);
+            if (selected == null) {
+                clear();
+                return;
+            }
+        }
+        pointer.set(new Drag(pressed, event.getX(), event.getY()));
+        Square target = board.squareAt(event.getX(), event.getY()).orElse(pressed);
+        if (starting || !focus.equals(target)) {
+            focus = target;
+            publish();
+        }
+    }
+
+    /**
+     * Ends the preview before any dialog or callback can change the position.
      *
      * @param event pointer release
      */
     private void release(MouseEvent event) {
+        if (event.getButton() == MouseButton.SECONDARY && drawing() && anchor != null && !keyboardArrow) {
+            Square origin = anchor;
+            cancelDrawing();
+            board.squareAt(event.getX(), event.getY()).ifPresent(target -> board.draw(origin, target));
+            event.consume();
+            return;
+        }
         if (!enabled() || event.getButton() != MouseButton.PRIMARY || pressed == null) {
             return;
         }
+        event.consume();
         Square from = pressed;
         pressed = null;
-        board.squareAt(event.getX(), event.getY()).ifPresent(target -> {
-            focus = target;
-            if (target.equals(from)) {
-                activate(target);
-            } else {
+        boolean dragged = pointer.get() != null;
+        pointer.set(null);
+        Square target = board.squareAt(event.getX(), event.getY()).orElse(null);
+        if (target == null) {
+            focus = from;
+            clear();
+            return;
+        }
+        focus = target;
+        if (!dragged && target.equals(from)) {
+            activate(target);
+        } else {
+            if (!dragged) {
                 select(from);
-                requestDestination(target);
             }
-            publish();
-        });
-        event.consume();
+            if (!requestDestination(target)) {
+                focus = from;
+                clear();
+                return;
+            }
+        }
+        publish();
     }
 
     /**
@@ -105,7 +195,10 @@ final class ChessBoardInput {
      * @param event key press
      */
     private void key(KeyEvent event) {
-        if (!enabled() || promotion != null) {
+        if ((!enabled() && !drawing()) || promotion != null || event.isShortcutDown() || event.isAltDown()) {
+            return;
+        }
+        if (pressed != null && event.getCode() != KeyCode.ESCAPE) {
             return;
         }
         switch (event.getCode()) {
@@ -114,7 +207,19 @@ final class ChessBoardInput {
             case UP -> step(0, 1);
             case DOWN -> step(0, -1);
             case HOME -> focus = board.getOrientation().squareAt(0, 7);
-            case ENTER, SPACE -> activate(focus);
+            case ENTER, SPACE -> {
+                if (!enabled()) {
+                    return;
+                }
+                cancelDrawing();
+                activate(focus);
+            }
+            case M, A, DELETE, BACK_SPACE -> {
+                if (!drawing()) {
+                    return;
+                }
+                sketchKey(event.getCode());
+            }
             case ESCAPE -> clear();
             default -> {
                 return;
@@ -213,12 +318,17 @@ final class ChessBoardInput {
 
     /** Clears transient state without altering the immutable position. */
     private void clear() {
+        cancelDrawing();
         if (promotion != null) {
             var dialog = promotion;
             promotion = null;
             dialog.close();
         }
+        if (pressed != null) {
+            focus = pressed;
+        }
         pressed = null;
+        pointer.set(null);
         selected = null;
         choices = List.of();
         publish();
@@ -233,10 +343,61 @@ final class ChessBoardInput {
         return board.isEditable() && !board.isDisabled();
     }
 
+    /**
+     * Checks whether the application allows personal drawings.
+     *
+     * @return true while the board accepts drawing gestures
+     */
+    private boolean drawing() {
+        return board.drawingEnabledProperty().get() && !board.isDisabled() && promotion == null;
+    }
+
+    /** Drops the pending endpoint without touching committed marks. */
+    void cancelDrawing() {
+        anchor = null;
+        if (keyboardArrow) {
+            keyboardArrow = false;
+            publish();
+        }
+    }
+
+    /**
+     * Completes keyboard drawings in the same model coordinates as pointer gestures.
+     *
+     * @param code mark, arrow or erase key
+     */
+    private void sketchKey(KeyCode code) {
+        Square start = keyboardArrow ? anchor : null;
+        clear();
+        if (code == KeyCode.M) {
+            board.draw(focus, focus);
+        } else if (code == KeyCode.A) {
+            if (start == null) {
+                anchor = focus;
+                keyboardArrow = true;
+            } else if (!start.equals(focus)) {
+                board.draw(start, focus);
+            }
+        } else {
+            board.clearDrawings();
+        }
+    }
+
     /** Publishes non-color cues and the keyboard cursor to the skin. */
     private void publish() {
-        decoration.set(new Decoration(board.isFocused() && enabled() ? focus : null, selected,
-                choices.stream().map(Move::to).collect(Collectors.toUnmodifiableSet())));
+        decoration.set(new Decoration(board.isFocused() && (enabled() || drawing()) ? focus : null, selected,
+                choices.stream().map(Move::to).collect(Collectors.toUnmodifiableSet()),
+                pointer.get() != null && !board.reducedMotionProperty().get(), keyboardArrow ? anchor : null));
+    }
+
+    /**
+     * Floating piece anchored to the current local pointer location.
+     *
+     * @param origin logical square whose piece is being dragged
+     * @param x horizontal center in board units
+     * @param y vertical center in board units
+     */
+    record Drag(Square origin, double x, double y) {
     }
 
     /**
@@ -245,7 +406,9 @@ final class ChessBoardInput {
      * @param focus keyboard cursor when visible, otherwise null
      * @param selected selected origin, otherwise null
      * @param destinations legal destinations from the selected origin
+     * @param dragging whether a movable piece follows the pointer
+     * @param arrowStart pending keyboard origin, if any
      */
-    record Decoration(Square focus, Square selected, Set<Square> destinations) {
+    record Decoration(Square focus, Square selected, Set<Square> destinations, boolean dragging, Square arrowStart) {
     }
 }

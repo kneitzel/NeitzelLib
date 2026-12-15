@@ -36,6 +36,60 @@ The versioned index keeps the games' source in its header and
 records the naming source with each name. Data format checks
 and atomic file replacement support offline loading.
 
+## Multiple indexes and transpositions
+
+A dictionary can be independent of an observation file. Walk the known
+path backwards. At the nearest named position, retain every distinct
+ECO, title and source triple in index priority order. Query observations
+only at the cursor and only in the selected statistical index.
+
+```mermaid
+flowchart TD
+    Start[Cursor] --> Key[Normalize current position]
+    Key --> Read[Collect names from each index]
+    Read --> Found{Any names?}
+    Found -->|Yes| Hit[Return distinct aliases and distance]
+    Found -->|No| Older{Previous known node?}
+    Older -->|Yes| Back[Move back one ply and increment distance]
+    Back --> Key
+    Older -->|No| Empty[Unknown opening]
+    Start --> Stats[Read selected counts at cursor only]
+```
+
+```text
+for each position from the cursor back to the known root
+    collect distinct names in source order using the shared position key
+    if any exist return all of them and the number of steps back
+return no match
+```
+
+In the transposition example above, a name at the position before
+`Nf6` has distance zero on either route. After `Nf6`, if neither
+index names that position, the same label has distance one. Black's
+two observations belong only to the earlier position. The
+[transposition test](../src/test/java/de/neitzel/chess/opening/OpeningBookTest.java)
+also checks two labels and a missing name. With a fixed board size,
+expected lookup work is proportional to positions visited times indexes
+plus the names examined. Extra space is proportional to returned aliases.
+
+## File contract
+
+The first line of the UTF-8, tab-separated `nchess-opening-book-1` format
+contains the schema, a URL-safe Base64 UTF-8 version and selection label,
+and the absolute statistical source URI. Give the period, filters and
+minimum sample size in the label when applicable. Each subsequent row
+has a type and the four-field key above followed by these fields.
+
+| Type | Remaining fields |
+| --- | --- |
+| `N` | ECO, URL-safe Base64 UTF-8 title, absolute naming source URI |
+| `S` | UCI move, wins, draws, losses for the side to move |
+
+The loader checks canonical keys, unique legal moves at each key and
+positive sample sizes. The format has no unfiltered total for a position.
+Use the retained counts directly. The original population cannot be
+recovered from a filtered file. See [selection and verification](nchess-knowledge.md).
+
 See [OpeningBook.java](../src/main/java/de/neitzel/chess/opening/OpeningBook.java),
 [OpeningBookFiles.java](../src/main/java/de/neitzel/chess/opening/OpeningBookFiles.java)
 and its [roundtrip test](../src/test/java/de/neitzel/chess/opening/OpeningBookTest.java).

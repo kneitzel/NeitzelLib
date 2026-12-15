@@ -15,6 +15,8 @@ import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.study.Pgn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Verifies position-indexed statistics, naming and data provenance. */
 class OpeningBookTest {
@@ -53,6 +55,12 @@ class OpeningBookTest {
         var entry = decoded.lookup(a).orElseThrow();
         assertEquals(entry, decoded.lookup(b).orElseThrow());
         assertEquals(2, entry.names().size());
+        var indexes = List.of(decoded, book);
+        assertEquals(entry.names(), OpeningBook.match(List.of(b), indexes).orElseThrow().names());
+        assertEquals(0, OpeningBook.match(List.of(a), indexes).orElseThrow().distance());
+        assertEquals(1, OpeningBook.match(List.of(a, play("g1f3", "d7d5", "d2d4", "g8f6")), indexes)
+                .orElseThrow().distance());
+        assertTrue(OpeningBook.match(List.of(Position.initial()), indexes).isEmpty());
         assertEquals("A00", decoded.identify(List.of(a)).orElseThrow().eco());
         assertEquals(NAMES, entry.names().getFirst().source());
         assertEquals(GAMES, decoded.metadata().statisticsSource());
@@ -63,6 +71,17 @@ class OpeningBookTest {
         assertEquals(1, decoded.lookup(Position.initial()).orElseThrow().candidates().stream()
                 .filter(row -> row.move().equals(UciMove.parse("g1f3"))).findFirst().orElseThrow().wins());
         assertEquals(1, decoded.lookup(play("g1f3")).orElseThrow().candidates().getFirst().losses());
+    }
+
+    /** Rejects records that cannot safely be used as an indexed observation. */
+    @Test
+    void rejectsBrokenKeysAndAmbiguousOrIllegalMoves() {
+        String header = "nchess-opening-book-1\tdjE=\turn:synthetic\n";
+        String row = "S\t" + OpeningBook.key(Position.initial()) + "\te2e4\t1\t0\t0\n";
+        for (String invalid : List.of(row + row, row.replace("e2e4", "e2e5"),
+                row.replace(" w ", " x "), row.replace("1\t0", "0\t0"))) {
+            assertThrows(IOException.class, () -> OpeningBookFiles.read(new StringReader(header + invalid)));
+        }
     }
 
     /**

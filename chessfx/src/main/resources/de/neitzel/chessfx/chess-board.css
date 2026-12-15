@@ -98,3 +98,30 @@
 .chess-board .chess-arrow-tip {
     -fx-fill: #14658e;
 }
+
+.chess-board .chess-square:chess-dragging .chess-piece {
+    -fx-opacity: 0.22;
+}
+
+.chess-board .chess-drag-preview {
+    -fx-effect: dropshadow(gaussian, rgba(20, 32, 29, 0.45), 7, 0.1, 1, 3);
+}
+
+.chess-board .chess-ring {
+    -fx-border-color: #fff9f3, #a21759;
+    -fx-border-radius: 1000;
+    -fx-border-width: 4, 2;
+    -fx-border-insets: 0, 1;
+}
+
+.chess-board .chess-sketch .chess-arrow-shaft {
+    -fx-stroke: #a21759;
+    -fx-stroke-dash-array: 7 6;
+    -fx-stroke-line-cap: butt;
+}
+
+.chess-board .chess-sketch .chess-arrow-tip {
+    -fx-fill: #a21759;
+    -fx-stroke: #fff9f3;
+    -fx-stroke-width: 1;
+}

@@ -25,14 +25,14 @@ public final class RookEndgame {
 
     /** Verified Lucena teaching example, normalized for the pawn side. */
     private static final Example LUCENA = new Example(
-            "6K1/4k1P1/8/8/8/7r/8/5R2 w - - 0 1",
-            "f1e1 e7d7 e1e4 h3h1 g8f7 h1f1 f7g6 f1g1 g6f6 g1f1 f6g5 f1g1 e4g4",
+            "5K2/1k3P2/8/8/8/7r/2R5/8 w - - 0 1",
+            "c2c4 h3h2 f8e7 h2e2 e7d6 e2d2 d6e5 d2e2 e5f5 e2f2 c4f4",
             Outcome.PAWN_SIDE_WIN);
 
     /** Verified Philidor teaching example, normalized for the pawn side. */
     private static final Example PHILIDOR = new Example(
-            "1r2k3/R7/8/4PK2/8/8/8/8 b - - 0 1",
-            "b8b6 e5e6 b6b1 f5f6 b1f1 f6g5 f1g1",
+            "5k2/4R3/r7/5PK1/8/8/8/8 w - - 0 1",
+            "f5f6 a6a1 g5g6 a1g1 g6f5 g1f1 f5e6 f1e1",
             Outcome.DRAW);
 
     /** Utility class. */
@@ -133,7 +133,7 @@ public final class RookEndgame {
 
     /** Teaching patterns recognized by the geometric tests. */
     public enum Kind {
-        /** Attacking rook prepares a bridge against lateral checks. */
+        /** Attacking rook prepares a bridge against checks from behind. */
         LUCENA,
         /** Defending rook blocks advancement of the king on the third rank. */
         PHILIDOR

@@ -82,6 +82,8 @@ JavaFX docking, saved HTML/SingleFile viewing, standalone bars and optional MVVM
 
 ### chess and chessfx
 
+[MIT notice for chess and chessfx (1.0.11 release and affected snapshots)](chess/NOTICE-1.0.11.md)
+
 The [chess module](chess/README.md) provides the Java domain types for standard
 chess. The [chessfx module](chessfx/README.md) provides the JavaFX integration.
 
@@ -144,40 +146,38 @@ are recorded at the `native-image-test` tag.
 
 ## CI and publishing
 
-GitHub Actions builds and tests the full Maven reactor with Java 25 on pull
-requests targeting `main` and on pushes to `main`. The current `main` commit
-publishes Maven snapshots after the reactor passes if the project version ends
-in `-SNAPSHOT`. A release-version commit on `main` runs verification. [Maven CI/CD workflow](.github/workflows/maven.yml) · [Gitea Maven package registry](https://gitea.neitzel.de/konrad/-/packages?type=maven)
+The [development workflow](.github/workflows/maven.yml) verifies pull
+requests and main with JDK 25. For the current snapshot on main it stages
+the entire Maven reactor in a temporary file repository. It checks all
+coordinates, POMs, attachments, metadata, checksum files and the chess
+license texts. The staging build skips installation into the Maven
+dependency cache. CI uses a disposable Maven repository for staging and
+discards it with the output after inspection. For a private
+local review, run `bash .github/scripts/stage-reactor.sh NEW_DIRECTORY`
+outside CI with a clean Maven configuration and no publishing credentials.
+Choose a new private directory outside the checkout. Use Python 3.11 or
+newer for the checks and JDK 25 with matching JMODs for PersonDesk.
+Preserve the staged files for the signed inventory. A rebuild produces
+a separate candidate.
+No Maven deployment token is used. Direct snapshot and tagged publication
+are suspended pending independent [rights and transfer checks](RIGHTS.md).
+These changes apply once adopted on the protected branch.
 
-Both publishing workflows use the `GITEA_MAVEN_TOKEN` GitHub Actions secret.
-It holds a Gitea personal access token with package write permission for
-`konrad`. [GitHub Actions secrets settings](https://github.com/kneitzel/NeitzelLib/settings/secrets/actions)
+Existing [Gitea packages](https://gitea.neitzel.de/konrad/-/packages?type=maven)
+remain unchanged. To consume a previously published snapshot, enable
+`<snapshots>` and select the corresponding `-SNAPSHOT` version.
 
-To consume snapshots, enable `<snapshots>` in the repository configuration
-below and use the `-SNAPSHOT` version from the parent POM.
+### Tagged builds
 
-### Publish a tagged release
-
-Once the release version is approved, land the matching non-snapshot POM
-versions through a pull request. Push an annotated `vMAJOR.MINOR.PATCH` tag for
-that exact commit on `main`. For example, an approved `1.2.3` uses `v1.2.3`.
-To preview the app-image archives before tagging, run **Tagged release** manually
-from Actions. Manual runs build the archives without publishing.
-
-```bash
-git tag -a v1.2.3 <merged-commit-sha> -m 'NeitzelLib 1.2.3'
-git push origin refs/tags/v1.2.3
-```
-
-The tag starts parallel PersonDesk app image builds for macOS ARM64, Linux x64
-and Windows x64. Once all three finish, the macOS verification job runs the
-full reactor tests and deploys the Maven release to Gitea. A final job creates
-the GitHub release with generated notes, the three archives and `SHA256SUMS.txt`.
-GitHub provides source archives for the tag. [Tagged release workflow](.github/workflows/release.yml) · [GitHub releases](https://github.com/kneitzel/NeitzelLib/releases)
-
-If the GitHub release job fails after Maven deploy succeeds, retry the failed
-job. If Maven deploy fails during upload, inspect the registry before retrying.
-Gitea rejects duplicate filenames, and some modules may already be available.
+The [tag workflow](.github/workflows/release.yml) validates the approved
+annotated tag, main ancestry and Maven versions. It builds PersonDesk for
+macOS ARM64, Linux x64 and Windows x64. Manual previews and tag builds compute
+archive hashes on the runner. They do not upload workflow artifacts.
+The standalone release script also refuses direct publication. The tag job stops
+before publishing Maven packages or creating a GitHub release. Public tags
+also expose source archives, so withhold tags until explicitly cleared.
+Before restoring publication, require a trusted uploader of the exact approved
+bytes, checksums and a fresh check for existing coordinates.
 
 For source repositories hosted on Gitea, see the [Gitea Actions example](docs/gitea-actions.md).
 
@@ -249,3 +249,10 @@ step at `process-classes` and reads `target/delombok`, including generated metho
 The plugin uses the same `${lombok.version}` as compilation; its output is not
 added to the compiler source roots. Run `verify` (or at least `process-classes`)
 before invoking standalone Javadoc/site reporting.
+
+### Source archive tools
+
+The startup scripts and wrapper JAR match [Apache Maven Wrapper 3.2.0](https://github.com/apache/maven-wrapper/tree/maven-wrapper-3.2.0).
+The project selects Maven 3.9.11. Keep the [Apache 2.0 license](.mvn/wrapper/LICENSE.txt),
+[notices](.mvn/wrapper/NOTICE.txt), original script headers and the JAR's
+own notices with them. Maven and local build caches are separate.
