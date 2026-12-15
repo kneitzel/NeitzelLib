@@ -157,11 +157,10 @@ local review, run `bash .github/scripts/stage-reactor.sh NEW_DIRECTORY`
 outside CI with a clean Maven configuration and no publishing credentials.
 Choose a new private directory outside the checkout. Use Python 3.11 or
 newer for the checks and JDK 25 with matching JMODs for PersonDesk.
-Preserve the staged files for the signed inventory. A rebuild produces
+Preserve the staged files for the reviewed inventory. A rebuild produces
 a separate candidate.
-No Maven deployment token is used. Direct snapshot and tagged publication
-are suspended pending independent [rights and transfer checks](RIGHTS.md).
-These changes apply once adopted on the protected branch.
+No Maven deployment token is used. Publishing is a separate, owner-approved step
+subject to the [rights and transfer checks](RIGHTS.md).
 
 Existing [Gitea packages](https://gitea.neitzel.de/konrad/-/packages?type=maven)
 remain unchanged. To consume a previously published snapshot, enable
@@ -173,11 +172,10 @@ The [tag workflow](.github/workflows/release.yml) validates the approved
 annotated tag, main ancestry and Maven versions. It builds PersonDesk for
 macOS ARM64, Linux x64 and Windows x64. Manual previews and tag builds compute
 archive hashes on the runner. They do not upload workflow artifacts.
-The standalone release script also refuses direct publication. The tag job stops
-before publishing Maven packages or creating a GitHub release. Public tags
+The tag job and the standalone release script perform no direct uploads. Public tags
 also expose source archives, so withhold tags until explicitly cleared.
-Before restoring publication, require a trusted uploader of the exact approved
-bytes, checksums and a fresh check for existing coordinates.
+Before publication, check existing coordinates and upload only the exact
+approved bytes. Verify all checksums after transfer.
 
 For source repositories hosted on Gitea, see the [Gitea Actions example](docs/gitea-actions.md).
 

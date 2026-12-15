@@ -2,21 +2,30 @@
 
 Run `python3 scripts/check-nchess-rights install` once from this checkout,
 then `python3 scripts/check-nchess-rights doctor`. Use the reviewed scripts
-from a trusted checkout. Python 3, Git with SSH signing support and OpenSSH
-are required. The commands work offline. The diagnostic only checks the local
-hooks. Do not replace someone else's hook or configure a different hooks path.
+from a trusted checkout. Python 3 and Git are required. SSH signing is optional.
+The commands work offline. The diagnostic only checks the local hooks.
+Do not replace someone else's hook or configure a different hooks path.
 
 For each commit, inspect the staged diff, sources, terms, credits, intended uses
 and unresolved issues. Run `.git/hooks/pre-commit`. Follow the printed command
-only after reviewing the actual change. This local record cannot approve a push.
+only after reviewing the actual change. The push hook rechecks local records.
 
-## Before transferring source
+## Current policy
 
-The owner must first establish a reviewed base, the checker, independent branch
-protection and an authorized public key list at `.rights/allowed_signers` using
-a separate administrative review. Never add keys or change the workflow within
-a candidate. No production trust has been provisioned here. Publication stays
-blocked pending that setup. Never put signing keys or private evidence in Git.
+The owner deferred the additional signature and server requirements in
+ticket 55 on 2026-12-15. No recurring exception is needed. The local findings
+cover affected commits, including intermediate changes. In a new clone,
+inspect any missing commit by full ID with
+`python3 scripts/check-nchess-rights review COMMIT` and follow the printed
+instructions only after reviewing the diff and sources. A reviewed source
+change does not grant permission to publish a package.
+
+## Optional signed review
+
+Only activate this procedure after a separate owner decision. If the trusted
+base contains `.rights/allowed_signers`, the push hook requires a signed
+review. Use Git with SSH signing support and OpenSSH for this procedure.
+Keep private keys and private evidence out of version control.
 
 ### Initial owner review
 
@@ -59,11 +68,9 @@ process and the server controls have been independently confirmed.
 
 ## Delivery hold
 
-Source approval is distinct from permission to publish binaries, archives,
-Maven repositories or course files. No such permission is included. Public
-branches also expose old revisions and automatically generated source archives.
-Do not publish until the owner has established the separate trusted path and
-checked every intended use. The full Maven reactor requires its own inventory
-including parent POMs, modules, attachments, metadata and checksums. Direct
-snapshot and tagged Maven uploads are on hold. Never supply upload credentials
-to candidate builds. Keep build artifacts private until independently cleared.
+Publish only on explicit owner approval after reviewing the exact release,
+including notices, source availability, archives and checksums. Compare the
+delivered files with the reviewed bytes. A new build needs a new review.
+Use the workspace distribution checks. Do not supply upload credentials to
+candidate builds. Automated builds do not publish artifacts.
+Review the entire Maven reactor, including the parent, attachments and metadata.
