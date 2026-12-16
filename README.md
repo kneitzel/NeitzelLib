@@ -205,7 +205,7 @@ For source repositories hosted on Gitea, see the [Gitea Actions example](docs/gi
 
 ## Use a release from Maven
 
-To use release `1.0.11`, add the Gitea Maven package registry to the consuming project's POM and use the release
+To use release `1.0.13`, add the Gitea Maven package registry to the consuming project's POM and use the release
 version for the module you need:
 
 ```xml
@@ -220,7 +220,7 @@ version for the module you need:
     <dependency>
         <groupId>de.neitzel.lib</groupId>
         <artifactId>fx</artifactId>
-        <version>1.0.11</version>
+        <version>1.0.13</version>
     </dependency>
 </dependencies>
 ```
