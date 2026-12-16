@@ -25,6 +25,29 @@ import javafx.scene.web.WebView;
 public final class HtmlViewer extends BorderPane implements AutoCloseable {
     /** Embedded WebView presenting the prepared HTML. */
     private final WebView browser = new WebView();
+
+    /**
+     * Exposes the embedded page scale. Bind only finite positive values. The default and
+     * reset value is 1.0. A change reflows the current page without loading it again.
+     * Unidirectional bindings are released when the viewer closes.
+     * @return live scale property of this viewer
+     */
+    public javafx.beans.property.DoubleProperty zoomProperty() { return browser.zoomProperty(); }
+
+    /** Reads the current page scale.
+     * @return page scale relative to the original size
+     */
+    public double getZoom() { return browser.getZoom(); }
+
+    /** Sets the page scale, including images and fixed-width content.
+     * @param value finite positive scale, or 1.0 to reset
+     * @throws IllegalArgumentException if the value is outside the supported range
+     * @throws RuntimeException if the property is bound
+     */
+    public void setZoom(double value) {
+        if (!Double.isFinite(value) || value <= 0) throw new IllegalArgumentException("Invalid zoom");
+        browser.setZoom(value);
+    }
     /** Worker or task responsible for sanitizing the next presentation. */
     private final ReadOnlyBooleanWrapper preparing = new ReadOnlyBooleanWrapper();
     /**
@@ -239,6 +262,7 @@ public final class HtmlViewer extends BorderPane implements AutoCloseable {
 
     /** {@inheritDoc} */
     @Override public void close() {
+        zoomProperty().unbind();
         requireFxThread();
         if (closed) return;
         html.unbind();

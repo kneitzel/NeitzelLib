@@ -320,6 +320,10 @@ class HtmlViewerTest {
             assertEquals(0, images.get(), "Opening HTML must never fetch remote images");
             fx(() -> {
                 assertEquals("", imageSource(first.get())); assertEquals("", imageSource(second.get()));
+                first.get().setZoom(1.5);
+                assertEquals(1.0, second.get().getZoom());
+                assertFalse(first.get().isExternalImagesAllowed());
+                assertEquals(0, images.get());
                 media(first.get()).fire();
             });
             await(() -> images.get() == 2 && loaded(first.get()));
@@ -328,6 +332,9 @@ class HtmlViewerTest {
                 assertEquals("", imageSource(second.get()), "Permission must not spread to another tab");
                 assertFalse(browser(first.get()).getEngine().isJavaScriptEnabled());
                 assertFalse(browser(second.get()).getEngine().isJavaScriptEnabled());
+                assertTrue(first.get().isExternalImagesAllowed());
+                assertEquals(1.5, browser(first.get()).getZoom());
+                first.get().setZoom(1.0);
                 assertTrue(first.get().isExternalImagesAllowed());
                 first.get().display(HtmlDocument.parse("<p>Replacement</p>"));
                 assertFalse(first.get().isExternalImagesAllowed(), "Replacing the document revokes permission");
@@ -349,5 +356,37 @@ class HtmlViewerTest {
             });
             server.stop(0);
         }
+    }
+    /** Verifies that scale changes preserve the loaded document and its network policy.
+     * @throws Exception on toolkit failure
+     */
+    @Test void zoomFollowsTheLivePageAcrossLoads() throws Exception {
+        var ref = new AtomicReference<HtmlViewer>();
+        var path = Files.writeString(temporary.resolve("page.html"), "<p>Other</p>");
+        fx(() -> {
+            var viewer = new HtmlViewer();
+            ref.set(viewer);
+            assertEquals(1.0, viewer.getZoom());
+            assertThrows(IllegalArgumentException.class, () -> viewer.setZoom(Double.NaN));
+            viewer.loadHtml("<p>Test</p><img src='https://invalid.invalid/header.png'>");
+        });
+        var viewer = ref.get();
+        await(() -> !viewer.isLoading() && loaded(viewer));
+        fx(() -> {
+            var document = browser(viewer).getEngine().getDocument();
+            viewer.setZoom(1.5);
+            assertSame(document, browser(viewer).getEngine().getDocument());
+            assertFalse(viewer.isExternalImagesAllowed());
+            assertFalse(browser(viewer).getEngine().isJavaScriptEnabled());
+            viewer.load(path);
+        });
+        await(() -> !viewer.isLoading() && loaded(viewer));
+        fx(() -> {
+            assertEquals(1.5, browser(viewer).getZoom());
+            viewer.zoomProperty().bind(new javafx.beans.property.SimpleDoubleProperty(2));
+            assertEquals(2, viewer.getZoom());
+            viewer.close();
+            assertFalse(viewer.zoomProperty().isBound());
+        });
     }
 }
