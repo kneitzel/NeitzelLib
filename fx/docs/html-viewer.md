@@ -27,6 +27,12 @@ For applications that already prepare documents in the background, use
 then `viewer.display(document)` on the FX thread. A prepared document is immutable
 and may be shared between viewers; permissions are never shared with it.
 
+Use `viewer.setZoom(1.25)` for a 125% page, including images and fixed-width
+elements. The default is `1.0`. The current value stays in effect across loads.
+Changing it preserves the document and its media permissions. A binding to
+`zoomProperty()` must supply finite, positive values. Closing the viewer
+releases a unidirectional zoom binding.
+
 All viewer operations and property access belong on the FX thread.
 `loadingProperty()` covers preparation and browser loading; `errorProperty()`
 reports the current preparation/rendering failure. A progress indicator and error
