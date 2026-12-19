@@ -314,10 +314,9 @@ public final class ExternalUciEngine {
      *
      * @param root position before the first reported move
      * @param line line from standard output
-     * @return ranked analysis when enough fields are present
-     * @throws IOException if the reported score or continuation is invalid
+     * @return verified ranked analysis, or empty for an incomplete or invalid update
      */
-    private static Optional<RankedLine> decodeLine(Position root, String line) throws IOException {
+    private static Optional<RankedLine> decodeLine(Position root, String line) {
         if (!line.startsWith("info ")) {
             return Optional.empty();
         }
@@ -365,7 +364,7 @@ public final class ExternalUciEngine {
             }
             return Optional.empty();
         } catch (IllegalArgumentException | ArithmeticException | IndexOutOfBoundsException invalid) {
-            throw new IOException("Invalid UCI analysis: " + line, invalid);
+            return Optional.empty();
         }
     }
 

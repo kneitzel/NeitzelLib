@@ -33,6 +33,66 @@ class NegamaxTest {
     NegamaxTest() {
     }
 
+    /** Finds current and announced repetitions only on the applicable history. */
+    @Test
+    void distinguishesCurrentAndAnnouncedRepetitionFromTheSameBoardAlone() {
+        var losing = Fen.parse("4k3/7r/8/8/8/8/8/4K3 w - - 0 1");
+        var path = new ArrayList<Position>();
+        path.add(losing);
+        for (String move : List.of("e1f1", "e8f8", "f1e1", "f8e8", "e1f1", "e8f8", "f1e1", "f8e8")) {
+            path.add(ChessRules.play(path.getLast(), UciMove.parse(move)));
+        }
+        var search = new Negamax(position -> -100);
+        var current = search.search(path, 0).claim().orElseThrow();
+        assertEquals(DrawClaim.THREEFOLD_REPETITION, current.rule());
+        assertTrue(current.announcedMove().isEmpty());
+        assertTrue(search.search(List.of(path.getLast()), 0).claim().isEmpty());
+
+        var announced = search.search(path.subList(0, 8), 0).claim().orElseThrow();
+        assertEquals(DrawClaim.THREEFOLD_REPETITION, announced.rule());
+        assertEquals(UciMove.parse("f8e8"), announced.announcedMove().orElseThrow());
+    }
+
+    /** Reuses an applicable table entry while respecting an incompatible history. */
+    @Test
+    void reusesTableOnlyWithMatchingSearchContext() {
+        var position = Fen.parse("4k3/p7/8/8/3N4/8/8/4K3 w - - 0 1");
+        var evaluations = new java.util.concurrent.atomic.AtomicInteger();
+        var engine = new Negamax(board -> {
+            evaluations.incrementAndGet();
+            return PositionEvaluator.evaluate(board, Set.of(EvaluationFeature.MATERIAL)).activeScore();
+        }, Negamax.Horizon.STATIC, 256);
+        var table = engine.newTable();
+        var incompatible = new ArrayList<Position>();
+        incompatible.add(position);
+        for (String move : List.of("d4f3", "e8f8", "f3d4", "f8e8")) {
+            incompatible.add(ChessRules.play(incompatible.getLast(), UciMove.parse(move)));
+        }
+        var path = List.of(incompatible.getLast());
+        var expected = engine.search(path, 2, -Negamax.INFINITY, Negamax.INFINITY, table, null);
+        assertTrue(evaluations.getAndSet(0) > 0);
+        assertEquals(expected, engine.search(path, 2, -Negamax.INFINITY, Negamax.INFINITY, table, null));
+        assertEquals(0, evaluations.get());
+
+        var expectedWithHistory = engine.search(incompatible, 2);
+        evaluations.set(0);
+        assertEquals(expectedWithHistory, engine.search(incompatible, 2, -Negamax.INFINITY, Negamax.INFINITY, table, null));
+        assertTrue(evaluations.get() > 0);
+    }
+
+    /** Checks a fixed-window result with a null-move trial enabled. */
+    @Test
+    void nullMovePreservesAReferenceBoundInAnEqualMiddlegame() {
+        var position = Fen.parse("r3k2r/ppp2ppp/2n5/3p4/3P4/2N5/PPP2PPP/R3K2R w KQkq - 0 12");
+        var path = List.of(position);
+        var engine = new Negamax(board -> PositionEvaluator.evaluate(board, Set.of(EvaluationFeature.MATERIAL)).activeScore(),
+                Negamax.Horizon.STATIC, 0, new Negamax.Options(false, false, false, true));
+        var exact = SEARCH.search(path, 4);
+        var actual = engine.search(path, 4, exact.score(), exact.score() + 1);
+        assertEquals(SearchResult.Bound.UPPER, actual.bound());
+        assertEquals(exact.score(), actual.score());
+    }
+
     /** Compares full-window negamax against explicit alternating max and min. */
     @Test
     void matchesMinimaxAndReportsWindowBounds() {

@@ -49,6 +49,8 @@ public final class Syzygy {
     private final Path tables;
     /** Maximum wait for a standalone probe. */
     private final Duration timeout;
+    /** Starts the local probe process. */
+    private final Launcher launcher;
 
     /**
      * Configures a local source without opening files or launching a process.
@@ -58,6 +60,18 @@ public final class Syzygy {
      * @param timeout per-probe time allowance
      */
     public Syzygy(Path executable, Path tables, Duration timeout) {
+        this(executable, tables, timeout, ProcessBuilder::start);
+    }
+
+    /**
+     * Configures a probe with a supplied process starter.
+     *
+     * @param executable path to a probe executable
+     * @param tables table directory
+     * @param timeout per-probe allowance
+     * @param launcher starter for the configured command
+     */
+    Syzygy(Path executable, Path tables, Duration timeout, Launcher launcher) {
         this.executable = executable.toAbsolutePath();
         this.tables = tables.toAbsolutePath();
         this.timeout = Objects.requireNonNull(timeout, "timeout");
@@ -65,6 +79,7 @@ public final class Syzygy {
             throw new IllegalArgumentException("Expected a positive probe timeout");
         }
         timeout.toNanos();
+        this.launcher = Objects.requireNonNull(launcher, "launcher");
     }
 
     /**
@@ -161,8 +176,8 @@ public final class Syzygy {
         Process process;
         long started = System.nanoTime();
         try {
-            process = new ProcessBuilder(executable.toString(), "--path=" + tables, Fen.format(position))
-                    .redirectErrorStream(true).start();
+            process = launcher.start(new ProcessBuilder(executable.toString(), "--path=" + tables, Fen.format(position))
+                    .redirectErrorStream(true));
         } catch (IOException failure) {
             return unavailable(Status.PROCESS_FAILED);
         }
@@ -199,6 +214,19 @@ public final class Syzygy {
             process.destroyForcibly();
             output.cancel(true);
         }
+    }
+
+    /** Starts a configured local command. */
+    @FunctionalInterface
+    interface Launcher {
+        /**
+         * Starts the process with its configured streams and arguments.
+         *
+         * @param command configured probe command
+         * @return running process
+         * @throws IOException if the executable cannot start
+         */
+        Process start(ProcessBuilder command) throws IOException;
     }
 
     /**
