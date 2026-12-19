@@ -1,0 +1,32 @@
+{
+  "reflection": [
+    {
+      "type": "javafx.scene.control.ScrollPane",
+      "methods": [
+        {"name": "contentProperty", "parameterTypes": []},
+        {"name": "fitToHeightProperty", "parameterTypes": []},
+        {"name": "fitToWidthProperty", "parameterTypes": []},
+        {"name": "hbarPolicyProperty", "parameterTypes": []},
+        {"name": "hmaxProperty", "parameterTypes": []},
+        {"name": "hminProperty", "parameterTypes": []},
+        {"name": "hvalueProperty", "parameterTypes": []},
+        {"name": "minViewportHeightProperty", "parameterTypes": []},
+        {"name": "minViewportWidthProperty", "parameterTypes": []},
+        {"name": "pannableProperty", "parameterTypes": []},
+        {"name": "prefViewportHeightProperty", "parameterTypes": []},
+        {"name": "prefViewportWidthProperty", "parameterTypes": []},
+        {"name": "vbarPolicyProperty", "parameterTypes": []},
+        {"name": "viewportBoundsProperty", "parameterTypes": []},
+        {"name": "vmaxProperty", "parameterTypes": []},
+        {"name": "vminProperty", "parameterTypes": []},
+        {"name": "vvalueProperty", "parameterTypes": []}
+      ]
+    }
+  ],
+  "resources": [
+    {"glob": "de/neitzel/fx/view/result-selection.bss"},
+    {"glob": "de/neitzel/fx/view/result-selection.css"},
+    {"glob": "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"},
+    {"glob": "META-INF/services/de.neitzel.fx.view.ViewModelRegistry"}
+  ]
+}

@@ -25,6 +25,7 @@
 
         <!-- Plugin versions -->
         <build.helper.maven.plugin>3.8.0</build.helper.maven.plugin>
+        <exec.maven.plugin>3.8.0</exec.maven.plugin>
         <maven.antrun.plugin>3.2.0</maven.antrun.plugin>
     </properties>
 
@@ -71,6 +72,27 @@
     <build>
         <finalName>${jar.filename}</finalName>
         <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.maven.plugin}</version>
+                <executions>
+                    <execution>
+                        <id>generate-component-index</id>
+                        <phase>process-classes</phase>
+                        <goals><goal>java</goal></goals>
+                        <configuration>
+                            <mainClass>de.neitzel.injection.ComponentIndexGenerator</mainClass>
+                            <arguments>
+                                <argument>${project.build.outputDirectory}</argument>
+                                <argument>de.neitzel.fx.example</argument>
+                                <argument>${project.groupId}</argument>
+                                <argument>${project.artifactId}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
