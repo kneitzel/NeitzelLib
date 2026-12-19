@@ -1,0 +1,8 @@
+{
+  "reflection": [
+    { "type": "org.junit.internal.AssumptionViolatedException" }
+  ],
+  "resources": [
+    { "glob": "contract-mode.txt" }
+  ]
+}
