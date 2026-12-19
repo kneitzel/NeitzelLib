@@ -130,7 +130,14 @@ public class ComponentScanner {
      * @param basePackage the base package to scan for injectable components
      */
     public ComponentScanner(String basePackage) {
-        scanForComponents(basePackage);
+        this(scanForComponents(basePackage));
+    }
+
+    /** Resolves the same injection graph for a set of already discovered components.
+     * @param candidates component types selected before initialization
+     */
+    ComponentScanner(Set<Class<?>> candidates) {
+        components.addAll(candidates);
         analyzeComponentTypes();
         resolveInstantiableComponents();
     }
@@ -140,11 +147,14 @@ public class ComponentScanner {
      * Identified component classes are added to a collection for further processing.
      *
      * @param basePackage the package to scan for component annotations
+     * @return the discovered component types
      */
-    private void scanForComponents(String basePackage) {
+    private static Set<Class<?>> scanForComponents(String basePackage) {
         Reflections reflections = new Reflections(basePackage);
+        Set<Class<?>> components = new HashSet<>();
         components.addAll(reflections.getTypesAnnotatedWith(Singleton.class));
         components.addAll(reflections.getTypesAnnotatedWith(Named.class));
+        return components;
     }
 
     /**

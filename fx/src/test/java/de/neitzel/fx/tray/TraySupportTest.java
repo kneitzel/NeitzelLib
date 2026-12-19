@@ -58,6 +58,20 @@ class TraySupportTest {
                 stage.fireEvent(new WindowEvent(stage,WindowEvent.WINDOW_CLOSE_REQUEST));
                 assertTrue(stage.isShowing()); assertFalse(unavailable.isAvailable());
                 unavailable.close();
+                Platform.setImplicitExit(true);
+                var installation = new CompletableFuture<TraySupport.Registration>();
+                try (var asynchronous = TraySupport.attach(
+                        stage, new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), "test",
+                        () -> true, () -> {}, (icon, label, onOpen, onQuit) -> installation)) {
+                    var implicitExitAtInstallation = new AtomicReference<Boolean>();
+                    asynchronous.availableProperty().addListener((observable, old, available) -> {
+                        if (available) implicitExitAtInstallation.set(Platform.isImplicitExit());
+                    });
+                    installation.complete(() -> {});
+                    assertEquals(Boolean.FALSE, implicitExitAtInstallation.get());
+                } finally {
+                    Platform.setImplicitExit(false);
+                }
                 CompletableFuture<TraySupport.Registration> pending=new CompletableFuture<>();
                 AtomicBoolean lateRemoved=new AtomicBoolean();
                 var late=TraySupport.attach(stage,new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB),"test",() -> true,() -> {},

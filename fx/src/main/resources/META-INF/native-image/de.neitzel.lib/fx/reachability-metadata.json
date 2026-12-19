@@ -1,0 +1,63 @@
+{
+  "reflection": [
+    {
+      "type": "de.neitzel.fx.grid.filter.BuiltInFilterEditor",
+      "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ],
+      "fields": [
+        {"name": "candidates"},
+        {"name": "caseSensitive"},
+        {"name": "checklistPane"},
+        {"name": "clearShown"},
+        {"name": "comparison"},
+        {"name": "lookupMessage"},
+        {"name": "mode"},
+        {"name": "more"},
+        {"name": "operand"},
+        {"name": "operator"},
+        {"name": "retry"},
+        {"name": "scope"},
+        {"name": "search"},
+        {"name": "selectShown"},
+        {"name": "selectionSummary"},
+        {"name": "upper"},
+        {"name": "validation"}
+      ]
+    },
+    {"type": "javafx.scene.control.Button", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.control.CheckBox", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.control.ComboBox", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.control.Label", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.control.ScrollPane", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.control.TextField", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.layout.HBox", "allPublicConstructors": true, "allPublicMethods": true},
+    {"type": "javafx.scene.layout.VBox", "allPublicConstructors": true, "allPublicMethods": true}
+  ],
+  "resources": [
+    {"bundle": "de.neitzel.fx.docking.Docking"},
+    {"glob": "DataGridMessages*.properties"},
+    {"glob": "NeitzelLib-fx*.properties"},
+    {"glob": "de/neitzel/fx/control/tag-chip.bss"},
+    {"glob": "de/neitzel/fx/control/tag-chip.css"},
+    {"glob": "de/neitzel/fx/docking/docking.bss"},
+    {"glob": "de/neitzel/fx/docking/docking.css"},
+    {"glob": "de/neitzel/fx/grid/filter/BuiltInFilterEditor.fxml"},
+    {"glob": "de/neitzel/fx/grid/filter/DataGridMessages*.properties"},
+    {"glob": "de/neitzel/fx/grid/filter/Messages*.properties"},
+    {"glob": "de/neitzel/fx/grid/filter/filters.bss"},
+    {"glob": "de/neitzel/fx/grid/filter/filters.css"},
+    {"glob": "de/neitzel/fx/theme/dark.bss"},
+    {"glob": "de/neitzel/fx/theme/dark.css"},
+    {"glob": "de/neitzel/fx/theme/high-contrast.bss"},
+    {"glob": "de/neitzel/fx/theme/high-contrast.css"},
+    {"glob": "de/neitzel/fx/theme/light.bss"},
+    {"glob": "de/neitzel/fx/theme/light.css"},
+    {"glob": "de/neitzel/fx/theme/theme-base.bss"},
+    {"glob": "de/neitzel/fx/theme/theme-base.css"},
+    {"glob": "de/neitzel/fx/view/data-grid.bss"},
+    {"glob": "de/neitzel/fx/view/data-grid.css"},
+    {"glob": "de/neitzel/fx/view/result-selection.bss"},
+    {"glob": "de/neitzel/fx/view/result-selection.css"}
+  ]
+}

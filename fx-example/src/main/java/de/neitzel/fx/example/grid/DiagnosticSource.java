@@ -133,6 +133,14 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
                             try {
                                 clock.schedule(
                                         () -> {
+                                            if (error != null) result.completeExceptionally(error);
+                                            else if (failure)
+                                                result.completeExceptionally(
+                                                        new IllegalStateException(
+                                                                "Injected query failure; Retry runs"
+                                                                        + " normally"));
+                                            else result.complete(page);
+                                            // Completion handlers are dispatched before the diagnostic is published.
                                             log.accept(
                                                     "Request "
                                                             + id
@@ -149,13 +157,6 @@ public final class DiagnosticSource implements GridSource<Long, Product> {
                                                             + (page == null
                                                                     ? 0
                                                                     : page.rows().size()));
-                                            if (error != null) result.completeExceptionally(error);
-                                            else if (failure)
-                                                result.completeExceptionally(
-                                                        new IllegalStateException(
-                                                                "Injected query failure; Retry runs"
-                                                                        + " normally"));
-                                            else result.complete(page);
                                         },
                                         wait,
                                         TimeUnit.MILLISECONDS);

@@ -20,6 +20,9 @@ import java.util.*;
  */
 public final class BuiltInFilterEditor implements FilterEditor {
 
+    /** Classpath location of the editor layout packaged by the FX module. */
+    private static final String FXML_PATH = "/de/neitzel/fx/grid/filter/BuiltInFilterEditor.fxml";
+
     /** Creates an instance of {@code BuiltInFilterEditor}. */
     public BuiltInFilterEditor() {}
 
@@ -104,10 +107,10 @@ public final class BuiltInFilterEditor implements FilterEditor {
      * @return initialized filter editor
      */
     static BuiltInFilterEditor load(FilterEditorContext context, Messages messages) {
+        var location = BuiltInFilterEditor.class.getResource(FXML_PATH);
+        if (location == null) throw new IllegalStateException("Missing built-in filter FXML: " + FXML_PATH);
         try {
-            var loader =
-                    new FXMLLoader(
-                            BuiltInFilterEditor.class.getResource("BuiltInFilterEditor.fxml"), messages);
+            var loader = new FXMLLoader(location, messages);
             Parent root = loader.load();
             BuiltInFilterEditor editor = loader.getController();
             editor.view = root;
@@ -120,7 +123,7 @@ public final class BuiltInFilterEditor implements FilterEditor {
             }
             return editor;
         } catch (IOException error) {
-            throw new IllegalStateException("Cannot load built-in filter FXML", error);
+            throw new IllegalStateException("Cannot load built-in filter FXML: " + FXML_PATH, error);
         }
     }
 

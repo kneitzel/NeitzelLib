@@ -104,6 +104,12 @@ The [complete quick start](fx/docs/quick-start.md) includes local installation, 
 
 Build with Java 25. Maven wrapper version is 3.9.11; the project requires Maven 3.9.11 or later. Surefire fails the build if tests fail.
 
+## Native test infrastructure
+
+Use the [Linux ARM64 native test guide](native-tests/README.md) to run the JVM
+and native JUnit contracts, qualify a separately packaged consumer and inspect
+the CI reports.
+
 ## CI and publishing
 
 GitHub Actions builds and tests the full Maven reactor with Java 25 on pull

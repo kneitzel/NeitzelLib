@@ -20,6 +20,8 @@ import javafx.scene.layout.VBox;
 import lombok.Getter;
 import lombok.Setter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,13 +49,16 @@ class NeitzelViewDependenciesTest {
     /**
      * Verifies that the implementation loads repeat table and standalone component with one application context.
      *
+     * @param indexed whether to initialize the context from the packaged test index
      * @param fx fixture owning the JavaFX thread and view lifecycle
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
-    @Test
-    void loadsRepeatTableAndStandaloneComponentWithOneApplicationContext(FxFixture fx) throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void loadsRepeatTableAndStandaloneComponentWithOneApplicationContext(boolean indexed, FxFixture fx) throws Exception {
         fx.run(() -> {
-            var context = new ApplicationContext(Controller.class);
+            var context = indexed ? ApplicationContext.fromIndex(Controller.class.getClassLoader())
+                    : new ApplicationContext(Controller.class);
             var lifecycle = context.getComponent(Lifecycle.class);
             context.addSingleton(Localizer.class, new Localizer(Locale.ENGLISH, Locale.ENGLISH,
                     new Localizer.Catalog(Controller.class, "View")));

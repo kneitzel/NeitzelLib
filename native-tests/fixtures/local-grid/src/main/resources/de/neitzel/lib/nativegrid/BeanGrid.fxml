@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import de.neitzel.fx.view.DataGrid?>
+<?import de.neitzel.fx.view.DataGridColumn?>
+<DataGrid xmlns:fx="http://javafx.com/fxml/1" fx:id="beanGrid" items="$rows" keyAttribute="id"
+          setupId="beanGrid" setupVersion="1" pageSize="2" maximumPageSize="20"
+          groupingEnabled="true" groupBy="caption">
+    <columns>
+        <DataGridColumn id="caption" attribute="title" groupAttribute="department" header="Title"/>
+        <DataGridColumn id="code" header="Code" filterable="false"/>
+    </columns>
+</DataGrid>
