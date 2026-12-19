@@ -1,5 +1,7 @@
 # Java RDP session
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/rdp.md) · [Code and checks](../docs/modules/rdp.md#verification-by-rule)
+
 The headless `de.neitzel.lib:rdp` artifact opens direct RDP connections using
 Java 25. Call `RdpClient.connect(options, listener)` and close the returned
 `RdpSession` when you are done. The asynchronous listener receives progress,

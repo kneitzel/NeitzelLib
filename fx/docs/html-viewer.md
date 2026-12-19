@@ -105,6 +105,8 @@ Include OpenJFX Web and Media in the desktop distribution when using
 
 ## GraalVM Native Image
 
+These notes support existing integrations. [Native Image qualification](../../README.md#archived-native-image-tests) ended on 10 December 2026.
+
 For existing Native Image consumers, the `fx` JAR supplies the ImageIO service
 lookup and raster JNI metadata used by the provider and the viewer's PNG
 preparation. See the [archived saved HTML fixture](https://github.com/kneitzel/NeitzelLib/blob/f233ee45cbff94f9420cfbef21bff99950f55155/native-tests/fixtures/html-viewer/README.md) for the tested

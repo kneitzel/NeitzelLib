@@ -1,5 +1,7 @@
 # NeitzelLib Maven Project
 
+[Product handbook for all 18 modules](docs/README.md) · [Integration recipes](docs/integration.md) · [Build, verification and recovery](docs/operations.md)
+
 ## A Java Utilities Library
 
 This repository is **not** a production-ready library, but rather a personal collection of small helpers, utilities, and
@@ -29,6 +31,8 @@ to [OpenAI’s Terms of Use](https://openai.com/policies/terms-of-use) and is �
 domain or usable under a license compatible with this project's license.
 
 ## Components
+
+Use the [module index](docs/README.md#module-index) to find the functional rules, implementation entry points, test assertions and operational limits of each artifact.
 
 ### core
 
@@ -159,7 +163,7 @@ Choose a new private directory outside the checkout. Use Python 3.11 or
 newer for the checks and JDK 25 with matching JMODs for PersonDesk.
 Preserve the staged files for the reviewed inventory. A rebuild produces
 a separate candidate.
-No Maven deployment token is used. Publishing is a separate, owner-approved step
+The staging check uses no Maven deployment token. Publishing is a separate, owner-approved step
 subject to the [rights and transfer checks](RIGHTS.md).
 
 Existing [Gitea packages](https://gitea.neitzel.de/konrad/-/packages?type=maven)

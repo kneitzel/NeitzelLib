@@ -1,5 +1,7 @@
 # Optional JDBC DataGrid source
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/data-grid-jdbc.md) · [Code and checks](../docs/modules/data-grid-jdbc.md#verification-by-rule)
+
 `data-grid-jdbc` depends only on the neutral `data-grid` contracts and the JDK JDBC API. It adds no driver or JavaFX dependency. The application supplies a DataSource, executor, approved simple table/key/column identifiers and a row mapper. The stable key must be unique and non-null. The initial dialect is H2, qualified with **2.5.252**; other databases are not claimed compatible.
 
 ```java

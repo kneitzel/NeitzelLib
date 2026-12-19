@@ -1,6 +1,6 @@
 # Your first JavaFX application
 
-This walkthrough creates a complete Maven project with one editable name and a label that follows it. It uses Java 25, JavaFX 27.0.1 and NeitzelLib 1.0.6. The source build below uses the matching release tag.
+This walkthrough creates a complete Maven project with one editable name and a label that follows it. It uses Java 25, JavaFX 27.0.1.1 and NeitzelLib 1.0.13. The source build below uses the matching release tag.
 
 For the separated FX runtime introduced in 1.0.7 and its managed loader, see
 [FX loading](../README.md#load-a-view) and the
@@ -11,13 +11,13 @@ For the separated FX runtime introduced in 1.0.7 and its managed loader, see
 Install a JDK 25. Use the library's Maven wrapper (3.9.11), or a separate Maven installation version 3.9.11 or newer. Check `java -version` and `./mvnw -version` before building; on macOS, select the JDK with `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` if necessary.
 
 ```bash
-git clone --branch v1.0.6 https://github.com/kneitzel/NeitzelLib.git
+git clone --branch v1.0.13 https://github.com/kneitzel/NeitzelLib.git
 cd NeitzelLib
 ./mvnw -pl fx-example -am install
 ./mvnw -f fx-example/pom.xml javafx:run
 ```
 
-The `install` command installs the parent POM, `core`, `data-grid`, `injection` and `fx` into your local Maven repository and builds the example. Surefire fails the build when a test fails. The XML reports show which tests ran. The `javafx:run` command opens the [person desk example](../../fx-example/README.md). Run `javafx:run` only on the example POM, not with `-am`: the reactor parent is not a JavaFX application.
+The `install` command writes the parent, example and required modules including `fx-injection` to your local Maven repository. Skip the source build when using the published dependencies below. Use an isolated repository if another project depends on a pinned installation. Surefire fails the build when a test fails. The XML reports show which tests ran. The `javafx:run` command opens the [person desk example](../../fx-example/README.md). Run `javafx:run` only on the example POM, not with `-am`: the reactor parent is not a JavaFX application.
 
 Check test results after the build (requires Python 3):
 
@@ -37,7 +37,7 @@ print(f'{len(reports)} test suites passed')
 PYTHON
 ```
 
-Use a clean build when qualifying a change so stale reports cannot stand in for tests that did not run. The standalone POM below can also resolve the published 1.0.6 artifacts directly.
+Use a clean build when qualifying a change so stale reports cannot stand in for tests that did not run. The standalone POM below can also resolve the published 1.0.13 artifacts directly.
 
 ## Create the application
 
@@ -75,8 +75,8 @@ hello-fx/
   <dependencies>
     <dependency>
       <groupId>de.neitzel.lib</groupId>
-      <artifactId>fx</artifactId>
-      <version>1.0.6</version>
+      <artifactId>fx-injection</artifactId>
+      <version>1.0.13</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -135,7 +135,10 @@ public final class Main {
 ```java
 package example;
 
+import de.neitzel.fx.injection.NeitzelViewDependencies;
+import de.neitzel.fx.view.ViewModelContext;
 import de.neitzel.fx.view.LoadedView;
+import java.util.Set;
 import de.neitzel.fx.view.ViewLoader;
 import de.neitzel.injection.ApplicationContext;
 import javafx.application.Application;
@@ -147,8 +150,11 @@ public final class HelloApp extends Application {
     public void start(Stage stage) throws Exception {
         Person person = new Person();
         ApplicationContext context = new ApplicationContext("example");
-        LoadedView view = ViewLoader.load(
-                HelloApp.class.getResource("Hello.fxml"), person, context);
+        var dependencies = new NeitzelViewDependencies(context, Set.of());
+        var models = new ViewModelContext();
+        LoadedView view = ViewLoader.loadWithDependencies(
+                HelloApp.class.getResource("Hello.fxml"), person, dependencies, models);
+        stage.setOnHidden(event -> models.close());
         stage.setScene(new Scene(view.getRoot()));
         stage.setTitle("Hello NeitzelLib");
         stage.show();
@@ -192,7 +198,7 @@ Type another name: the label follows immediately, and the `Person` setter receiv
 
 Use an injected controller for event handlers or Computed bindings, and a Component for a reusable FXML form. The [person desk](../../fx-example/README.md) demonstrates both, converters, lists, tables and messages. Read the [architecture guide](architecture.md) before introducing nested Models or sharing windows: Model identity, controller lifetime and list notifications matter.
 
-`fx` brings `core`, `injection` and JavaFX base, graphics, controls, FXML and web transitively. You do not need Lombok or a generated ViewModel to use this example. Java ViewModel generation and the Designer are optional tools, not prerequisites for loading an FXML view.
+The `fx-injection` adapter brings `injection` and `fx`. The latter brings `core`, `data-grid` and JavaFX base, graphics, controls, FXML and web. This form uses no custom Components, so its registration set is empty. The window owns the Model context and releases the managed View when hidden. You do not need Lombok or a generated ViewModel to use this example. Java ViewModel generation and the Designer are optional tools, not prerequisites for loading an FXML view.
 
 For a named-module application, see the [module and lifecycle notes](architecture.md#modules-and-reflection). Do not simply add `module-info.java` without opening the packages used through reflection.
 
@@ -200,14 +206,14 @@ For a named-module application, see the [module and lifecycle notes](architectur
 
 | Symptom | Check |
 | --- | --- |
-| Maven cannot resolve `de.neitzel.lib:fx:1.0.6` or its parent | Install the library reactor first; use the same Maven local repository for both projects. For direct downloads, see the [Maven repository setup](../../README.md#use-a-release-from-maven). |
+| Maven cannot resolve `de.neitzel.lib:fx-injection:1.0.13` or its parent | Install the library reactor first; use the same Maven local repository for both projects. For direct downloads, see the [Maven repository setup](../../README.md#use-a-release-from-maven). |
 | `No plugin found for prefix 'javafx'` | Invoke the example POM directly, or use the complete application POM above. Do not invoke the goal on the library reactor parent. |
 | JavaFX runtime/native library failure | Check the JDK version, architecture and JavaFX dependencies actually resolved; avoid mixing native artifacts from different platforms or JavaFX versions. |
 | `getResource(...)` returns null | The FXML belongs under `src/main/resources` in the matching package; verify it was copied to `target/classes`. Resource names are case-sensitive. |
 | `No component found for type` | Annotate the controller/converter/Component, include it in the context's scan root, and inspect `ComponentScanner.getErrors()` for unresolved dependencies. |
 | Binding cannot find control/property/path | Match `fx:id`, a public JavaFX `nameProperty()` target, and a readable/writable Model Attribute. Use `ViewLoader`, not plain `FXMLLoader`. |
 | Initial data shows but a bean setter does not update the UI | Update the observable ViewModel property; the bean is not itself observable. |
-| A second window fails with an already-parented node | Create a separate context for that window; avoid reusing cached Component roots and controllers. |
+| A second window fails with an already-parented node | Load a fresh View per window. Sharing a ViewModelContext across Views of the same Model shares their ViewModel. Close that context only when the final owner is done. |
 | Reflective access fails only on module path | Add the appropriate `opens` declarations and verify registry service declarations, not only dependencies. |
 
 Do not build a single ordinary JAR and expect it to include JavaFX's platform-specific runtime automatically. The Maven run goal handles the development launch; deployment requires the application's dependencies or a separately built runtime image. The person desk's JAR-plus-`libs` packaging is an example of the former, and the Designer has its own bundled runtime packaging.

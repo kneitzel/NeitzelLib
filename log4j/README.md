@@ -1,5 +1,7 @@
 # Legacy Log4j 1 configuration
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/log4j.md) · [Code and checks](../docs/modules/log4j.md#verification-by-rule)
+
 Call `Log4jUtils.setLog4jConfiguration()` or supply a configuration file and
 fallback resource to the two-argument overload. Resolution uses this order.
 

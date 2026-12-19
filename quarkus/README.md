@@ -1,5 +1,7 @@
 # Quarkus request filters
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/quarkus.md) · [Code and checks](../docs/modules/quarkus.md#verification-by-rule)
+
 The `de.neitzel.lib:quarkus` JAR contains three filters for Quarkus REST,
 the REST Client and Vert.x Reactive Routes.
 

@@ -1,5 +1,7 @@
 # data-grid foundations
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/data-grid.md) · [Code and checks](../docs/modules/data-grid.md#verification-by-rule)
+
 Toolkit-independent contracts for opt-in DataGrid development. This module does not depend on JavaFX or a JDBC driver. Parent-provided compile/test tooling is inherited, including Lombok annotation processing; immutable public models are Java records.
 
 - `FilterCondition` is open to custom immutable implementations. Built-ins provide literal text, exact decimal, missing/present and explicit checklist conditions. A custom type must declare capabilities separately; editor registration is in `fx`, codecs are in optional `gson`, and adapter compilation remains separate.

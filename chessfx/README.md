@@ -1,5 +1,7 @@
 # chessfx
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/chessfx.md) · [Code and checks](../docs/modules/chessfx.md#verification-by-rule)
+
 Use `de.neitzel.lib:chessfx` for JavaFX chess components. The module depends on
 [chess](../chess/README.md) and uses its value types directly. Presentation APIs
 belong under `de.neitzel.chessfx`. Applications can call the chess API

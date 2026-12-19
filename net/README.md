@@ -1,5 +1,7 @@
 # Network utilities
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/net.md) · [Code and checks](../docs/modules/net.md#verification-by-rule)
+
 ## Package guide
 
 | Packages under `de.neitzel.net` | Protocol and entry points |
@@ -385,6 +387,8 @@ An omitted property is null. A confirmed empty string is preserved. Ordinary
 domain listings use their existing lightweight projection.
 
 ## JMAP and Stalwart in Native Image
+
+These notes support existing integrations. [Native Image qualification](../README.md#archived-native-image-tests) ended on 10 December 2026.
 
 JMAP requests and responses, blob metadata and the tested Stalwart management
 operations use explicit JSON wire values. They require no application DTO

@@ -1,5 +1,7 @@
 # JavaFX RDP view
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/fx-rdp.md) · [Code and checks](../docs/modules/fx-rdp.md#verification-by-rule)
+
 Depend on `de.neitzel.lib:fx-rdp` for an embeddable desktop. On the FX
 Application Thread, create a `RdpDesktopView`, call `begin(layout, observer)`,
 pass the returned attachment to `RdpClient.connect`, then bind the session
