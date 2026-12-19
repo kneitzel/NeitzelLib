@@ -1,0 +1,7 @@
+{
+  "resources": [
+    {
+      "glob": "avc420/frames.h264"
+    }
+  ]
+}
