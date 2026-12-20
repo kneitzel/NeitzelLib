@@ -65,6 +65,10 @@ class ForegroundDetectorTest {
             assertTrue(snapshot.focusAvailable(), snapshot.limitation());
             assertNotNull(snapshot.application(), "Run this smoke check with an external application in the foreground");
             assertFalse(snapshot.application().identity().isBlank());
+            String expected = System.getProperty("desktop.expectedClass");
+            if (expected != null) {
+                assertTrue(expected.equals(snapshot.application().identity()), "Unexpected foreground identity");
+            }
             var inventory = detector.inventory();
             assertTrue(inventory.available(), inventory.limitation());
             assertFalse(inventory.applications().isEmpty());

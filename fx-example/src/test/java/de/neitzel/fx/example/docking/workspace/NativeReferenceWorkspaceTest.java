@@ -111,6 +111,7 @@ class NativeReferenceWorkspaceTest {
                 assertFalse(events.getText().contains("Closed "));
                 assertTrue(f.main.isShowing());
                 assertSame(f.notes, root.lookup("#notesText"));
+                assertEquals("ab12ef", f.notes.getText(), "Veto must preserve the original editor content");
                 assertNotNull(root.lookup("#readmeText"));
                 ((CheckBox) root.lookup("#vetoReadme")).fire();
                 ((CheckBox) root.lookup("#saveFailure")).fire();

@@ -1,5 +1,7 @@
 # Pure Java H.264 decoder for RDP
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/rdp-h264.md) · [Code and checks](../docs/modules/rdp-h264.md#verification-by-rule)
+
 Add `de.neitzel.lib:rdp-h264` at the same version as `rdp` to offer H.264
 graphics. Use `RdpClient.connectAvc420(options, JcodecAvc420::new, listener)`
 or `RdpClient.connectAvc444(options, JcodecAvc420::new, listener)`.

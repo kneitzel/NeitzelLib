@@ -1,5 +1,7 @@
 # Using fx
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/fx.md) · [Code and checks](../docs/modules/fx.md#verification-by-rule)
+
 ## Documentation map
 
 - [Message catalogs, FXML localization and language changes](docs/i18n.md).
@@ -60,16 +62,16 @@ These are the versions configured by this source snapshot, not a promise of comp
 | --- | --- | --- |
 | JDK | Java 25 | Select a matching JDK for compilation and launch |
 | Maven | Minimum 3.9.11; wrapper 3.9.11 | Use the wrapper or an installed Maven |
-| Library | `de.neitzel.lib:fx:1.0.7` | See [Maven setup](../README.md#use-a-release-from-maven). |
+| Library | `de.neitzel.lib:fx:1.0.13` | See [Maven setup](../README.md#use-a-release-from-maven). |
 | Internal modules | `fx` directly depends on `core` and toolkit-independent `data-grid` | Resolved transitively through Maven |
-| JavaFX | 27.0.1: base, graphics, controls, FXML and web | Resolved transitively; deployment still needs platform-native artifacts |
+| JavaFX | 27.0.1.1: base, graphics, controls, FXML and web | Resolved transitively; deployment still needs platform-native artifacts |
 | Saved HTML | jsoup 1.23.2, ph-css 8.2.3, TwelveMonkeys WebP 3.15.3 | Resolved transitively by `fx`; no separate application setup |
 | Optional Neitzel DI | `fx-injection` → `injection`, Reflections and Jakarta Inject | Include when you choose Neitzel's container |
 | Logging | SLF4J API 2.0.20 | Choose one logging backend; the example uses `slf4j-simple` 2.0.20 at runtime |
 | Library build | Lombok 1.18.48 and test/analysis tooling | Not required in ordinary consumer source; use your own annotations only if wanted |
 | Designer | Optional preview API / Model processor | Needed only for the selected Designer workflow, not normal `ViewLoader` use |
 
-The published 1.0.6 quick start uses its matching POM and APIs. Do not copy library build-time dependencies into an application just to obtain runtime binding. A project using injection alone needs the `injection` artifact and does not need JavaFX.
+The [standalone quick start](docs/quick-start.md) uses the managed loader with the optional injection adapter. Do not copy library build-time dependencies into an application just to obtain runtime binding. A project using injection alone needs the `injection` artifact and does not need JavaFX.
 
 ## Quick start
 
@@ -755,7 +757,7 @@ The reference above covers the FXML declarations and their behavior. These are t
 
 `property(name)` returns `Property<?>`: cast to the known property type when writing from Java, for example `((StringProperty) loaded.property("name")).set("Grace")`. Generated accessors avoid these casts. `storedProperty` is for subclasses and reads only stored Model Attributes; it does not invoke custom reflective accessors. Internal loaders, appliers and identity-cache helpers are implementation details, not extension APIs.
 
-For threading, Model identity, resource release and reflective module access, see [architecture and lifetime](docs/architecture.md). For an independent application POM and runnable files using the 1.0.6 release, use the [complete quick start](docs/quick-start.md).
+For threading, Model identity, resource release and reflective module access, see [architecture and lifetime](docs/architecture.md). For an independent application POM and runnable files using the 1.0.13 release, use the [complete quick start](docs/quick-start.md).
 
 DataGrid columns accept arbitrary string keys for group captions through the attached
 `DataGridColumn.groupLabel` property. For example,

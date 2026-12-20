@@ -1,5 +1,7 @@
 # Injection
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/injection.md) · [Code and checks](../docs/modules/injection.md#verification-by-rule)
+
 ## Introduction
 
 `injection` is a small container. You mark concrete classes and supply them by scanning a package or building an index. The container keeps one shared instance of each component and fills dependencies by type. The optional [FX adapter](../fx-injection/README.md) uses it for controllers, components, and converters. You can use the container on its own.
@@ -8,13 +10,13 @@ The worked example is the person desk in `fx-example`, package `de.neitzel.fx.ex
 
 ## Quick start
 
-Depend on the module. It brings Reflections 0.10.2 and `jakarta.inject-api` 2.0.1 (plus shared logging dependencies). The published example below uses `de.neitzel.lib:injection:1.0.6` and Java 25. A source build uses the version declared in the checkout's parent POM.
+Depend on the module. It brings Reflections 0.10.2 and `jakarta.inject-api` 2.0.1 (plus shared logging dependencies). The published example below uses `de.neitzel.lib:injection:1.0.13` and Java 25. A source build uses the version declared in the checkout's parent POM.
 
 ```xml
 <dependency>
     <groupId>de.neitzel.lib</groupId>
     <artifactId>injection</artifactId>
-    <version>1.0.6</version>
+    <version>1.0.13</version>
 </dependency>
 ```
 

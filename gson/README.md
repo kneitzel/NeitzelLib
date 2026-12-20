@@ -1,5 +1,7 @@
 # Gson helpers
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/gson.md) · [Code and checks](../docs/modules/gson.md#verification-by-rule)
+
 This module supplies existing Gson configuration/type adapters and optional DataGrid setup JSON support.
 
 `de.neitzel.gson.grid.GridSetupJson` encodes explicit format-version-1 and format-version-2 documents with independently versioned filter codecs. It depends on neutral `data-grid` contracts, not JavaFX. See [saved setups](../fx/docs/saved-setups.md) for schema behavior, custom codecs and application-owned storage. The `fx` and `data-grid` modules do not depend on this JSON implementation.
@@ -20,6 +22,8 @@ the same builder after constructing it. Reads use the captured delegate and
 the field list applies to writes.
 
 ## Native Image
+
+These notes support existing integrations. [Native Image qualification](../README.md#archived-native-image-tests) ended on 10 December 2026.
 
 `GridSetupJson` constructs and parses JSON explicitly. Register custom filter
 codecs on the `GridSetupJson` instance before reading or writing a setup.

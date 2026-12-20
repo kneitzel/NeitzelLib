@@ -1,5 +1,7 @@
 # chess
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/chess.md) · [Code and checks](../docs/modules/chess.md#verification-by-rule)
+
 Use `de.neitzel.lib:chess` for standard chess domain types and algorithms in
 ordinary Java applications. It has no JavaFX dependency. Shared positions,
 moves and rules live under `de.neitzel.chess`. Each subpackage documents

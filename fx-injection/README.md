@@ -1,5 +1,7 @@
 # Neitzel DI adapter for FX
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/fx-injection.md) · [Code and checks](../docs/modules/fx-injection.md#verification-by-rule)
+
 The adapter is available from NeitzelLib 1.0.7. See the
 [Maven repository setup](../README.md#use-a-release-from-maven). For a
 local source build, run `./mvnw -pl fx-injection -am install` from the
@@ -9,7 +11,7 @@ NeitzelLib root with JDK 25 and the application’s Maven repository.
 <dependency>
     <groupId>de.neitzel.lib</groupId>
     <artifactId>fx-injection</artifactId>
-    <version>1.0.7</version>
+    <version>1.0.13</version>
 </dependency>
 ```
 

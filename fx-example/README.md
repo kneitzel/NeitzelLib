@@ -1,5 +1,7 @@
 # Person desk reference application
 
+[Product handbook](../docs/README.md) · [Integration and rules](../docs/modules/fx-example.md) · [Code and checks](../docs/modules/fx-example.md#verification-by-rule)
+
 This runnable application demonstrates [NeitzelLib FX](../fx/README.md) with the [optional Neitzel adapter](../fx-injection/README.md). It edits one Person with a home Address, nested Note, visit list, selected visit and tags. Use it as a reference for wiring a real screen; the [minimal quick start](../fx/docs/quick-start.md) is the smaller starting point for a new project.
 
 Separate Java/FXML launchers demonstrate [standalone bars](../fx/docs/bars.md)
@@ -46,7 +48,7 @@ a later Maven phase before launching from compiled output. See the
 The same build also produces a runnable JAR:
 
 ```bash
-java -jar fx-example/target/fx-example-1.0.12.jar
+java -jar fx-example/target/fx-example-1.0.14-SNAPSHOT.jar
 ```
 
 Keep the adjacent `target/libs` directory with the JAR: the manifest refers to those copied runtime dependencies. A desktop session is required. This example has no `module-info.java`; it is a classpath application.
