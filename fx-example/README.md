@@ -48,7 +48,7 @@ a later Maven phase before launching from compiled output. See the
 The same build also produces a runnable JAR:
 
 ```bash
-java -jar fx-example/target/fx-example-1.0.13.jar
+java -jar fx-example/target/fx-example-1.0.14-SNAPSHOT.jar
 ```
 
 Keep the adjacent `target/libs` directory with the JAR: the manifest refers to those copied runtime dependencies. A desktop session is required. This example has no `module-info.java`; it is a classpath application.
