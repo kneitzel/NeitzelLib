@@ -2,6 +2,7 @@ package de.neitzel.grid;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -126,6 +127,7 @@ class MemoryGridSourceTest {
     }
 
     /** Checks that all checks filtered count before returning rows and rechecks on approval. */
+    @Tag("GRID-02")
     @Test
     void allChecksFilteredCountBeforeReturningRowsAndRechecksOnApproval() {
         var rows =

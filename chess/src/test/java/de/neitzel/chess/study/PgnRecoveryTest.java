@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks recovery without modifying the strict PGN parser contract. */
@@ -51,6 +52,7 @@ final class PgnRecoveryTest {
      *
      * @throws IOException if the test data could not be read
      */
+    @Tag("CHESS-04")
     @Test
     void reportsBadGamesSeparately() throws IOException {
         String source = """

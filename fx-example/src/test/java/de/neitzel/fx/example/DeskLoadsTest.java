@@ -25,6 +25,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -69,6 +70,7 @@ class DeskLoadsTest {
      * The desk shows the sample person, including directions, the title, and the home note.
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("DESK-01")
     @Test
     void deskShowsThePerson() throws Exception {
         onFx(() -> {
@@ -178,6 +180,7 @@ class DeskLoadsTest {
      * Changing the age also refreshes the greeting.
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("DESK-02")
     @Test
     void ageConverterRecordsAndClearsAFailure() throws Exception {
         onFx(() -> {

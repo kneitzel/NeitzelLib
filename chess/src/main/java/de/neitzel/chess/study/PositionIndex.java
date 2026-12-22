@@ -28,7 +28,7 @@ import de.neitzel.chess.opening.Repertoire;
 
 /**
  * Disposable index over a single authorized collection of native studies.
- * See docs/position-index.md and PositionIndexTest.
+ * See docs/modules/chess/position-index.md and PositionIndexTest.
  * @param source directory of original documents
  * @param cache dedicated, private index path outside the source directory
  */

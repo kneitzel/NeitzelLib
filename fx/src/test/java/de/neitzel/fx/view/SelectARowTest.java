@@ -8,6 +8,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.URL;
@@ -67,6 +68,7 @@ class SelectARowTest {
      * A click on the blank body clears Selection. Removing the element clears it too.
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-11")
     @Test
     void theBlankBodyAndRemovalClearSelection() throws Exception {
         FxThread.onFx(() -> {

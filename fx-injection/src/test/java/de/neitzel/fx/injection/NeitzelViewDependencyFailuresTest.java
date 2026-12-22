@@ -7,6 +7,7 @@ import de.neitzel.injection.MissingComponentException;
 import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks adapter errors through the actual injection container. */
@@ -34,6 +35,7 @@ final class NeitzelViewDependencyFailuresTest {
     }
 
     /** Preserves failures from closing a managed view. */
+    @Tag("BRIDGE-02")
     @Test
     void reportsCheckedAndUncheckedCloseFailures() {
         var context = new ApplicationContext(NeitzelViewDependencyFailuresTest.class);

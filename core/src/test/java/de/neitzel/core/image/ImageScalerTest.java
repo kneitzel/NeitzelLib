@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,6 +16,7 @@ class ImageScalerTest {
     ImageScalerTest() {}
 
     /** Verifies that the implementation fits without upscaling and composites transparency. */
+    @Tag("CORE-04")
     @Test void fitsWithoutUpscalingAndCompositesTransparency() {
         BufferedImage source = new BufferedImage(128,64,BufferedImage.TYPE_INT_ARGB);
         BufferedImage result = ImageScaler.fitOpaque(source,64,64,Color.BLUE);

@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static de.neitzel.rdp.GraphicsChannel.Command.*;
@@ -25,6 +26,7 @@ class GraphicsDesktopTest {
      * Moves, caches and clips pixels, then acknowledges the frame only after publishing.
      * @throws IOException if sending the graphics commands fails
      */
+    @Tag("RDP-04")
     @Test
     void presentsClippedSurfacesAndAcknowledgesCompletedFrames() throws IOException {
         var peer = new Peer(4, 2);

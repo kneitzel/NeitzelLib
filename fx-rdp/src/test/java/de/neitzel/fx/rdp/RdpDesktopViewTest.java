@@ -20,6 +20,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -99,6 +100,7 @@ class RdpDesktopViewTest {
      * @param fx JavaFX fixture
      * @throws Exception when a run on the FX thread fails
      */
+    @Tag("DESKTOP-03")
     @Test
     void paintsAndRetiresOldUpdates(FxFixture fx) throws Exception {
         var view = fx.call(RdpDesktopView::new);
@@ -127,6 +129,7 @@ class RdpDesktopViewTest {
      * @param fx JavaFX fixture
      * @throws Exception when a run on the FX thread fails
      */
+    @Tag("DESKTOP-01")
     @Test
     void mapsLetterboxingAndPreservesButtonTransitions(FxFixture fx) throws Exception {
         var view = fx.call(RdpDesktopView::new);
@@ -218,6 +221,7 @@ class RdpDesktopViewTest {
      * @param fx JavaFX fixture
      * @throws Exception when a run on the FX thread fails
      */
+    @Tag("DESKTOP-02")
     @Test
     void mapsTargetTextWithoutLosingHeldModifierOwnership(FxFixture fx) throws Exception {
         var view = fx.call(RdpDesktopView::new);

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.Side;
@@ -57,6 +58,7 @@ final class GameClockTest {
     }
 
     /** Restores saved relative times using a different monotonic origin. */
+    @Tag("CHESS-03")
     @Test
     void restoresBothTimeBalancesAndRejectsMovesAfterFlag() {
         var settings = new GameClock.Settings(Duration.ofSeconds(10), Duration.ZERO);

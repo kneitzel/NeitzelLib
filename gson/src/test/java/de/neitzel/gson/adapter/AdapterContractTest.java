@@ -7,6 +7,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.time.Instant;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Verifies the two JSON adapters as registered with Gson. */
@@ -27,6 +28,7 @@ final class AdapterContractTest {
     }
 
     /** Omits a named field on write and delegates reads and null handling to Gson. */
+    @Tag("JSON-01")
     @Test
     void omitsOnlyTheSelectedFieldOnWrite() {
         var adapter = new ExcludeFieldsAdapter<>(Sample.class, Set.of("internal"), new GsonBuilder());

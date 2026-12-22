@@ -10,6 +10,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.Setter;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,6 +27,7 @@ public class FxFixtureTest {
      * @param fx JavaFX fixture
      * @throws Exception if a fixture action fails unexpectedly
      */
+    @Tag("FIXTURE-01")
     @Test
     void reportsTheTimedOutConditionAndRemainsUsable(FxFixture fx) throws Exception {
         var cause = new AssertionError("scene callback failed");
@@ -52,6 +54,7 @@ public class FxFixtureTest {
      * @param fx fixture owning the JavaFX thread and view lifecycle
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FIXTURE-02")
     @Test
     void teardownDetachesLoadedViewsAndReportsUnhandledCallbacks(FxFixture fx) throws Exception {
         var person = new Person();

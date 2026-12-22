@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 import org.apache.log4j.Level;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.varia.NullAppender;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -70,6 +71,7 @@ final class Log4jConfigurationTest {
      * @param directory destination for child output
      * @throws Exception if the isolated JVM fails to run
      */
+    @Tag("LOG-02")
     @Test
     void reportsBothMissingSources(@TempDir Path directory) throws Exception {
         String file = directory.resolve("absent-" + UUID.randomUUID()).toString();

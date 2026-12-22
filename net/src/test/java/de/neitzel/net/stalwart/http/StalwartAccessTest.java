@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -76,6 +77,7 @@ class StalwartAccessTest {
      * Checks schema-cache reuse and refresh after the server advertises a different revision.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-04")
     @Test
     void cachesOnlyTheAdvertisedSchemaAndFollowsANewRevision() throws Exception {
         var blobs = new java.util.HashMap<String, byte[]>();

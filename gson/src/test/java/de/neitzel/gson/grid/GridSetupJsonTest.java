@@ -6,6 +6,7 @@ import com.google.gson.*;
 
 import de.neitzel.grid.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -68,6 +69,7 @@ class GridSetupJsonTest {
     }
 
     /** Verifies that the implementation rejects malformed future duplicate and unregistered data. */
+    @Tag("JSON-02")
     @Test
     void rejectsMalformedFutureDuplicateAndUnregisteredData() {
         var json = new GridSetupJson();

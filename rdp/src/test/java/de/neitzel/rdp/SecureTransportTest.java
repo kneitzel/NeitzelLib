@@ -31,6 +31,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -89,6 +90,7 @@ class SecureTransportTest {
      * An unrelated trust store, an IP name and an expired leaf each fail endpoint verification.
      * @throws Exception if setting up or running a certificate case fails
      */
+    @Tag("RDP-01")
     @Test
     void rejectsUntrustedWrongNameAndExpiredCertificates() throws Exception {
         checkTls("localhost", "peer.pem", clientTrust(false),

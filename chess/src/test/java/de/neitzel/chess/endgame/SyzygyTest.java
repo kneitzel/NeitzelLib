@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.notation.Fen;
@@ -42,6 +43,7 @@ final class SyzygyTest {
     }
 
     /** Rejects incompatible sources and routes the move request to regular search. */
+    @Tag("CHESS-09")
     @Test
     void usesSearchForMissingAndUnsupportedSources() {
         var source = new Syzygy(Path.of("missing-fathom-test-binary"), Path.of("."), Duration.ofSeconds(1));

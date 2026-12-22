@@ -20,7 +20,7 @@ import de.neitzel.chess.search.SearchResult;
 
 /**
  * Separates immediate tactical evidence from bounded engine suggestions.
- * See docs/training-goals.md and DecisionReviewTest.
+ * See docs/modules/chess/training-goals.md and DecisionReviewTest.
  * @param report comparison from the original player's perspective
  * @param refutation legal mating reply to the played move
  * @param answers all immediate mates or all moves surviving one reply, otherwise a search suggestion

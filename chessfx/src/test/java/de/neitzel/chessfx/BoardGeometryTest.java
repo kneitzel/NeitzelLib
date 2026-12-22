@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.neitzel.chess.Square;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the layout and hit mapping without starting the JavaFX toolkit. */
@@ -32,6 +33,7 @@ final class BoardGeometryTest {
     }
 
     /** Checks insets, orientation and exclusion of the far edges and empty layout. */
+    @Tag("BOARD-01")
     @Test
     void clipsTheHitAreaToTheBoard() {
         var layout = BoardGeometry.fit(10, 20, 600, 400);

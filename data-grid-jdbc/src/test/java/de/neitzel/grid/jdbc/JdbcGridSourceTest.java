@@ -19,6 +19,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Tests the JDBC adapter directly against H2 without a JavaFX consumer. */
@@ -33,6 +34,7 @@ final class JdbcGridSourceTest {
      *
      * @throws SQLException if H2 cannot create the fixture
      */
+    @Tag("JDBC-01")
     @Test
     void filtersLiteralTextAndPagesTheSortedResult() throws SQLException {
         var h2 = new JdbcDataSource();
@@ -55,6 +57,7 @@ final class JdbcGridSourceTest {
      *
      * @throws SQLException if H2 cannot supply the fixture
      */
+    @Tag("JDBC-02")
     @Test
     void releasesConnectionAfterAFailedQuery() throws SQLException {
         var h2 = new JdbcDataSource();

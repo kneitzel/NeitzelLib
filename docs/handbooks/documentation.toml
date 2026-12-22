@@ -1,4 +1,8 @@
 [documentation]
+junit_sources = ["*/src/test/java/**/*.java"]
+specification = "docs/SPECIFICATION.md"
+assessments = "docs/VERIFICATION.md"
+modules = "maven"
 handbooks = "docs/handbooks/editions.toml"
 index = "docs/README.md"
 

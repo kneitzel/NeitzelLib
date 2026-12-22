@@ -127,6 +127,7 @@ class TableResultsTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-10")
     @Test
     void failedReplacementKeepsOldRowsAndReleasesStagedRows() throws Exception {
         fx(() -> {

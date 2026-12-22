@@ -11,7 +11,7 @@ import de.neitzel.chess.Position;
 
 /**
  * Immutable opening decisions for one learning objective, indexed by legal position.
- * See chess/docs/repertoire.md and RepertoireTest for worked examples.
+ * See docs/modules/chess/repertoire.md and RepertoireTest for worked examples.
  */
 public final class Repertoire {
     /** One plan per position, including the side to move. */

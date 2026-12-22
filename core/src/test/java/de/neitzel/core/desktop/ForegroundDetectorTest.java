@@ -1,6 +1,7 @@
 package de.neitzel.core.desktop;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,6 +59,7 @@ class ForegroundDetectorTest {
     }
 
     /** Checks that native foreground and inventory are observable without logging titles. */
+    @Tag("CORE-05")
     @Test @EnabledIfSystemProperty(named = "desktop.native.tests", matches = "true")
     void nativeForegroundAndInventoryAreObservableWithoutLoggingTitles() {
         try (var detector = ForegroundDetector.system()) {

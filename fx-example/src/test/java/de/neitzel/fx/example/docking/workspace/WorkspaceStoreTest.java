@@ -4,6 +4,7 @@ import de.neitzel.fx.docking.*;
 import javafx.geometry.Orientation;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ class WorkspaceStoreTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("DESK-03")
     @Test
     void failedReplacementPreservesExistingDataCleansPreparationAndAllowsRetry() throws Exception {
         Path state = Files.createDirectory(directory.resolve("state"));

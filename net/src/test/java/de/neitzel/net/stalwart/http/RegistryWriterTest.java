@@ -151,6 +151,7 @@ class RegistryWriterTest {
     }
 
     /** Checks targeted patch paths and acceptance of a registry reply with no state tokens. */
+    @Tag("NETWORK-05")
     @Test
     void emitsOnlyTargetedPatchesAndAcceptsARegistryReplyWithoutStates() {
         var writer = writer(hash);

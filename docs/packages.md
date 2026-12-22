@@ -11,7 +11,7 @@ are linked from the corresponding module’s verification table.
 
 ## core
 
-[Module guide](modules/core.md) · [Behavior checks](modules/core.md#verification-by-rule)
+[Module guide](modules/core/README.md) · [Behavior checks](modules/core/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ are linked from the corresponding module’s verification table.
 
 ## encryption
 
-[Module guide](modules/encryption.md) · [Behavior checks](modules/encryption.md#verification-by-rule)
+[Module guide](modules/encryption/README.md) · [Behavior checks](modules/encryption/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ are linked from the corresponding module’s verification table.
 
 ## injection
 
-[Module guide](modules/injection.md) · [Behavior checks](modules/injection.md#verification-by-rule)
+[Module guide](modules/injection/README.md) · [Behavior checks](modules/injection/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ are linked from the corresponding module’s verification table.
 
 ## data-grid
 
-[Module guide](modules/data-grid.md) · [Behavior checks](modules/data-grid.md#verification-by-rule)
+[Module guide](modules/data-grid/README.md) · [Behavior checks](modules/data-grid/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ are linked from the corresponding module’s verification table.
 
 ## data-grid-jdbc
 
-[Module guide](modules/data-grid-jdbc.md) · [Behavior checks](modules/data-grid-jdbc.md#verification-by-rule)
+[Module guide](modules/data-grid-jdbc/README.md) · [Behavior checks](modules/data-grid-jdbc/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ are linked from the corresponding module’s verification table.
 
 ## fx
 
-[Module guide](modules/fx.md) · [Behavior checks](modules/fx.md#verification-by-rule)
+[Module guide](modules/fx/README.md) · [Behavior checks](modules/fx/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ are linked from the corresponding module’s verification table.
 
 ## fx-test
 
-[Module guide](modules/fx-test.md) · [Behavior checks](modules/fx-test.md#verification-by-rule)
+[Module guide](modules/fx-test/README.md) · [Behavior checks](modules/fx-test/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ are linked from the corresponding module’s verification table.
 
 ## fx-injection
 
-[Module guide](modules/fx-injection.md) · [Behavior checks](modules/fx-injection.md#verification-by-rule)
+[Module guide](modules/fx-injection/README.md) · [Behavior checks](modules/fx-injection/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -173,7 +173,7 @@ are linked from the corresponding module’s verification table.
 
 ## fx-example
 
-[Module guide](modules/fx-example.md) · [Behavior checks](modules/fx-example.md#verification-by-rule)
+[Module guide](modules/fx-example/README.md) · [Behavior checks](modules/fx-example/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -215,7 +215,7 @@ are linked from the corresponding module’s verification table.
 
 ## gson
 
-[Module guide](modules/gson.md) · [Behavior checks](modules/gson.md#verification-by-rule)
+[Module guide](modules/gson/README.md) · [Behavior checks](modules/gson/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -236,7 +236,7 @@ are linked from the corresponding module’s verification table.
 
 ## net
 
-[Module guide](modules/net.md) · [Behavior checks](modules/net.md#verification-by-rule)
+[Module guide](modules/net/README.md) · [Behavior checks](modules/net/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ are linked from the corresponding module’s verification table.
 
 ## rdp
 
-[Module guide](modules/rdp.md) · [Behavior checks](modules/rdp.md#verification-by-rule)
+[Module guide](modules/rdp/README.md) · [Behavior checks](modules/rdp/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -305,7 +305,7 @@ are linked from the corresponding module’s verification table.
 
 ## rdp-h264
 
-[Module guide](modules/rdp-h264.md) · [Behavior checks](modules/rdp-h264.md#verification-by-rule)
+[Module guide](modules/rdp-h264/README.md) · [Behavior checks](modules/rdp-h264/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -323,7 +323,7 @@ are linked from the corresponding module’s verification table.
 
 ## fx-rdp
 
-[Module guide](modules/fx-rdp.md) · [Behavior checks](modules/fx-rdp.md#verification-by-rule)
+[Module guide](modules/fx-rdp/README.md) · [Behavior checks](modules/fx-rdp/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -338,7 +338,7 @@ are linked from the corresponding module’s verification table.
 
 ## chess
 
-[Module guide](modules/chess.md) · [Behavior checks](modules/chess.md#verification-by-rule)
+[Module guide](modules/chess/README.md) · [Behavior checks](modules/chess/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -383,7 +383,7 @@ are linked from the corresponding module’s verification table.
 
 ## chessfx
 
-[Module guide](modules/chessfx.md) · [Behavior checks](modules/chessfx.md#verification-by-rule)
+[Module guide](modules/chessfx/README.md) · [Behavior checks](modules/chessfx/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -398,7 +398,7 @@ are linked from the corresponding module’s verification table.
 
 ## log4j
 
-[Module guide](modules/log4j.md) · [Behavior checks](modules/log4j.md#verification-by-rule)
+[Module guide](modules/log4j/README.md) · [Behavior checks](modules/log4j/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |
@@ -413,7 +413,7 @@ are linked from the corresponding module’s verification table.
 
 ## quarkus
 
-[Module guide](modules/quarkus.md) · [Behavior checks](modules/quarkus.md#verification-by-rule)
+[Module guide](modules/quarkus/README.md) · [Behavior checks](modules/quarkus/README.md#verification-by-rule)
 
 | Package | Where to look | Files |
 | --- | --- | --- |

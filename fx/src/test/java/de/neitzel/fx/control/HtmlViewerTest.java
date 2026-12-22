@@ -275,6 +275,7 @@ class HtmlViewerTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-06")
     @Test void networkImagesRequireExplicitPermissionPerViewAndReopeningStartsOffline() throws Exception {
         var images = new AtomicInteger(); var forbidden = new AtomicInteger();
         var bytes = new ByteArrayOutputStream();

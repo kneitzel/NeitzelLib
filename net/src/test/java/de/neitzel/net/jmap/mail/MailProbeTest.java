@@ -10,6 +10,7 @@ import de.neitzel.net.jmap.JmapClient;
 import de.neitzel.net.jmap.JmapSession;
 import de.neitzel.net.jmap.submission.SubmissionAccount;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetSocketAddress;
@@ -274,6 +275,7 @@ class MailProbeTest {
      * Recovers the committed draft by marker after the server drops its creation acknowledgement.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-12")
     @Test
     void recoversOnlyTheCommittedDraftWhenItsCreateResponseIsLost() throws Exception {
         try (var wire = new Wire("source", MAIL)) {

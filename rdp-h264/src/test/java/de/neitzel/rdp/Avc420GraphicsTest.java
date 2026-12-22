@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import de.neitzel.rdp.h264.JcodecAvc420;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static de.neitzel.rdp.GraphicsChannel.Command.CREATE_SURFACE;
@@ -33,6 +34,7 @@ class Avc420GraphicsTest {
      * Rejects a truncated parameter set while keeping the decoder able to accept a new IDR size.
      * @throws IOException if a valid fixture cannot be read or decoded
      */
+    @Tag("AVC-01")
     @Test
     void rejectsTruncatedParametersAndRecoversWithANewSequence() throws IOException {
         try (var decoder = new JcodecAvc420()) {
@@ -102,6 +104,7 @@ class Avc420GraphicsTest {
      * A new surface or coded IDR uses independent reference storage.
      * @throws Exception if the coded-size fixtures cannot be read or decoded
      */
+    @Tag("AVC-02")
     @Test
     void restartsOnAnIdrWithDifferentCodedGeometry() throws Exception {
         byte[][] frames = frames();
@@ -124,6 +127,7 @@ class Avc420GraphicsTest {
      * Exercises both 444 layouts with one IDR and alternating predictive main and auxiliary views.
      * @throws Exception if a fixture cannot be decoded or rendered
      */
+    @Tag("AVC-03")
     @Test
     void reconstructsBothAvc444LayoutsAndKeepsMaskedMainHistory() throws Exception {
         verifyAvc444(14, "avc444-1.h264",

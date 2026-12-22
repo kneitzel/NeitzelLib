@@ -2,6 +2,7 @@ package de.neitzel.chess.study;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.Move;
@@ -37,6 +38,7 @@ class VariationTreeTest {
     }
 
     /** Does not merge two nodes that reach the same position in a different move order. */
+    @Tag("CHESS-07")
     @Test
     void preservesSeparatePathsThroughATransposition() {
         var tree = new VariationTree(Position.initial());

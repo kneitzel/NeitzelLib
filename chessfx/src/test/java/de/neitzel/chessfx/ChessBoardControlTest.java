@@ -31,6 +31,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Line;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the real chess control through rendered nodes and emitted move requests. */
@@ -47,6 +48,7 @@ final class ChessBoardControlTest {
      * @param fx application thread fixture
      * @throws Exception if the scene action fails
      */
+    @Tag("BOARD-04")
     @Test
     void personalMarksStaySeparateFromEngineHints(FxFixture fx) throws Exception {
         fx.run(() -> {
@@ -136,6 +138,7 @@ final class ChessBoardControlTest {
      * @param fx JavaFX fixture
      * @throws Exception if a scene action fails
      */
+    @Tag("BOARD-02")
     @Test
     void mouseAndKeyboardRequestTheSameMove(FxFixture fx) throws Exception {
         fx.run(() -> {
@@ -298,6 +301,7 @@ final class ChessBoardControlTest {
      * @param fx JavaFX fixture
      * @throws Exception if a scene action fails
      */
+    @Tag("BOARD-03")
     @Test
     void draggedPromotionWaitsForChoice(FxFixture fx) throws Exception {
         fx.run(() -> {
@@ -325,6 +329,7 @@ final class ChessBoardControlTest {
      * @param fx JavaFX fixture
      * @throws Exception if a scene action fails
      */
+    @Tag("BOARD-03")
     @Test
     void promotionRequestsOnlyTheChosenPiece(FxFixture fx) throws Exception {
         fx.run(() -> {

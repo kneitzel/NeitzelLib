@@ -15,7 +15,7 @@ import de.neitzel.chess.opening.Repertoire.Plan;
 import de.neitzel.chess.opening.Repertoire.Route;
 import org.junit.jupiter.api.Test;
 
-/** Executable examples for chess/docs/repertoire.md. */
+/** Executable examples for docs/modules/chess/repertoire.md. */
 final class RepertoireTest {
     /** Creates the fixture. */
     RepertoireTest() {}

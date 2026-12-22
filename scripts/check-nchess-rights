@@ -18,7 +18,9 @@ SCOPES = {
     "workspace": ["AGENTS.md", ".agents/rules/nchess-rights.md", "scripts/*nchess*",
                   ":(icase,glob)docs/**/*nchess*", ":(icase,glob)docs/**/*nchess*/**",
                   ":(icase,glob)docs/**/*schach*", ":(icase,glob)docs/**/*schach*/**"],
-    "library": ["chess", "chessfx", "pom.xml", "LICENSE.md", ".mvn", "mvnw*", ".gitattributes", "README.md"],
+    "library": ["chess", "chessfx", "docs/modules/chess", "docs/modules/chessfx",
+                "docs/SPECIFICATION.md", "docs/VERIFICATION.md", "docs/handbooks",
+                "tools/documentation", "pom.xml", "LICENSE.md", ".mvn", "mvnw*", ".gitattributes", "README.md"],
 }
 
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.neitzel.grid.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -83,6 +84,7 @@ class GridFileStoreTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("JSON-03")
     @Test
     void competingProcessesCannotBothReplaceTheSameRevision() throws Exception {
         var store = new JsonGridSetupStore(directory, new GridSetupJson());

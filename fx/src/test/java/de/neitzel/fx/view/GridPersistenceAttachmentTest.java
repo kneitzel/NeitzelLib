@@ -167,6 +167,7 @@ class GridPersistenceAttachmentTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-05")
     @Test
     void unreadableStartupDoesNotQueryOrOverwriteUntilExplicitResetSucceeds() throws Exception {
         var store = new Store();

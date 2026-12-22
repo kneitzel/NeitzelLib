@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.ChessRules;
@@ -22,6 +23,7 @@ final class TacticalMotifsTest {
     }
 
     /** Records a legal defense against an apparent knight fork. */
+    @Tag("CHESS-10")
     @Test
     void explainsRefutableForkAsAThreat() {
         var fork = explain("k3q3/8/8/7r/4N3/8/8/K7 w - - 0 1", "e4f6", TacticalMotifs.Kind.FORK);

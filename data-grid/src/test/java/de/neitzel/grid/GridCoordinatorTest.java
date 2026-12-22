@@ -2,6 +2,7 @@ package de.neitzel.grid;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -132,6 +133,7 @@ class GridCoordinatorTest {
     }
 
     /** A late failure leaves page one visible, and an obsolete guard approval cannot start its query. */
+    @Tag("GRID-03")
     @Test
     void staleSuccessFailureAndGuardApprovalCannotPublish() {
         var h = new Harness();
@@ -160,6 +162,7 @@ class GridCoordinatorTest {
     }
 
     /** Keeps page zero visible when page one fails, then retries and displays page one. */
+    @Tag("GRID-04")
     @Test
     void errorsRetainPageAndRetryLatestQuery() {
         var h = new Harness();

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -98,6 +99,7 @@ final class ExternalUciEngineTest {
      * @param directory automatic test workspace
      * @throws IOException if a test PID cannot be read
      */
+    @Tag("CHESS-06")
     @Test
     void reclaimsIllegalAndSilentEngines(@TempDir Path directory) throws IOException {
         Path illegal = directory.resolve("illegal");

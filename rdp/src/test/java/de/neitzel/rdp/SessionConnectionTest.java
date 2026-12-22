@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -58,6 +59,7 @@ class SessionConnectionTest {
      * Keeps the key and button releases admissible and ordered when ordinary input reaches capacity.
      * @throws InterruptedException if waiting for the fixture is interrupted
      */
+    @Tag("RDP-02")
     @Test
     void ordersHeldReleasesAfterInputThatFilledTheQueue() throws InterruptedException {
         var activation = new RdpEvent.Activated(new RdpEvent.Desktop(8, 6), true);
@@ -186,6 +188,7 @@ class SessionConnectionTest {
      * Discards an input already dequeued when it reaches the serializer after a new activation.
      * @throws InterruptedException if waiting for the fixture is interrupted
      */
+    @Tag("RDP-03")
     @Test
     void doesNotWriteDequeuedInputOnTheNextActivation() throws InterruptedException {
         var first = new RdpEvent.Activated(new RdpEvent.Desktop(8, 6), true);
