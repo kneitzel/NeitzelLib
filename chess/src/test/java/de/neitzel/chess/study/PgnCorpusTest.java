@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.concurrent.CancellationException;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -59,6 +60,7 @@ class PgnCorpusTest {
      * @param temporary directory allocated for the test
      * @throws IOException if a test file cannot be accessed
      */
+    @Tag("CHESS-08")
     @Test
     void retainsExistingArchiveAfterABadOrAbortedImport(@TempDir Path temporary) throws IOException {
         Path input = fixture(temporary);

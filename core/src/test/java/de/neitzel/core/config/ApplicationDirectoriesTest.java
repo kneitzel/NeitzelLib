@@ -1,5 +1,6 @@
 package de.neitzel.core.config;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.Map;
@@ -17,6 +18,7 @@ class ApplicationDirectoriesTest {
                 ApplicationDirectories.configurationDirectory("ActiveSideDeviceFX", "Mac OS X", Path.of("/Users/test"), Map.of()));
     }
     /** Checks that platform overrides use native folders without relative paths. */
+    @Tag("CORE-06")
     @Test void platformOverridesUseNativeFoldersWithoutRelativePaths() {
         assertEquals(Path.of("/roaming/ActiveSideDeviceFX"), ApplicationDirectories.configurationDirectory(
                 "ActiveSideDeviceFX", "Windows 11", Path.of("/users/test"), Map.of("APPDATA", "/roaming")));

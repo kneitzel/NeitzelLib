@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.sql.SQLWarning;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the Query and trimming contracts at the JDBC boundary. */
@@ -46,6 +47,7 @@ final class QueryContractTest {
      *
      * @throws SQLException if a fixture cannot be prepared
      */
+    @Tag("CORE-03")
     @Test
     void closesResourcesEvenWhenTheHandlerStopsEarly() throws SQLException {
         var connection = mock(Connection.class);

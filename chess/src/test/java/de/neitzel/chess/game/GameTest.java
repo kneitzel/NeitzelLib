@@ -3,6 +3,7 @@ package de.neitzel.chess.game;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.ChessRules;
@@ -53,6 +54,7 @@ class GameTest {
     }
 
     /** Differentiates an announced third occurrence from an automatic fifth one. */
+    @Tag("CHESS-02")
     @Test
     void distinguishesClaimFromAutomaticRepetition() {
         var claimGame = new Game(Position.initial());

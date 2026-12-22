@@ -2,6 +2,7 @@ package de.neitzel.net.jmap;
 
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -98,6 +99,7 @@ class JmapBatchTest {
     }
 
     /** Checks that an oversized reference chain is rejected before the first request is sent. */
+    @Tag("NETWORK-01")
     @Test
     void excessiveReferenceChainIsRejectedBeforeSendingAnyRequest() {
         URI origin = URI.create("http://127.0.0.1:1");

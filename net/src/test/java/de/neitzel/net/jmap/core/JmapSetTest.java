@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -132,6 +133,7 @@ class JmapSetTest {
     }
 
     /** Distinguishes a confirmed conflict from an uncertain acknowledgement and checks for replay. */
+    @Tag("NETWORK-03")
     @Test void distinguishesConflictFromIndeterminateWriteAndNeverReplays() {
         var edit = new JmapSet(Map.of(), Map.of(), List.of("d"), "prior");
         response.set("[\"error\",{\"type\":\"stateMismatch\"},\"set\"]");

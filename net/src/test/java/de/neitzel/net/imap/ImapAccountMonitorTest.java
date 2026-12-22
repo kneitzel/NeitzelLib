@@ -13,6 +13,7 @@ import javax.mail.MessagingException;
 import javax.mail.Session;
 import javax.mail.Store;
 import javax.mail.internet.MimeMessage;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the monitor through a JavaMail store double. */
@@ -27,6 +28,7 @@ final class ImapAccountMonitorTest {
      *
      * @throws MessagingException if a fixture is invalid
      */
+    @Tag("NETWORK-06")
     @Test
     void observesUnreadMailAndReleasesResources() throws MessagingException {
         var session = mock(Session.class);

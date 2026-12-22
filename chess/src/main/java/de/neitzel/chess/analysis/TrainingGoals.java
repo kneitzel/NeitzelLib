@@ -6,7 +6,7 @@ import de.neitzel.chess.ChessRules;
 import de.neitzel.chess.Move;
 import de.neitzel.chess.Position;
 
-/** Finite one-ply training goals. See chess/docs/training-goals.md and TrainingGoalsTest. */
+/** Finite one-ply training goals. See docs/modules/chess/training-goals.md and TrainingGoalsTest. */
 public final class TrainingGoals {
     /** Utility class. */
     private TrainingGoals() {}

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,6 +23,7 @@ final class XmlAndFileReaderTest {
     }
 
     /** Preserves text during formatting and rejects mismatched tags. */
+    @Tag("CORE-08")
     @Test
     void formatsWellFormedXmlAndRejectsBrokenXml() {
         String formatted = XmlUtils.format("<root><value>Größe</value></root>");

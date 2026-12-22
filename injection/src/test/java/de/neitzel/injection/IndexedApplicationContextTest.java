@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -80,6 +81,7 @@ class IndexedApplicationContextTest {
     /** Explains a missing resource or an invalid contributed type before resolving the graph.
      * @throws IOException if a module cannot be created or opened
      */
+    @Tag("INJECT-02")
     @Test
     void reportsMissingOrInvalidIndex() throws IOException {
         try (var loader = new URLClassLoader(new URL[0], getClass().getClassLoader())) {

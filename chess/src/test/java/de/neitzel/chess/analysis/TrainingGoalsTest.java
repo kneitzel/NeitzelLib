@@ -8,7 +8,7 @@ import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import org.junit.jupiter.api.Test;
 
-/** Checks the example in chess/docs/training-goals.md. */
+/** Checks the example in docs/modules/chess/training-goals.md. */
 final class TrainingGoalsTest {
     /** Creates the fixture. */
     TrainingGoalsTest() {}

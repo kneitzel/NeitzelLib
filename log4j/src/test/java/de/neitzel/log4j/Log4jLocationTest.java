@@ -11,6 +11,7 @@ import java.util.Properties;
 
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,6 +32,7 @@ class Log4jLocationTest {
      * @param files isolated appender files
      * @throws Exception if the test classes or files cannot be loaded
      */
+    @Tag("LOG-01")
     @ParameterizedTest
     @ValueSource(strings = {"no-source", "no-location", "https"})
     void configuresAppenderFromExplicitFile(String variant, @TempDir Path files) throws Exception {

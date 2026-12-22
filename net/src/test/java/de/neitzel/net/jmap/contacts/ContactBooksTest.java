@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.neitzel.net.jmap.fixture.StandardServer;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -17,6 +18,7 @@ class ContactBooksTest {
      * Checks an address-book read and a single-address patch against the book's granted rights.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-08")
     @Test
     void readsNamedBooksAndPatchesExactlyOneAddressWithScopedRights() throws Exception {
         String cap = "urn:ietf:params:jmap:contacts";

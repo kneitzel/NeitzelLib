@@ -1,0 +1,232 @@
+# NeitzelLib verification
+
+[Product specification](SPECIFICATION.md) · [Handbooks](README.md)
+
+Each outcome refines a rule. **Complete** means the cited check demonstrated that outcome within the stated scope. **Partial** identifies the missing boundary. **Missing** indicates an absent check. **Unassessed** means no current assessment is available. The final column records scope or the next check. Assessments reflect the reviewed development baseline on 20 December 2026. Reassess affected outcomes whenever behavior, dependencies or evidence change.
+
+Run the module tests from the reactor root. The [operating guide](operations.md) describes native desktop prerequisites. A skipped native test does not refresh its earlier assessment.
+
+## Finding a test
+
+Search this project for the rule ID before the slash. JUnit Jupiter tests
+carry a method-level `@Tag` for each requirement they exercise. Select that
+tag in the test runner to run the corresponding methods. Check the actual
+test counts and skipped cases. A tag identifies a check and says nothing
+about whether it passed or whether other parts of the rule are covered.
+
+For example, search for `CORE-01` in the core module or run
+`./mvnw -pl core -Dgroups=CORE-01 test` from the reactor root.
+The HTTP metadata check exercises three rules and carries three tags.
+
+## Assessments
+
+[core](#core) · [encryption](#encryption) · [injection](#injection) · [data-grid](#data-grid) · [data-grid-jdbc](#data-grid-jdbc) · [gson](#gson) · [fx](#fx) · [fx-injection](#fx-injection) · [fx-test](#fx-test) · [fx-example](#fx-example) · [net](#net) · [rdp](#rdp) · [rdp-h264](#rdp-h264) · [fx-rdp](#fx-rdp) · [chess](#chess) · [chessfx](#chessfx) · [log4j](#log4j) · [quarkus](#quarkus)
+
+### core
+
+[Command lines, resources and images](SPECIFICATION.md#core) · [Code and checks](modules/core/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| CORE-01/A | Complete | `next()` throws `NoSuchElementException`. | [ArgumentProviderTest](../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L13) | — |
+| CORE-02/A | Complete | The previously loaded `source` remains `explicit`. | [ConfigurationLocationTest](../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L32) | — |
+| CORE-03/A | Complete | The query closes the statement and result set when the handler returns. | [QueryContractTest](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L50) | — |
+| CORE-04/A | Complete | The result keeps its dimensions and composites transparent pixels onto the background. | [ImageScalerTest](../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L19) | — |
+| CORE-05/A | Complete | A system snapshot identifies the foreground application and the inventory contains applications. | [ForegroundDetectorTest.java](../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L62) | X11 with a controlled WM_CLASS. Requires native desktop tests. |
+| CORE-06/A | Complete | Absolute overrides are honored and relative paths cannot redirect storage to the working directory. | [ApplicationDirectoriesTest](../core/src/test/java/de/neitzel/core/config/ApplicationDirectoriesTest.java#L21) | — |
+| CORE-07/A | Complete | Alias handling preserves the argument’s case. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L17) | — |
+| CORE-08/A | Complete | The well-formedness check rejects the document. | [XmlAndFileReaderTest](../core/src/test/java/de/neitzel/core/util/XmlAndFileReaderTest.java#L26) | — |
+| CORE-09/A | Complete | The reader handles the mark when detecting the encoding. | [FileUtilsEncodingTest](../core/src/test/java/de/neitzel/core/io/FileUtilsEncodingTest.java#L52) | — |
+
+### encryption
+
+[Format-preserving wrapper](SPECIFICATION.md#encryption) · [Code and checks](modules/encryption/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| FORMAT-01/A | Complete | Both methods return the short value unchanged. | [FF1EncryptionTest](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L34) | — |
+| FORMAT-02/A | Complete | Both directions report `IllegalArgumentException` with the invalid position. | [FF1EncryptionTest](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L52) | — |
+
+### injection
+
+[Component discovery and lifetimes](SPECIFICATION.md#injection) · [Code and checks](modules/injection/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| INJECT-01/A | Complete | Creation injects a distinct instance and preserves the existing singleton. | [ApplicationContextInjectionTest](../injection/src/test/java/de/neitzel/injection/ApplicationContextInjectionTest.java#L79) | — |
+| INJECT-02/A | Complete | Startup reports the index problem. | [IndexedApplicationContextTest](../injection/src/test/java/de/neitzel/injection/IndexedApplicationContextTest.java#L84) | — |
+
+### data-grid
+
+[Queries, snapshots and published pages](SPECIFICATION.md#data-grid) · [Code and checks](modules/data-grid/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| GRID-01/A | Complete | The fragment is literal and a missing value differs from empty text. | [GridContractsTest](../data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L18) | — |
+| GRID-02/A | Complete | The first attempt requests confirmation and the new attempt checks the current data. | [MemoryGridSourceTest](../data-grid/src/test/java/de/neitzel/grid/MemoryGridSourceTest.java#L130) | — |
+| GRID-03/A | Complete | Stale results cannot replace the current page. | [GridCoordinatorTest](../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L136) | — |
+| GRID-04/A | Complete | The previous page survives and retry targets the latest query. | [GridCoordinatorTest](../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L165) | — |
+
+### data-grid-jdbc
+
+[Consistent H2 pages](SPECIFICATION.md#data-grid-jdbc) · [Code and checks](modules/data-grid-jdbc/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| JDBC-01/A | Complete | The adapter returns the literal matches in page order. | [JdbcGridSourceTest](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L37) | — |
+| JDBC-02/A | Complete | The adapter releases the connection on failure. | [JdbcGridSourceTest](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L60) | — |
+
+### gson
+
+[JSON adapters and durable grid preferences](SPECIFICATION.md#gson) · [Code and checks](modules/gson/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| JSON-01/A | Complete | The adapter omits that field from output and retains other fields. | [AdapterContractTest](../gson/src/test/java/de/neitzel/gson/adapter/AdapterContractTest.java#L31) | — |
+| JSON-02/A | Complete | Decoding rejects the unsupported input. | [GridSetupJsonTest](../gson/src/test/java/de/neitzel/gson/grid/GridSetupJsonTest.java#L72) | — |
+| JSON-03/A | Complete | At most one replacement succeeds. | [GridFileStoreTest](../gson/src/test/java/de/neitzel/gson/grid/GridFileStoreTest.java#L87) | — |
+
+### fx
+
+[Managed Views and desktop controls](SPECIFICATION.md#fx) · [Code and checks](modules/fx/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| FX-01/A | Complete | Both Views share the ViewModel and the remaining View keeps working. | [ManagedViewTest](../fx/src/test/java/de/neitzel/fx/view/ManagedViewTest.java#L45) | — |
+| FX-02/A | Complete | The loader detaches earlier bindings and releases the controller. | [ManagedViewTest](../fx/src/test/java/de/neitzel/fx/view/ManagedViewTest.java#L93) | — |
+| FX-03/A | Complete | The command retains its running slot until the worker exits. | [AsyncCommandTest](../fx/src/test/java/de/neitzel/fx/view/AsyncCommandTest.java#L153) | — |
+| FX-04/A | Complete | The restored workspace includes the expected group selection and overlay mode. | [RestoreDockingLayoutTest](../fx/src/test/java/de/neitzel/fx/view/RestoreDockingLayoutTest.java#L35) | — |
+| FX-05/A | Complete | No query or automatic replacement occurs before an explicit successful reset. | [GridPersistenceAttachmentTest](../fx/src/test/java/de/neitzel/fx/view/GridPersistenceAttachmentTest.java#L170) | — |
+| FX-06/A | Complete | Permission is local to the individual view and the reopened document starts offline. | [HtmlViewerTest](../fx/src/test/java/de/neitzel/fx/control/HtmlViewerTest.java#L278) | — |
+| FX-07/A | Complete | The late result cannot republish into the closed grid. | [DataGridTest](../fx/src/test/java/de/neitzel/fx/view/DataGridTest.java#L269) | — |
+| FX-08/A | Complete | Typing continues at the original caret. | [NativeKeyboardDockingTest.java](../fx/src/test/java/de/neitzel/fx/view/NativeKeyboardDockingTest.java#L50) | Three native keyboard transfers on X11 with Openbox. |
+| FX-09/A | Complete | The selected theme and the managed scene styles survive the failed selection. | [ThemeManagerTest](../fx/src/test/java/de/neitzel/fx/view/ThemeManagerTest.java#L120) | — |
+| FX-10/A | Complete | The old selection survives and the staged rows are released. | [TableResultsTest](../fx/src/test/java/de/neitzel/fx/view/TableResultsTest.java#L130) | — |
+| FX-11/A | Complete | The Table clears its selected element. | [SelectARowTest](../fx/src/test/java/de/neitzel/fx/view/SelectARowTest.java#L71) | — |
+
+### fx-injection
+
+[Neitzel services in FXML](SPECIFICATION.md#fx-injection) · [Code and checks](modules/fx-injection/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| BRIDGE-01/A | Complete | Each managed Component can be loaded under the same service context. | [NeitzelViewDependenciesTest](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependenciesTest.java#L57) | — |
+| BRIDGE-02/A | Complete | The adapter reports checked and unchecked release failures. | [NeitzelViewDependencyFailuresTest](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependencyFailuresTest.java#L38) | — |
+
+### fx-test
+
+[Isolated JavaFX fixture for JUnit](SPECIFICATION.md#fx-test) · [Code and checks](modules/fx-test/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| FIXTURE-01/A | Complete | The assertion names the timed-out condition and the fixture remains usable. | [FxFixtureTest](../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L30) | — |
+| FIXTURE-02/A | Complete | Teardown detaches the View and surfaces the callback failure. | [FxFixtureTest](../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L57) | — |
+
+### fx-example
+
+[Person Desk and workspace demonstrations](SPECIFICATION.md#fx-example) · [Code and checks](modules/fx-example/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| DESK-01/A | Complete | The form displays the supplied person. | [DeskLoadsTest](../fx-example/src/test/java/de/neitzel/fx/example/DeskLoadsTest.java#L73) | — |
+| DESK-02/A | Complete | The conversion failure is recorded and then cleared. | [DeskLoadsTest](../fx-example/src/test/java/de/neitzel/fx/example/DeskLoadsTest.java#L183) | — |
+| DESK-03/A | Complete | The prior file survives and a retry is possible. | [WorkspaceStoreTest](../fx-example/src/test/java/de/neitzel/fx/example/docking/workspace/WorkspaceStoreTest.java#L50) | — |
+| DESK-04/A | Complete | The workspace retains the editor and its content. | [NativeReferenceWorkspaceTest.java](../fx-example/src/test/java/de/neitzel/fx/example/docking/workspace/NativeReferenceWorkspaceTest.java#L59) | Native close veto followed by a successful save on X11 with Openbox. |
+
+### net
+
+[Mail, synchronization and Stalwart administration](SPECIFICATION.md#net) · [Code and checks](modules/net/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| NETWORK-01/A | Complete | An unsplittable chain is rejected before sending a request. | [JmapBatchTest](../net/src/test/java/de/neitzel/net/jmap/JmapBatchTest.java#L102) | — |
+| NETWORK-02/A | Complete | A subsequent attempt can resume from the completed page. | [JmapDeltaTest](../net/src/test/java/de/neitzel/net/jmap/core/JmapDeltaTest.java#L131) | — |
+| NETWORK-03/A | Complete | The client distinguishes these outcomes without automatically replaying the write. | [JmapSetTest](../net/src/test/java/de/neitzel/net/jmap/core/JmapSetTest.java#L136) | — |
+| NETWORK-04/A | Complete | Schema lookup follows the new revision. | [StalwartAccessTest](../net/src/test/java/de/neitzel/net/stalwart/http/StalwartAccessTest.java#L80) | — |
+| NETWORK-05/A | Complete | The request targets the selected property and handles a registry reply without states. | [RegistryWriterTest](../net/src/test/java/de/neitzel/net/stalwart/http/RegistryWriterTest.java#L154) | — |
+| NETWORK-06/A | Complete | The monitor delivers the observed event and releases resources. | [ImapAccountMonitorTest](../net/src/test/java/de/neitzel/net/imap/ImapAccountMonitorTest.java#L31) | — |
+| NETWORK-07/A | Complete | The reader reports no progress and preserves the partial result. | [JmapReaderTest](../net/src/test/java/de/neitzel/net/jmap/core/JmapReaderTest.java#L124) | — |
+| NETWORK-08/A | Complete | The patch targets only the work address and preserves the personal entry. | [ContactBooksTest](../net/src/test/java/de/neitzel/net/jmap/contacts/ContactBooksTest.java#L21) | — |
+| NETWORK-09/A | Complete | Invalid content is distinguished from request rejection and the old active script survives. | [SieveAccountTest](../net/src/test/java/de/neitzel/net/jmap/sieve/SieveAccountTest.java#L52) | — |
+| NETWORK-10/A | Complete | The decoded notification preserves the unknown right. | [SharingAccountTest](../net/src/test/java/de/neitzel/net/jmap/sharing/SharingAccountTest.java#L107) | — |
+| NETWORK-11/A | Complete | The adapter reports visible quota data without requiring a vendor-specific capability. | [QuotaAccountTest](../net/src/test/java/de/neitzel/net/jmap/quota/QuotaAccountTest.java#L29) | — |
+| NETWORK-12/A | Complete | Recovery identifies the committed draft through its correlation marker. | [MailProbeTest](../net/src/test/java/de/neitzel/net/jmap/mail/MailProbeTest.java#L278) | — |
+
+### rdp
+
+[Remote desktop sessions](SPECIFICATION.md#rdp) · [Code and checks](modules/rdp/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| RDP-01/A | Complete | The handshake fails before opening a desktop. | [SecureTransportTest](../rdp/src/test/java/de/neitzel/rdp/SecureTransportTest.java#L93) | — |
+| RDP-02/A | Complete | Reserved releases remain admissible and preserve ordering. | [SessionConnectionTest](../rdp/src/test/java/de/neitzel/rdp/SessionConnectionTest.java#L62) | — |
+| RDP-03/A | Complete | Pending input for the old activation cannot start a write to the new desktop. | [SessionConnectionTest](../rdp/src/test/java/de/neitzel/rdp/SessionConnectionTest.java#L191) | — |
+| RDP-04/A | Complete | The client presents the clipped result and acknowledges the frame. | [GraphicsDesktopTest](../rdp/src/test/java/de/neitzel/rdp/GraphicsDesktopTest.java#L29) | — |
+
+### rdp-h264
+
+[AVC graphics for remote desktops](SPECIFICATION.md#rdp-h264) · [Code and checks](modules/rdp-h264/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| AVC-01/A | Complete | The decoder rejects the truncated input and can process a fresh sequence. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L37) | — |
+| AVC-02/A | Complete | Decoding restarts with the new dimensions. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L107) | — |
+| AVC-03/A | Complete | The renderer reconstructs both layouts while retaining masked main history. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L130) | — |
+
+### fx-rdp
+
+[An embedded remote desktop](SPECIFICATION.md#fx-rdp) · [Code and checks](modules/fx-rdp/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| DESKTOP-01/A | Complete | The adapter maps desktop coordinates and preserves button transitions. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L132) | — |
+| DESKTOP-02/A | Complete | The existing modifier remains under its original owner’s control. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L224) | — |
+| DESKTOP-03/A | Complete | The old attachment can no longer repaint the new desktop. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L103) | — |
+
+### chess
+
+[Standard chess rules, game records and analysis](SPECIFICATION.md#chess) · [Code and checks](modules/chess/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| CHESS-01/A | Complete | The capture is excluded from legal play. | [ChessRulesTest](../chess/src/test/java/de/neitzel/chess/ChessRulesTest.java#L74) | — |
+| CHESS-02/A | Complete | The game distinguishes claimable repetition from automatic termination. | [GameTest](../chess/src/test/java/de/neitzel/chess/game/GameTest.java#L57) | — |
+| CHESS-03/A | Complete | Both balances are restored and the expired side cannot commit the move. | [GameClockTest](../chess/src/test/java/de/neitzel/chess/game/GameClockTest.java#L61) | — |
+| CHESS-04/A | Complete | Invalid records are reported separately from accepted games. | [PgnRecoveryTest](../chess/src/test/java/de/neitzel/chess/study/PgnRecoveryTest.java#L55) | — |
+| CHESS-05/A | Complete | The path distinguishes an available or announced claim from the same board alone. | [NegamaxTest](../chess/src/test/java/de/neitzel/chess/search/NegamaxTest.java#L38) | — |
+| CHESS-06/A | Complete | The caller reclaims the offending engine process. | [ExternalUciEngineTest](../chess/src/test/java/de/neitzel/chess/uci/ExternalUciEngineTest.java#L102) | — |
+| CHESS-07/A | Complete | Their tree nodes keep separate parents and histories. | [VariationTreeTest](../chess/src/test/java/de/neitzel/chess/study/VariationTreeTest.java#L41) | — |
+| CHESS-08/A | Complete | The previous output bytes survive both failures. | [PgnCorpusTest](../chess/src/test/java/de/neitzel/chess/study/PgnCorpusTest.java#L63) | — |
+| CHESS-09/A | Complete | The decision can fall back to search. | [SyzygyTest](../chess/src/test/java/de/neitzel/chess/endgame/SyzygyTest.java#L46) | — |
+| CHESS-10/A | Complete | The explanation calls the fork a threat. | [TacticalMotifsTest](../chess/src/test/java/de/neitzel/chess/analysis/TacticalMotifsTest.java#L26) | — |
+| CHESS-11/A | Complete | The report records both color assignments and the measured result interval. | [EngineMatchesTest](../chess/src/test/java/de/neitzel/chess/tools/EngineMatchesTest.java#L63) | — |
+
+### chessfx
+
+[Interactive chessboard](SPECIFICATION.md#chessfx) · [Code and checks](modules/chessfx/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| BOARD-01/A | Complete | No square is returned. | [BoardGeometryTest](../chessfx/src/test/java/de/neitzel/chessfx/BoardGeometryTest.java#L36) | — |
+| BOARD-02/A | Complete | The control delivers the same move request. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L141) | — |
+| BOARD-03/A | Complete | The move waits for a piece choice. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L304) | — |
+| BOARD-04/A | Complete | The two annotation layers remain independent. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L51) | — |
+
+### log4j
+
+[Legacy Log4j configuration lookup](SPECIFICATION.md#log4j) · [Code and checks](modules/log4j/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| LOG-01/A | Complete | The chosen appender receives the test marker. | [Log4jLocationTest](../log4j/src/test/java/de/neitzel/log4j/Log4jLocationTest.java#L35) | — |
+| LOG-02/A | Complete | The warning identifies both missing sources. | [Log4jConfigurationTest](../log4j/src/test/java/de/neitzel/log4j/Log4jConfigurationTest.java#L74) | — |
+
+### quarkus
+
+[HTTP request logging filters](SPECIFICATION.md#quarkus) · [Code and checks](modules/quarkus/README.md#verification-by-rule)
+
+| Outcome | Status | Observable effect | Evidence | Scope or remaining check |
+| --- | --- | --- | --- | --- |
+| HTTP-01/A | Complete | Method, path and header name are visible while the tested values stay absent. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L31) | — |
+| HTTP-02/A | Complete | The outbound metadata excludes the tested query and header values. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L32) | — |
+| HTTP-03/A | Complete | The handler continues to the next route. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L33) | — |

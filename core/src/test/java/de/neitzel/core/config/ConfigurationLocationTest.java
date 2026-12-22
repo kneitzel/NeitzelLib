@@ -9,6 +9,7 @@ import java.security.ProtectionDomain;
 import java.security.cert.Certificate;
 import java.util.Properties;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,6 +29,7 @@ class ConfigurationLocationTest {
      * @param files isolated configuration paths
      * @throws Exception if the test class cannot be loaded or a fixture file cannot be written
      */
+    @Tag("CORE-02")
     @ParameterizedTest
     @ValueSource(strings = {"no-source", "no-location", "https"})
     void readsExplicitFileAndKeepsValuesOnMissingFile(String variant, @TempDir Path files) throws Exception {

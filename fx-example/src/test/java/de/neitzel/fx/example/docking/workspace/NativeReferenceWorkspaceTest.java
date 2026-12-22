@@ -14,6 +14,7 @@ import javafx.scene.control.TextArea;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -55,6 +56,7 @@ class NativeReferenceWorkspaceTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("DESK-04")
     @Test @Timeout(35)
     void actualDragTypingAndKeyboardReturnKeepTheEditorUntilEveryCloseAnswer() throws Exception {
         Robot robot = new Robot();

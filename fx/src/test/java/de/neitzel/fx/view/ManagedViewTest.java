@@ -12,6 +12,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,6 +42,7 @@ class ManagedViewTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-01")
     @Test
     void sharesViewModelWithinContextAndClosesOnlyTheRequestedView() throws Exception {
         FxThread.onFx(() -> {
@@ -88,6 +90,7 @@ class ManagedViewTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-02")
     @Test
     void failedBindingClosesControllerAndRollsBackEarlierBinding() throws Exception {
         FxThread.onFx(() -> {

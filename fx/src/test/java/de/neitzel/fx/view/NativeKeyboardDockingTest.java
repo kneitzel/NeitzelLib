@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -46,6 +47,7 @@ class NativeKeyboardDockingTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-08")
     @RepeatedTest(3) @Timeout(25)
     void shiftF10FloatAndReturnAllowImmediateTypingAtTheOriginalCaret() throws Exception {
         Robot robot = new Robot();

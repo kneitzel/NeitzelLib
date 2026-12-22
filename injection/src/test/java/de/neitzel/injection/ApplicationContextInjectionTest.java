@@ -6,6 +6,7 @@ import de.neitzel.injection.testcomponents.injection.success.MixedInjectionServi
 import de.neitzel.injection.testcomponents.injection.success.RootDependency;
 import de.neitzel.injection.testcomponents.injection.success.SetterInjectedService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -75,6 +76,7 @@ class ApplicationContextInjectionTest {
     /**
      * Creates a new instance while singleton dependencies stay the instances already in the context.
      */
+    @Tag("INJECT-01")
     @Test
     void createComponentInjectsANewInstanceAndKeepsTheSingleton() {
         MixedInjectionService singleton = context.getComponent(MixedInjectionService.class);
@@ -93,6 +95,7 @@ class ApplicationContextInjectionTest {
     /**
      * Keeps a created instance out of the singleton cache.
      */
+    @Tag("INJECT-01")
     @Test
     void createComponentDoesNotBecomeTheSingleton() {
         MixedInjectionService created = context.createComponent(MixedInjectionService.class);

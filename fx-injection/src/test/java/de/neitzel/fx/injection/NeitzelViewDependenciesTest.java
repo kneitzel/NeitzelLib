@@ -19,6 +19,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import lombok.Getter;
 import lombok.Setter;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -53,6 +54,7 @@ class NeitzelViewDependenciesTest {
      * @param fx fixture owning the JavaFX thread and view lifecycle
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("BRIDGE-01")
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void loadsRepeatTableAndStandaloneComponentWithOneApplicationContext(boolean indexed, FxFixture fx) throws Exception {

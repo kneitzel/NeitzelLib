@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.ChessRules;
@@ -34,6 +35,7 @@ class NegamaxTest {
     }
 
     /** Finds current and announced repetitions only on the applicable history. */
+    @Tag("CHESS-05")
     @Test
     void distinguishesCurrentAndAnnouncedRepetitionFromTheSameBoardAlone() {
         var losing = Fen.parse("4k3/7r/8/8/8/8/8/4K3 w - - 0 1");

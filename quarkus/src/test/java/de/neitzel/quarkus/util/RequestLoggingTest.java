@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
@@ -27,6 +28,9 @@ final class RequestLoggingTest {
     }
 
     /** Logs names and paths while omitting request values and continuing the route. */
+    @Tag("HTTP-01")
+    @Tag("HTTP-02")
+    @Tag("HTTP-03")
     @Test
     void logsOnlyRequestMetadataAndContinuesTheRoute() {
         var server = mock(ContainerRequestContext.class);

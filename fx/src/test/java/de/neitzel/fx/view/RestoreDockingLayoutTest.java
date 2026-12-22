@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ class RestoreDockingLayoutTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-04")
     @Test
     void aFreshManagerRestoresNestedGroupsSelectionAndOverlayModeBeforeItsWindowIsShown() throws Exception {
         FxThread.onFx(() -> {

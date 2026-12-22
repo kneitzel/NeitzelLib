@@ -7,6 +7,7 @@ import com.sun.net.httpserver.*;
 
 import de.neitzel.net.jmap.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.*;
@@ -48,6 +49,7 @@ class SieveAccountTest {
      * Distinguishes invalid script content from a rejected validation request and checks active state.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-09")
     @Test
     void invalidContentIsDistinctFromRejectedValidationAndLeavesExistingScriptActive()
             throws Exception {

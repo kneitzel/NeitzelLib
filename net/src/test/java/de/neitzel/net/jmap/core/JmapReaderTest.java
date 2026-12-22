@@ -9,6 +9,7 @@ import de.neitzel.net.jmap.JmapClient;
 import de.neitzel.net.jmap.JmapSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -120,6 +121,7 @@ class JmapReaderTest {
     }
 
     /** Checks that an empty page inconsistent with a reported total yields a partial result. */
+    @Tag("NETWORK-07")
     @Test
     void stopsWithPartialResultsWhenAnEmptyPageContradictsTheKnownTotal() {
         reply = call -> {

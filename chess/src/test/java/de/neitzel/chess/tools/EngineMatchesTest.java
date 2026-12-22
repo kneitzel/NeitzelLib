@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.Perft;
@@ -59,6 +60,7 @@ final class EngineMatchesTest {
     }
 
     /** Runs an engine versus an independent horizon setup on paired positions. */
+    @Tag("CHESS-11")
     @Test
     void pairsColorsAndReportsUncertainty() {
         var positions = List.of(new EngineMatches.Opening("Mate on g7", Fen.parse("7k/8/5KQ1/8/8/8/8/8 w - - 0 1"), List.of()),

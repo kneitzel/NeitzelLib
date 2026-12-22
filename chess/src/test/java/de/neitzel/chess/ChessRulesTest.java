@@ -2,6 +2,7 @@ package de.neitzel.chess;
 
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.neitzel.chess.notation.Fen;
@@ -70,6 +71,7 @@ class ChessRulesTest {
     }
 
     /** Checks the opened ray after both en passant pawn squares become empty. */
+    @Tag("CHESS-01")
     @Test
     void disallowsEnPassantThatExposesTheKing() {
         Position position = Fen.parse("4k3/8/8/r4pPK/8/8/8/8 w - f6 0 2");

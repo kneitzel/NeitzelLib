@@ -13,12 +13,12 @@ dependencies are on the classpath.
 
 | Task | Start with | Add when needed |
 | --- | --- | --- |
-| Read configuration and scale images | [core](modules/core.md) | [injection](modules/injection.md) for managed services |
-| Query a collection | [data-grid](modules/data-grid.md) | [data-grid-jdbc](modules/data-grid-jdbc.md) and a driver for H2, [gson](modules/gson.md) for saved setups |
-| Load a form | [fx](modules/fx.md) and an application adapter | [fx-injection](modules/fx-injection.md) for the Neitzel container, [fx-test](modules/fx-test.md) at test scope |
-| Browse mail and administer a Stalwart server | [net](modules/net.md) | A frontend with its own credential, permission and confirmation policy |
-| Display an RDP session | [fx-rdp](modules/fx-rdp.md) which brings [rdp](modules/rdp.md) | [rdp-h264](modules/rdp-h264.md) for AVC offers |
-| Show a position and receive moves | [chessfx](modules/chessfx.md) which brings [chess](modules/chess.md) | An application policy for turn ownership, clocks and game storage |
+| Read configuration and scale images | [core](modules/core/README.md) | [injection](modules/injection/README.md) for managed services |
+| Query a collection | [data-grid](modules/data-grid/README.md) | [data-grid-jdbc](modules/data-grid-jdbc/README.md) and a driver for H2, [gson](modules/gson/README.md) for saved setups |
+| Load a form | [fx](modules/fx/README.md) and an application adapter | [fx-injection](modules/fx-injection/README.md) for the Neitzel container, [fx-test](modules/fx-test/README.md) at test scope |
+| Browse mail and administer a Stalwart server | [net](modules/net/README.md) | A frontend with its own credential, permission and confirmation policy |
+| Display an RDP session | [fx-rdp](modules/fx-rdp/README.md) which brings [rdp](modules/rdp/README.md) | [rdp-h264](modules/rdp-h264/README.md) for AVC offers |
+| Show a position and receive moves | [chessfx](modules/chessfx/README.md) which brings [chess](modules/chess/README.md) | An application policy for turn ownership, clocks and game storage |
 
 ## Move from a collection to H2
 
@@ -51,25 +51,25 @@ public class PercentQuery {
 }
 ```
 
-1. Configure the [memory source](../data-grid/README.md#local-execution) with
+1. Configure the [memory source](modules/data-grid/usage.md#local-execution) with
    the same name mapping and key ordering as H2. Request page index 1. Expect
    `Z%ed` and a total of two. Confirm that the original collection kept its order.
-2. Use the [JDBC constructor](../data-grid-jdbc/README.md). Write the comparison
+2. Use the [JDBC constructor](modules/data-grid-jdbc/usage.md). Write the comparison
    column with `Locale.ROOT` lowercasing when inserting and updating each name.
-   The [H2 test](modules/data-grid-jdbc.md#verification-by-rule) checks the
+   The [H2 test](modules/data-grid-jdbc/README.md#verification-by-rule) checks the
    second page and literal filtering.
-3. Attach the source to [DataGrid](../fx/docs/data-grid.md). Change filters
+3. Attach the source to [DataGrid](modules/fx/data-grid.md). Change filters
    twice quickly. Verify that only the latest accepted query reaches the
    display. Cause a read failure and check that the prior page remains intact.
-4. Save the [setup](../fx/docs/saved-setups.md) and reopen it. The saved
+4. Save the [setup](modules/fx/saved-setups.md) and reopen it. The saved
    view starts from its initial page. Deliberately move past the All warning
    threshold using disposable rows. A previous approval must not carry over.
-5. For a complete application compare the [product grid demo](../fx-example/docs/product-grid.md).
+5. For a complete application compare the [product grid demo](modules/fx-example/product-grid.md).
    It includes both sources and deliberate failure scenarios.
 
 ## Give two windows the same data
 
-Start from [HelloApp](../fx/docs/quick-start.md). Keep a single Person instance
+Start from [HelloApp](modules/fx/quick-start.md). Keep a single Person instance
 and a single `ViewModelContext` in the application. Load the FXML twice, each
 time passing those same two objects and the adapter. Use the two returned
 roots in separate scenes. In this variant each window closes only its own
@@ -82,14 +82,14 @@ one its own editable Model and an explicit save policy. A second context
 cannot isolate edits to the same mutable object.
 
 For docking, move the existing editor and its View between groups. Reserve
-disposal for actual closure. Use [the move example](../fx-example/docs/docking-mvvm.md)
-and [shutdown coordination](../fx/docs/docking-shutdown.md) to check that a
+disposal for actual closure. Use [the move example](modules/fx-example/docking-mvvm.md)
+and [shutdown coordination](modules/fx/docking/shutdown.md) to check that a
 veto preserves the editor. Store the document and layout together if the
 application needs both to recreate the workspace.
 
 ## Recover after an interrupted write
 
-Consider a [JMAP](modules/net.md) update where the server may have received
+Consider a [JMAP](modules/net/README.md) update where the server may have received
 the request but the reply is lost. Preserve the account, object IDs, intended
 fields and prior state in the application's operation record. Keep access
 tokens and message bodies out of diagnostics.
@@ -102,24 +102,24 @@ tokens and message bodies out of diagnostics.
 | Session or schema changed | Refresh session, permissions and schema. Confirm that the operation remains available. |
 | Local checkpoint no longer matches the account or query | Reconstruct the local view for the new scope before continuing incremental updates. |
 
-Read [the service-specific mapping](../net/STALWART.md) for the distinction
+Read [the service-specific mapping](modules/net/stalwart.md) for the distinction
 between HTTP access, registry reads and qualified writes. The library cannot
 decide whether an administrator intended to overwrite a concurrent change.
 
 ## Attach a desktop and reclaim it
 
 Keep endpoint configuration, authentication and certificate decisions in the
-application. For the [FX adapter](modules/fx-rdp.md), use this ownership order.
+application. For the [FX adapter](modules/fx-rdp/README.md), use this ownership order.
 
 1. Prepare the view and observer on the FX thread. Begin a fresh attachment
    for the target keyboard layout.
-2. Pass the attachment as the [RDP listener](modules/rdp.md). Bind the
+2. Pass the attachment as the [RDP listener](modules/rdp/README.md). Bind the
    returned session. Keep the event listener fast.
 3. Use current activation geometry for pointer input. Confirm that the
    requested graphics profile was selected before debugging AVC output.
 4. On connection failure, detach the view. If a session was returned, close
    it too. On replacement repeat the sequence with a new attachment.
-5. Rehearse cleanup with the [reference launcher](../fx-example/README.md#remote-desktop-example)
+5. Rehearse cleanup with the [reference launcher](modules/fx-example/usage.md#remote-desktop-example)
    only in an authorized test environment. Keep real credentials out of examples.
 
 ## Replay a move without JavaFX
@@ -153,9 +153,9 @@ public class FirstMove {
 }
 ```
 
-In a desktop application, submit the [board request](modules/chessfx.md)
+In a desktop application, submit the [board request](modules/chessfx/README.md)
 to the current game. For a timed game first validate the request, then
 commit it inside the clock action. Publish the resulting position only
 when committed. Keep a clock snapshot if the user needs to resume play.
-See [game history](../chess/docs/game-history.md) and
-[clock transitions](../chess/docs/game-clock.md).
+See [game history](modules/chess/game-history.md) and
+[clock transitions](modules/chess/game-clock.md).

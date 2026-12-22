@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.idealista.fpe.config.GenericDomain;
 import com.idealista.fpe.config.GenericTransformations;
 import java.util.HexFormat;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the JVM wrapper with a known-answer vector and its length policy. */
@@ -30,6 +31,7 @@ final class FF1EncryptionTest {
     }
 
     /** Checks unsupported characters and short, maximum and excessive lengths. */
+    @Tag("FORMAT-01")
     @Test
     void enforcesDomainAndLengthUnlessShortValuesAreIgnored() {
         var strict = cipher(false);
@@ -47,6 +49,7 @@ final class FF1EncryptionTest {
     }
 
     /** Rejects a nonalphabet character in both directions without echoing the input. */
+    @Tag("FORMAT-02")
     @Test
     void rejectsCharactersOutsideTheConfiguredAlphabet() {
         var cipher = cipher(false);

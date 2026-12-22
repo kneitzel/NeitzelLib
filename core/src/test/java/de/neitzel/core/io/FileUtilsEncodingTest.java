@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,6 +49,7 @@ final class FileUtilsEncodingTest {
      * @param directory location of the reader fixtures
      * @throws IOException if a fixture cannot be read or written
      */
+    @Tag("CORE-09")
     @Test
     void choosesEncodingAndHandlesMarks(@TempDir Path directory) throws IOException {
         var marked = Files.writeString(directory.resolve("marked"), "\uFEFFé");

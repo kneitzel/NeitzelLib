@@ -2,6 +2,7 @@ package de.neitzel.grid;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ class GridContractsTest {
     GridContractsTest() {}
 
     /** Matches percent and underscore literally and distinguishes empty text from a missing cell. */
+    @Tag("GRID-01")
     @Test
     void textIsLiteralAndMissingIsNotEmpty() {
         assertTrue(

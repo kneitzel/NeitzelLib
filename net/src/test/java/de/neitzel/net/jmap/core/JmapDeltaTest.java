@@ -128,6 +128,7 @@ class JmapDeltaTest {
     }
 
     /** Checks that synchronization resumes from the last acknowledged page after an interruption. */
+    @Tag("NETWORK-02")
     @Test
     void checkpointsEachCompletedChangePageAndResumesAfterAnInterruptedSecondPage() {
         answers.set(this::full);

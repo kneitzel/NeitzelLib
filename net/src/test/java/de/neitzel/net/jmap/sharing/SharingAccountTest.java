@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import de.neitzel.net.jmap.core.*;
 import de.neitzel.net.jmap.fixture.StandardServer;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -103,6 +104,7 @@ class SharingAccountTest {
      * Checks notification resynchronization and retention of unknown rights and extension fields.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-10")
     @Test
     void reloadsShareNotificationChangesAndPreservesUnknownRightsAndWireProperties()
             throws Exception {

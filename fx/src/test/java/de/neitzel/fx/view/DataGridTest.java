@@ -266,6 +266,7 @@ class DataGridTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-07")
     @Test
     void pendingGuardDoesNotPublishAfterGridCloses() throws Exception {
         var ref = new AtomicReference<DataGrid<Long, Item>>();

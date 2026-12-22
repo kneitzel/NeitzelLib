@@ -5,6 +5,7 @@ import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Isolated
 final class ParserTest {
     /** Checks that an upper-case alias starts a new option while mixed-case values survive parsing. */
+    @Tag("CORE-07")
     @Test
     void resolvesAliasesWithoutChangingValues() {
         var previous = Locale.getDefault();

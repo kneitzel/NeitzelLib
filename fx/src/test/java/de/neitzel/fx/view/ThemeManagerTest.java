@@ -117,6 +117,7 @@ class ThemeManagerTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("FX-09")
     @Test
     void missingThemeAndDetectablePartialInstallationRollBackEveryScene() throws Exception {
         DataGridTest.fx(

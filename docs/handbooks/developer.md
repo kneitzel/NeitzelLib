@@ -1,0 +1,48 @@
+# Developer guide
+
+[All handbooks](../README.md) · [Product specification](../SPECIFICATION.md) · [Verification](../VERIFICATION.md)
+
+## Chapters
+
+1. [Command lines, resources and images · Implementation](../modules/core/README.md#implementation)
+2. [Format-preserving wrapper · Implementation](../modules/encryption/README.md#implementation)
+3. [Component discovery and lifetimes · Implementation](../modules/injection/README.md#implementation)
+4. [Queries, snapshots and published pages · Implementation](../modules/data-grid/README.md#implementation)
+5. [Consistent H2 pages · Implementation](../modules/data-grid-jdbc/README.md#implementation)
+6. [JSON adapters and durable grid preferences · Implementation](../modules/gson/README.md#implementation)
+7. [Managed Views and desktop controls · Implementation](../modules/fx/README.md#implementation)
+8. [Neitzel services in FXML · Implementation](../modules/fx-injection/README.md#implementation)
+9. [Isolated JavaFX fixture for JUnit · Implementation](../modules/fx-test/README.md#implementation)
+10. [Person Desk and workspace demonstrations · Implementation](../modules/fx-example/README.md#implementation)
+11. [Mail, synchronization and Stalwart administration · Implementation](../modules/net/README.md#implementation)
+12. [Remote desktop sessions · Implementation](../modules/rdp/README.md#implementation)
+13. [AVC graphics for remote desktops · Implementation](../modules/rdp-h264/README.md#implementation)
+14. [An embedded remote desktop · Implementation](../modules/fx-rdp/README.md#implementation)
+15. [Standard chess rules, game records and analysis · Implementation](../modules/chess/README.md#implementation)
+16. [Interactive chessboard · Implementation](../modules/chessfx/README.md#implementation)
+17. [Legacy Log4j configuration lookup · Implementation](../modules/log4j/README.md#implementation)
+18. [HTTP request logging filters · Implementation](../modules/quarkus/README.md#implementation)
+
+## Appendix
+
+1. [Laying out the JavaFX chessboard · Worked example](../modules/chessfx/board.md#worked-example)
+2. [Requesting legal moves from the JavaFX board · Worked example](../modules/chessfx/input.md#worked-example)
+3. [Displaying check, last move and analysis annotations · Worked example](../modules/chessfx/markings.md#worked-example)
+4. [Standard chess rules, game records and analysis · Verification by rule](../modules/chess/README.md#verification-by-rule)
+5. [Interactive chessboard · Verification by rule](../modules/chessfx/README.md#verification-by-rule)
+6. [Command lines, resources and images · Verification by rule](../modules/core/README.md#verification-by-rule)
+7. [Consistent H2 pages · Verification by rule](../modules/data-grid-jdbc/README.md#verification-by-rule)
+8. [Queries, snapshots and published pages · Verification by rule](../modules/data-grid/README.md#verification-by-rule)
+9. [Format-preserving wrapper · Verification by rule](../modules/encryption/README.md#verification-by-rule)
+10. [Person Desk and workspace demonstrations · Verification by rule](../modules/fx-example/README.md#verification-by-rule)
+11. [Neitzel services in FXML · Verification by rule](../modules/fx-injection/README.md#verification-by-rule)
+12. [An embedded remote desktop · Verification by rule](../modules/fx-rdp/README.md#verification-by-rule)
+13. [Isolated JavaFX fixture for JUnit · Verification by rule](../modules/fx-test/README.md#verification-by-rule)
+14. [Managed Views and desktop controls · Verification by rule](../modules/fx/README.md#verification-by-rule)
+15. [JSON adapters and durable grid preferences · Verification by rule](../modules/gson/README.md#verification-by-rule)
+16. [Component discovery and lifetimes · Verification by rule](../modules/injection/README.md#verification-by-rule)
+17. [Legacy Log4j configuration lookup · Verification by rule](../modules/log4j/README.md#verification-by-rule)
+18. [Mail, synchronization and Stalwart administration · Verification by rule](../modules/net/README.md#verification-by-rule)
+19. [HTTP request logging filters · Verification by rule](../modules/quarkus/README.md#verification-by-rule)
+20. [AVC graphics for remote desktops · Verification by rule](../modules/rdp-h264/README.md#verification-by-rule)
+21. [Remote desktop sessions · Verification by rule](../modules/rdp/README.md#verification-by-rule)

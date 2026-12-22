@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import de.neitzel.net.jmap.*;
 import de.neitzel.net.jmap.core.JmapQuery;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.*;
@@ -25,6 +26,7 @@ class QuotaAccountTest {
      * Exercises read-all and type-filtered quota queries using only standard capabilities.
      * @throws Exception if fixture setup, the exchange or teardown fails
      */
+    @Tag("NETWORK-11")
     @Test
     void readsAllAndQueriesMultipleVisibleQuotaTypesWithoutAnyVendorCapability() throws Exception {
         String mail = "urn:ietf:params:jmap:mail", quota = "urn:ietf:params:jmap:quota";

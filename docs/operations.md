@@ -41,11 +41,11 @@ of the session.
 
 | What to inspect | Rehearsal and guide |
 | --- | --- |
-| Native focus and window inventory | Use [foreground detection](../core/docs/foreground-detection.md#tests-and-observed-evidence). Verify both availability flags. Keep window titles out of logs. |
-| Dragging editors and returning keyboard focus | Follow [drag and drop](../fx/docs/docking-drag.md), [keyboard access](../fx/docs/docking-accessibility.md) and [floating windows](../fx/docs/docking-floating.md). Verify selection, caret and typing after each move. |
-| Grid gestures | Check grouping, header alignment, resize cancellation and edge scrolling with [DataGrid](../fx/docs/data-grid.md). |
-| Workspace shutdown | Follow [the reference workspace](../fx/docs/docking-workspace.md). Veto one close, inspect preserved editors, then save and restart. |
-| Packaged application | Follow [Person Desk](../fx-example/README.md#build-and-run). Launch from the generated image and verify FXML, conversions and component discovery on the target OS. |
+| Native focus and window inventory | Use [foreground detection](modules/core/foreground-detection.md#tests-and-observed-evidence). Verify both availability flags. Keep window titles out of logs. |
+| Dragging editors and returning keyboard focus | Follow [drag and drop](modules/fx/docking/drag.md), [keyboard access](modules/fx/docking/accessibility.md) and [floating windows](modules/fx/docking/floating.md). Verify selection, caret and typing after each move. |
+| Grid gestures | Check grouping, header alignment, resize cancellation and edge scrolling with [DataGrid](modules/fx/data-grid.md). |
+| Workspace shutdown | Follow [the reference workspace](modules/fx/docking/workspace.md). Veto one close, inspect preserved editors, then save and restart. |
+| Packaged application | Follow [Person Desk](modules/fx-example/usage.md#build-and-run). Launch from the generated image and verify FXML, conversions and component discovery on the target OS. |
 
 ## Read the evidence
 
@@ -121,9 +121,9 @@ fixtures remain useful historical examples. Qualification ended on
 | Symptom | First check | Safe next action |
 | --- | --- | --- |
 | Configuration unexpectedly keeps old values | Logged path, local artifact directory, encoding and preloaded properties | Load into a fresh object and validate before replacing the active values. |
-| Binding displays stale text | Model identity, observable property and binding direction | Reproduce in [the standalone form](../fx/docs/quick-start.md), then add the controller and converter back. |
-| A page vanishes after a query | Requested versus displayed page, guard result and exact total | Inspect [coordinator recovery](../data-grid/README.md#owner-thread-coordinator) and the last accepted query. |
-| Saved grid layout cannot be read | Format and definition versions, registered codecs and last retained revision | Copy the file and reconcile the [storage model](../fx/docs/data-grid-layout.md) before resetting. |
+| Binding displays stale text | Model identity, observable property and binding direction | Reproduce in [the standalone form](modules/fx/quick-start.md), then add the controller and converter back. |
+| A page vanishes after a query | Requested versus displayed page, guard result and exact total | Inspect [coordinator recovery](modules/data-grid/usage.md#owner-thread-coordinator) and the last accepted query. |
+| Saved grid layout cannot be read | Format and definition versions, registered codecs and last retained revision | Copy the file and reconcile the [storage model](modules/fx/data-grid-layout.md) before resetting. |
 | Write acknowledgement lost | Object ID, last state and permission context | [Read back](integration.md#recover-after-an-interrupted-write) before considering a retry. |
 | Remote image freezes | Last activation, geometry, attachment and graphics capabilities | Check listener latency, detach stale views and close abandoned sessions. |
 | Replay differs from a saved position | Initial position, moves, result and clock snapshot | [Rebuild the history](integration.md#replay-a-move-without-javafx) separately from the UI. |
