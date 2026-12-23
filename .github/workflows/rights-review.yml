@@ -1,8 +1,7 @@
 name: Source rights review
 
 on:
-  pull_request:
-    branches: [main]
+  workflow_call:
   push:
     branches: [main]
 

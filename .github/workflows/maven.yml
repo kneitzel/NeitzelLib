@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: maven-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   maven:
@@ -56,3 +56,27 @@ jobs:
       - name: Inspect the complete snapshot without external deployment
         if: steps.publication.outputs.stage == 'true'
         run: bash .github/scripts/stage-reactor.sh
+
+  source-review:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/rights-review.yml
+
+  quality-gate:
+    name: ${{ github.event_name == 'pull_request' && 'CI Quality Gate' || 'PR gate (not applicable)' }}
+    needs: [maven, source-review]
+    if: always() && github.event_name == 'pull_request'
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require successful verification
+        env:
+          RESULT_1: ${{ needs['maven'].result }}
+          RESULT_2: ${{ needs['source-review'].result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "maven = $RESULT_1"
+          test "$RESULT_1" = success
+          echo "source-review = $RESULT_2"
+          test "$RESULT_2" = success
