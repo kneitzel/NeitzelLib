@@ -38,8 +38,9 @@ python3 scripts/check-core-nullaway.py
 ```
 
 The optional profile runs NullAway through Error Prone on marked code only.
-The [consumer check](../../../scripts/check-core-nullaway.py) stages the freshly built
-JAR and POMs in a temporary Maven repository. It must report a NullAway error for
+The [consumer check](../../../scripts/check-core-nullaway.py) runs a clean verification
+build with the profile and stages the JAR and POMs in a temporary Maven repository.
+It must report a NullAway error for
 an unchecked `peek()` after `hasNext()`, then compile the guarded version.
 JSpecify reaches consumers through core. Neither compiler tool belongs on the
 runtime path. This check covers the return value across the JAR boundary.

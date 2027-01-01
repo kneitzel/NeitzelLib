@@ -1,4 +1,4 @@
-"""Compile a marked consumer against the core JAR from the last clean verify."""
+"""Build core from source and check its nullness contract in a marked consumer."""
 
 from pathlib import Path
 import re
@@ -56,6 +56,8 @@ def prepare(directory):
 
 
 def check(directory):
+    subprocess.run([str(ROOT / "mvnw"), "-B", "-ntp", "-pl", "core", "-Pnullaway",
+                    "clean", "verify"], cwd=ROOT, check=True)
     prepare(directory)
     source = directory / "src/main/java/Consumer.java"
     source.parent.mkdir(parents=True)
