@@ -1,26 +1,22 @@
 package de.neitzel.core.commandline;
 
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
 /**
- * The ArgumentProvider class is a helper utility for iterating over an array
- * of command-line arguments. It provides methods to check for available arguments
- * and retrieve them in sequence.
+ * Iterates over command-line arguments with one element of lookahead.
  * <p>
- * This class is designed to work seamlessly with a command-line parser and handle
- * tokenized inputs efficiently. It implements the {@link Iterator} interface for ease
- * of iteration and provides convenience methods for peeking ahead.
+ * Use {@link #hasNext()} to distinguish a null element from exhaustion.
+ * Check the element itself before dereferencing it.
  */
-public class ArgumentProvider implements Iterator<String> {
+@NullMarked
+public class ArgumentProvider implements Iterator<@Nullable String> {
 
-    /**
-     * A String array representing the command-line arguments provided to the application.
-     * This array holds each tokenized element of the command-line input for further parsing
-     * and processing by the application logic. It is used within the {@code ArgumentProvider}
-     * class to iterate through and retrieve arguments systematically.
-     */
-    private final String[] arguments;
+    /** The caller's array, or an empty array when none was supplied. */
+    private final @Nullable String[] arguments;
 
     /**
      * Tracks the current position within an array of arguments.
@@ -30,13 +26,12 @@ public class ArgumentProvider implements Iterator<String> {
     private int current = 0;
 
     /**
-     * Creates an instance of the ArgumentProvider class to iterate over the given array of arguments.
-     * If the provided array is null, it initializes the arguments with an empty array.
+     * Traverses the supplied array without copying it.
      *
-     * @param arguments The array of command-line arguments to be iterated over.
-     *                  If null, it defaults to an empty array.
+     * @param arguments arguments in iteration order, possibly containing null elements,
+     *                  or null for an empty sequence
      */
-    public ArgumentProvider(final String[] arguments) {
+    public ArgumentProvider(final @Nullable String @Nullable [] arguments) {
         if (arguments == null) {
             this.arguments = new String[]{};
         } else {
@@ -58,10 +53,10 @@ public class ArgumentProvider implements Iterator<String> {
      * Returns the next argument in the sequence without advancing the iterator.
      * If there are no more arguments available, this method returns null.
      *
-     * @return the next argument, or {@code null} if exhausted
+     * @return the next element, possibly {@code null}, or {@code null} if exhausted
      * @see #hasNext()
      */
-    public String peek() {
+    public @Nullable String peek() {
         if (!hasNext()) return null;
         return arguments[current];
     }
@@ -83,7 +78,7 @@ public class ArgumentProvider implements Iterator<String> {
      * @throws NoSuchElementException if there are no arguments left
      */
     @Override
-    public String next() {
+    public @Nullable String next() {
         if (!hasNext()) throw new NoSuchElementException("No arguments remaining");
         return arguments[current++];
     }

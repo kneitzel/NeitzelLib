@@ -27,6 +27,9 @@ final class ArgumentProviderTest {
     void consumesElementsUntilExhausted() {
         var provider = new ArgumentProvider(new String[]{null, "last"});
         assertTrue(provider.hasNext());
+        assertNull(provider.peek());
+        assertNull(provider.peek());
+        assertTrue(provider.hasNext());
         assertNull(provider.next());
         assertEquals("last", provider.peek());
         assertEquals("last", provider.peek());

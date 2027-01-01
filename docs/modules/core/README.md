@@ -10,7 +10,7 @@ Use the small building blocks independently. A batch importer can parse argument
 <!-- doc: id=core.use kind=task audience=developer -->
 <!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 -->
 
-1. Traverse `ArgumentProvider` with `hasNext()`. Use `peek()` for lookahead and advance once per consumed argument. Keep the distinction between an omitted option and a supplied null.
+1. Pass a null array to `ArgumentProvider` for an empty sequence. Use `hasNext()` to check availability. A null result from `peek()` while an element is available means the element itself is null. Call `next()` once to consume it.
 2. Construct `Configuration` with the destination `Properties`. Prefer an explicit path for a service. To reload from a blank slate, create a fresh properties object and validate it before swapping the active configuration.
 3. Supply SQL and a connection to `Query` through your application. Consume streamed results inside the handler. For previews use `ImageScaler.fitOpaque` with positive bounds and a chosen background.
 
@@ -21,6 +21,30 @@ Use the small building blocks independently. A batch importer can parse argument
 ## Implementation
 <!-- doc: id=core.structure kind=implementation audience=developer -->
 <!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 -->
+
+Only `ArgumentProvider` is marked with JSpecify's `@NullMarked`. Its constructor accepts
+both a nullable array and nullable elements. Treat the iterator as
+`Iterator<@Nullable String>`. Store the result of `peek()` or `next()` locally and
+check it before dereferencing it. In particular, `Parser` remains unchecked.
+Its option lookups assume a string, and a required value can reach a callback as null.
+
+Run these commands from the repository root with JDK 25 and Python 3 on Linux.
+
+```sh
+./mvnw -pl core clean verify
+./mvnw -pl core -Pnullaway clean verify
+python3 scripts/check-core-nullaway.py
+./mvnw -pl core -Pnullaway dependency:tree -Dscope=runtime
+```
+
+The optional profile runs NullAway through Error Prone on marked code only.
+The [consumer check](../../../scripts/check-core-nullaway.py) runs a clean verification
+build with the profile and stages the JAR and POMs in a temporary Maven repository.
+It must report a NullAway error for
+an unchecked `peek()` after `hasNext()`, then compile the guarded version.
+JSpecify reaches consumers through core. Neither compiler tool belongs on the
+runtime path. This check covers the return value across the JAR boundary.
+It does not establish full generic type safety.
 
 `Configuration.load` resolves a relative file in the working directory first. When absent, it also checks beside the defining artifact if the class loader has a local origin. `FileUtils` selects the reader before the values are merged. `Query` binds statement parameters and scopes stream consumption to its handler. Image fitting uses Java desktop image types. Native foreground detection is optional and environment dependent.
 
@@ -40,7 +64,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
-| CORE-01 | [ArgumentProvider](../../../core/src/main/java/de/neitzel/core/commandline/ArgumentProvider.java#L86) | [ArgumentProviderTest](../../../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L15-L22) | Check exhaustion before consuming a token. |
+| CORE-01 | [ArgumentProvider](../../../core/src/main/java/de/neitzel/core/commandline/ArgumentProvider.java#L15) | [ArgumentProviderTest](../../../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L13-L41) | Distinguish an available null element from exhaustion. |
 | CORE-02 | [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L214) | [ConfigurationLocationTest](../../../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L35-L46) | Class loaders with missing and non-file locations. |
 | CORE-03 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L203) | [QueryContractTest](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L52-L68) | The connection is application owned. |
 | CORE-04 | [ImageScaler](../../../core/src/main/java/de/neitzel/core/image/ImageScaler.java#L32) | [ImageScalerTest](../../../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L20-L37) | Exercise the real input image formats separately. |

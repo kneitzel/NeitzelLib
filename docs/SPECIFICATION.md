@@ -130,6 +130,11 @@ command-line options, locate application resources and check text or XML before
 consuming it. A missing option and a supplied value have different meanings. The
 application decides which inputs are mandatory and how to report a rejected import.
 
+An importer can inspect a token before consuming it. Check availability first,
+then check the token itself before using it. A supplied null still occupies
+a position. The JSpecify contract covers ArgumentProvider alone. The optional
+NullAway build checks marked code and leaves Parser outside this guarantee.
+
 The same helpers support smaller tasks independently. A caller can read just the first
 matching database record and release the query, or fit an image into a preview without
 enlarging it. Neither task requires JavaFX. Inspecting the foreground application
@@ -137,7 +142,7 @@ requires an accessible desktop.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
-| CORE-01 | Advance an empty or omitted argument list. | `next()` throws `NoSuchElementException`. |
+| CORE-01 | Traverse a nullable array of nullable strings with ArgumentProvider. | A null array acts like an empty one. While available, `peek()` preserves the position and `next()` consumes one element, including null. At exhaustion `peek()` returns null and `next()` throws `NoSuchElementException`. |
 | CORE-02 | Load a file with `source=explicit` and then request an absent file without an available artifact directory. | The previously loaded `source` remains `explicit`. |
 | CORE-03 | Stop streaming after the first result. | The query closes the statement and result set when the handler returns. |
 | CORE-04 | Fit a smaller transparent image to a larger box with a background. | The result keeps its dimensions and composites transparent pixels onto the background. |
