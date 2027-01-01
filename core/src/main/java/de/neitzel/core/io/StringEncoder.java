@@ -1,5 +1,7 @@
 package de.neitzel.core.io;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Utility class for encoding and decoding strings.
  * This class provides methods for transforming strings into encoded representations
@@ -29,7 +31,7 @@ public class StringEncoder {
      * @throws IllegalArgumentException if the input string has encoding markup
      *                                  that is improperly formatted or incomplete.
      */
-    public static String decodeData(final String data) {
+    public static String decodeData(final @Nullable String data) {
         if (data == null) return "";
 
         String remaining = data;
@@ -79,7 +81,7 @@ public class StringEncoder {
      * @return an encoded string where non-ASCII and ampersand characters
      * are replaced with numeric character references
      */
-    public static String encodeData(final String data) {
+    public static String encodeData(final @Nullable String data) {
         if (data == null) return "";
 
         StringBuilder result = new StringBuilder();

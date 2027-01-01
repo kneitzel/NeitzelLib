@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.ResourceBundle;
@@ -52,7 +54,7 @@ public class RegionalizationMessage {
      * @return The localized message as a String if the key exists in the resource bundle;
      * otherwise, null.
      */
-    public String getMessage(final String key) {
+    public @Nullable String getMessage(final String key) {
         if (!res.containsKey(key)) return null;
         return res.getString(key);
     }
@@ -68,7 +70,7 @@ public class RegionalizationMessage {
      * @return A formatted string containing the localized message with substituted parameters.
      */
     public String getFormattedMessage(final String key, final String defaultMessage, final Object... params) {
-        MessageFormat format = new MessageFormat(getMessage(key, defaultMessage));
+        MessageFormat format = new MessageFormat(java.util.Objects.requireNonNull(getMessage(key, defaultMessage)));
         return format.format(params);
     }
 
@@ -81,7 +83,7 @@ public class RegionalizationMessage {
      * @return The localized message corresponding to the key, or the default message
      * if the key does not exist in the resource bundle.
      */
-    public String getMessage(final String key, final String defaultMessage) {
+    public @Nullable String getMessage(final String key, final @Nullable String defaultMessage) {
         if (res.containsKey(key))
             return res.getString(key);
 

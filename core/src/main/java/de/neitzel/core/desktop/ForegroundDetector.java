@@ -1,5 +1,7 @@
 package de.neitzel.core.desktop;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.Map;
 
@@ -18,7 +20,7 @@ public interface ForegroundDetector extends AutoCloseable {
      * @param application application owning the observed window
      * @param title observed title, or null if unavailable
      */
-    record Window(String id, Application application, String title) {
+    record Window(String id, Application application, @Nullable String title) {
         /** {@inheritDoc} */
         @Override public String toString() { return "Window[id=" + id + ", application=" + application + "]"; }
     }
@@ -29,7 +31,7 @@ public interface ForegroundDetector extends AutoCloseable {
      * @param focusAvailable whether the detector could observe foreground focus
      * @param limitation diagnostic description when the observation is unavailable
      */
-    record Snapshot(Application application, Window window, boolean focusAvailable, String limitation) { }
+    record Snapshot(@Nullable Application application, @Nullable Window window, boolean focusAvailable, String limitation) { }
 
     /** Availability is independent of foreground detection; lists are immutable snapshots.
      * @param applications applications observed during this inventory

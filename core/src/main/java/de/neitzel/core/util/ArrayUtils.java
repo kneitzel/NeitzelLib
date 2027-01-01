@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 
 /**
@@ -69,7 +71,7 @@ public class ArrayUtils {
      * @param <T>   the type of the elements in the array
      * @return true if the element is found in the array, false otherwise
      */
-    public static <T> boolean contains(T[] array, T ch) {
+    public static <T extends @Nullable Object> boolean contains(T[] array, T ch) {
         for (int index = 0; index < array.length; index++) {
             if (Objects.equals(array[index], ch)) return true;
         }

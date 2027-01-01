@@ -132,8 +132,11 @@ application decides which inputs are mandatory and how to report a rejected impo
 
 An importer can inspect a token before consuming it. Check availability first,
 then check the token itself before using it. A supplied null still occupies
-a position. The JSpecify contract covers ArgumentProvider alone. The optional
-NullAway build checks marked code and leaves Parser outside this guarantee.
+a position. Parser accepts a missing array as empty. It checks all tokens before
+dispatch so that a null token cannot leave a batch partially executed.
+This guarantee is specific to null tokens. Other parsing errors may occur
+after an earlier callback. All eight core packages use JSpecify defaults.
+The optional NullAway profile checks marked code.
 
 The same helpers support smaller tasks independently. A caller can read just the first
 matching database record and release the query, or fit an image into a preview without
@@ -151,6 +154,8 @@ requires an accessible desktop.
 | CORE-07 | Supply an option alias with a mixed-case argument. | Alias handling preserves the argument’s case. |
 | CORE-08 | Check XML with mismatched closing tags. | The well-formedness check rejects the document. |
 | CORE-09 | Read a UTF-8 file carrying a byte order mark. | The reader handles the mark when detecting the encoding. |
+| CORE-10 | Parse a missing or empty array, or an array containing a null token. | Missing and empty arrays do nothing. A null token anywhere raises `IllegalArgumentException` with its zero-based index before any callback. Empty strings remain valid values. |
+| CORE-11 | Use the core API from a JSpecify-aware consumer. | All eight packages default to non-null references. Nullable results such as a snapshot’s window require a guard before dereference. |
 
 ### encryption
 

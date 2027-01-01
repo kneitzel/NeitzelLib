@@ -20,6 +20,10 @@ final class ConfigurationContractTest {
         var config = new Configuration();
         var defaultDate = LocalDate.of(2026, 1, 1);
         String pattern = "yyyy-MM-dd";
+        assertNull(config.getStringProperty("absent", null));
+        assertNull(config.getStringPropertyWithEnv("absent", null));
+        assertNull(config.getIntegerProperty("absent", null));
+        assertNull(config.getLocalDateProperty("absent", null, pattern));
         assertEquals(17, config.getIntegerProperty("number", 17));
         assertEquals(defaultDate, config.getLocalDateProperty("date", defaultDate, pattern));
 

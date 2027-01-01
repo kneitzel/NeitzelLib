@@ -12,15 +12,17 @@ NS = "{http://maven.apache.org/POM/4.0.0}"
 ET.register_namespace("", NS[1:-1])
 
 SOURCE = """import de.neitzel.core.commandline.ArgumentProvider;
+import de.neitzel.core.desktop.ForegroundDetector.Snapshot;
 import java.util.Locale;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 class Consumer {
-    void read(ArgumentProvider provider) {
+    void read(ArgumentProvider provider, Snapshot snapshot) {
         if (provider.hasNext()) {
             %s
         }
+        %s
     }
 }
 """
@@ -65,16 +67,22 @@ def check(directory):
                f"-Dmaven.repo.local={directory / 'repo'}",
                f"-Dmaven.repo.local.tail={Path.home() / '.m2/repository'}",
                "-Pnullaway", "clean", "compile"]
-    source.write_text(SOURCE % "provider.peek().toLowerCase(Locale.ROOT);", encoding="utf-8")
+    source.write_text(SOURCE % ("provider.peek().toLowerCase(Locale.ROOT);",
+                                "snapshot.window().id();"), encoding="utf-8")
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
-    # verifies: CORE-01/C
-    diagnostic = re.search(r"Consumer\.java.*\[NullAway\].*provider\.peek\(\).*", result.stdout)
-    if not result.returncode or not diagnostic:
-        raise SystemExit(result.stdout + "\nExpected NullAway to reject the unchecked peek()")
-    print(diagnostic.group(), flush=True)
-    source.write_text(SOURCE % """String token = provider.peek();
-            if (token != null) token.toLowerCase(Locale.ROOT);""", encoding="utf-8")
+    # verifies: CORE-01/C CORE-11/B
+    if result.returncode == 0:
+        raise SystemExit("NullAway accepted unsafe dereferences")
+    for expression in ("provider.peek()", "snapshot.window()"):
+        diagnostic = re.search(r"Consumer\.java.*\[NullAway\].*" + re.escape(expression) + ".*", result.stdout)
+        if not diagnostic:
+            raise SystemExit(result.stdout + f"\nExpected a NullAway diagnostic for {expression}")
+        print(diagnostic.group(), flush=True)
+    source.write_text(SOURCE % ("""String token = provider.peek();
+            if (token != null) token.toLowerCase(Locale.ROOT);""",
+                                """var window = snapshot.window();
+        if (window != null) window.id();"""), encoding="utf-8")
     subprocess.run(command, cwd=ROOT, check=True)
 
 

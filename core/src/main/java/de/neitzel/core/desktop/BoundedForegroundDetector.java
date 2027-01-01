@@ -1,5 +1,7 @@
 package de.neitzel.core.desktop;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
@@ -13,9 +15,9 @@ final class BoundedForegroundDetector implements ForegroundDetector {
     /** Creates the native detector lazily on the worker. */
     private final Supplier<ForegroundDetector> factory;
     /** Platform detector created on first use. */
-    private ForegroundDetector delegate;
+    private @Nullable ForegroundDetector delegate;
     /** Pending native observation subject to the time limit. */
-    private Future<?> active;
+    private @Nullable Future<?> active;
     /** Set after the owner releases its resources. */
     private boolean closed;
 

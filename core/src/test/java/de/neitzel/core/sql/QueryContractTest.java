@@ -16,6 +16,24 @@ import org.junit.jupiter.api.Test;
 
 /** Checks the Query and trimming contracts at the JDBC boundary. */
 final class QueryContractTest {
+    /**
+     * A SQL NULL can flow through the row factory and the stream handler.
+     * @throws SQLException if the mock setup or query fails
+     */
+    @Test
+    void preservesNullableRowsAndHandlerResults() throws SQLException {
+        var connection = mock(Connection.class);
+        var statement = mock(PreparedStatement.class);
+        var rows = mock(ResultSet.class);
+        when(connection.prepareStatement("select value")).thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(rows);
+        when(rows.next()).thenReturn(true, false);
+        var query = new Query<@org.jspecify.annotations.Nullable String>(connection)
+                .setQueryText("select value").factory(row -> null);
+        String result = query.withStream(stream -> stream.toList().getFirst());
+        assertNull(result);
+    }
+
 
     /** Creates the test suite. */
     QueryContractTest() {
@@ -84,6 +102,10 @@ final class QueryContractTest {
             assertEquals("beta", rows.getString("label"));
             assertNull(rows.getString(3));
             assertNull(rows.getString("missing"));
+            assertNull(rows.getNString(3));
+            assertNull(rows.getNString("missing"));
+            assertNull(rows.getBytes(3));
+            assertNull(rows.getObject("missing", String.class));
             assertEquals(17, rows.getInt(2));
             assertTrue(rows.getBoolean("active"));
         }

@@ -1,5 +1,7 @@
 package de.neitzel.core.config;
 
+import org.jspecify.annotations.Nullable;
+
 import de.neitzel.core.io.FileUtils;
 import de.neitzel.core.util.Strings;
 import java.io.File;
@@ -55,7 +57,7 @@ public class Configuration {
      */
     protected boolean getBooleanProperty(final String key, final boolean defaultValue) {
         if (!properties.containsKey(key)) return defaultValue;
-        return getStringProperty(key, defaultValue ? "ja" : "nein").equalsIgnoreCase("ja") || properties.getProperty(key).equalsIgnoreCase("true");
+        return "ja".equalsIgnoreCase(getStringProperty(key, defaultValue ? "ja" : "nein")) || properties.getProperty(key).equalsIgnoreCase("true");
     }
 
     /**
@@ -66,7 +68,7 @@ public class Configuration {
      * @param defaultValue the default value to return if the property is not found
      * @return the trimmed string value of the property, or the default value if the property is not found
      */
-    protected String getStringProperty(final String key, final String defaultValue) {
+    protected @Nullable String getStringProperty(final String key, final @Nullable String defaultValue) {
         if (!properties.containsKey(key)) return defaultValue;
         return properties.getProperty(key).trim();
     }
@@ -80,7 +82,7 @@ public class Configuration {
      * @return the processed property value with expanded environment variables, or
      * the defaultValue if the property is not found.
      */
-    protected String getStringPropertyWithEnv(final String key, final String defaultValue) {
+    protected @Nullable String getStringPropertyWithEnv(final String key, final @Nullable String defaultValue) {
         String result = getStringProperty(key, defaultValue);
         return Strings.expandEnvironmentVariables(result);
     }
@@ -96,7 +98,7 @@ public class Configuration {
      */
     protected String getStringPropertyWithoutQuotesWithEnv(final String key, final String defaultValue) {
         String result = getStringPropertyWithoutQuotes(key, defaultValue);
-        return Strings.expandEnvironmentVariables(result);
+        return java.util.Objects.requireNonNull(Strings.expandEnvironmentVariables(result));
     }
 
     /**
@@ -108,7 +110,7 @@ public class Configuration {
      * @return the string property without surrounding quotes, or the defaultValue if the property is not found
      */
     protected String getStringPropertyWithoutQuotes(final String key, final String defaultValue) {
-        return Strings.removeQuotes(getStringProperty(key, defaultValue));
+        return Strings.removeQuotes(java.util.Objects.requireNonNull(getStringProperty(key, defaultValue)));
     }
 
     /**
@@ -120,7 +122,7 @@ public class Configuration {
      * @return the parsed integer, {@code null} for an empty value, or the default for an absent key
      * @throws NumberFormatException if a nonempty value cannot be parsed as an integer
      */
-    protected Integer getIntegerProperty(final String key, final Integer defaultValue) {
+    protected @Nullable Integer getIntegerProperty(final String key, final @Nullable Integer defaultValue) {
         if (!properties.containsKey(key)) return defaultValue;
         String value = properties.getProperty(key);
         return Strings.isNullOrEmpty(value) ? null : Integer.parseInt(value);
@@ -133,7 +135,7 @@ public class Configuration {
      * @param key   the key under which the property will be stored
      * @param value the integer value to be stored; if null, an empty string will be used
      */
-    protected void setIntegerProperty(final String key, final Integer value) {
+    protected void setIntegerProperty(final String key, final @Nullable Integer value) {
         if (value == null) {
             properties.setProperty(key, "");
         } else {
@@ -153,7 +155,7 @@ public class Configuration {
      * @throws DateTimeParseException if a nonempty value cannot be resolved to a date
      * @throws IllegalArgumentException if the format pattern used for parsing is invalid
      */
-    protected LocalDate getLocalDateProperty(final String key, final LocalDate defaultValue, final String formatString) {
+    protected @Nullable LocalDate getLocalDateProperty(final String key, final @Nullable LocalDate defaultValue, final String formatString) {
         if (!properties.containsKey(key)) return defaultValue;
 
         String value = properties.getProperty(key);
@@ -169,7 +171,7 @@ public class Configuration {
      * @param value        the LocalDate value to format and set as the property value
      * @param formatString the pattern string used to format the LocalDate value
      */
-    protected void setLocalDateProperty(final String key, final LocalDate value, final String formatString) {
+    protected void setLocalDateProperty(final String key, final @Nullable LocalDate value, final String formatString) {
         if (value == null) {
             setProperty(key, "");
         } else {
@@ -184,7 +186,7 @@ public class Configuration {
      * @param key   the key of the property to be set
      * @param value the value to be associated with the specified key; defaults to an empty string if null
      */
-    public void setProperty(final String key, final String value) {
+    public void setProperty(final String key, final @Nullable String value) {
         String newValue = value == null ? "" : value;
         log.info("Setting a new value for '" + key + "': '" + newValue + "'");
         properties.setProperty(key, newValue);
@@ -243,7 +245,7 @@ public class Configuration {
      *
      * @return the local artifact's parent directory, or null without a usable file location
      */
-    private static File artifactDirectory() {
+    private static @Nullable File artifactDirectory() {
         var source = Configuration.class.getProtectionDomain().getCodeSource();
         if (source == null || source.getLocation() == null) return null;
         try {

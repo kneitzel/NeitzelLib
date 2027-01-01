@@ -1,13 +1,16 @@
 package de.neitzel.core.commandline;
 
-import java.util.Locale;
+import org.jspecify.annotations.Nullable;
+
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The Parser class is responsible for parsing and handling command-line arguments.
@@ -49,7 +52,7 @@ public class Parser {
      * When set to `null`, the parser does not handle unmatched arguments, and unrecognized inputs
      * may result in an error or exception, depending on the parser's implementation.
      */
-    private Parameter defaultParameter = null;
+    private @Nullable Parameter defaultParameter = null;
 
     /**
      * Constructs a new instance of the `Parser` class.
@@ -82,10 +85,10 @@ public class Parser {
      */
     public void addParameter(final Parameter parameter) {
         // Add by name
-        parameters.put(parameter.getName().toLowerCase(Locale.ROOT), parameter);
+        parameters.put(Objects.requireNonNull(parameter.getName(), "parameter name").toLowerCase(Locale.ROOT), parameter);
 
         // Add for all aliases
-        for (String alias : parameter.getAliasList()) {
+        for (String alias : Objects.requireNonNull(parameter.getAliasList(), "aliases")) {
             parameters.put(alias.toLowerCase(Locale.ROOT), parameter);
         }
 
@@ -112,12 +115,12 @@ public class Parser {
      *                  is provided in the list, its detailed information is displayed. If an unrecognized parameter
      *                  is provided, a corresponding message is shown.
      */
-    public void helpCommandCallback(final List<String> arguments) {
+    public void helpCommandCallback(final @Nullable List<String> arguments) {
         if (arguments == null || arguments.size() == 0) {
             System.out.println("Moegliche Parameter der Applikation:");
             parameters.values().stream()
                     .distinct()
-                    .sorted(Comparator.comparing(Parameter::getName))
+                    .sorted(Comparator.comparing(p -> Objects.requireNonNull(p.getName())))
                     .forEach(p -> System.out.println(p.getShortDescription()));
         } else {
             String name = arguments.getFirst().toLowerCase(Locale.ROOT);
@@ -138,17 +141,24 @@ public class Parser {
      * the registered parameters, and invokes the corresponding processing callback if applicable.
      * Unrecognized parameters or missing required values will result in an {@code IllegalArgumentException}.
      *
-     * @param args the array of command-line arguments to be parsed and processed. Each element in this
-     *             array represents a single input argument provided to the application. The format and
-     *             content of the arguments are expected to conform to the application's parameter definitions.
+     * <p>The parser checks a snapshot for null tokens before dispatching any callback. This prevents
+     * a callback from changing later tokens through the original array.
+     *
+     * @param args tokens in order, or null for no arguments
+     * @throws IllegalArgumentException if any token is null (with its zero-based index),
+     *         a parameter is unknown or required values are missing
      */
-    public void parse(final String[] args) {
-        ArgumentProvider provider = new ArgumentProvider(args);
+    public void parse(final String @Nullable [] args) {
+        if (args == null || args.length == 0) return;
+        String[] tokens = args.clone();
+        for (int i = 0; i < tokens.length; i++) {
+            if (tokens[i] == null) throw new IllegalArgumentException("Null argument at index " + i);
+        }
+        ArgumentProvider provider = new ArgumentProvider(tokens);
         while (provider.hasNext()) {
-            log.debug("Parsing argument: " + provider.peek());
-
-            // Peek to see the next parameter.
-            String next = provider.peek().toLowerCase(Locale.ROOT);
+            String token = Objects.requireNonNull(provider.peek());
+            log.debug("Parsing argument: {}", token);
+            String next = token.toLowerCase(Locale.ROOT);
             if (!isParameter(next)) {
                 log.error("Unknown Parameter: " + next);
                 throw new IllegalArgumentException("Unknown argument: " + next);
@@ -156,7 +166,7 @@ public class Parser {
 
             Parameter parameter = parameters.get(next);
             if (parameter == null) {
-                parameter = defaultParameter;
+                parameter = Objects.requireNonNull(defaultParameter, "default parameter");
             } else {
                 provider.next();
             }
@@ -167,7 +177,8 @@ public class Parser {
                 throw new IllegalArgumentException(message);
             }
 
-            parameter.getCallback().accept(getOptions(provider, parameter.getMinNumberValues(), parameter.getMaxNumberValues()));
+            Objects.requireNonNull(parameter.getCallback(), "parameter callback")
+                    .accept(getOptions(provider, parameter.getMinNumberValues(), parameter.getMaxNumberValues()));
         }
     }
 
@@ -206,8 +217,9 @@ public class Parser {
 
         int current = 0;
         while (current < max && provider.hasNext()) {
-            if (current < min || !parameters.containsKey(provider.peek().toLowerCase(Locale.ROOT))) {
-                result.add(provider.next());
+            if (current < min || !parameters.containsKey(
+                    Objects.requireNonNull(provider.peek()).toLowerCase(Locale.ROOT))) {
+                result.add(Objects.requireNonNull(provider.next()));
                 current++;
             } else {
                 break;

@@ -5,6 +5,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.CodeSource;
+import org.jspecify.annotations.Nullable;
 import java.security.ProtectionDomain;
 import java.security.cert.Certificate;
 import java.util.Properties;
@@ -48,13 +49,13 @@ class ConfigurationLocationTest {
     /** Defines the real configuration class in a selected protection domain. */
     private static final class IsolatedConfiguration extends ClassLoader {
         /** Code source supplied by the test. */
-        private final CodeSource source;
+        private final @Nullable CodeSource source;
 
         /**
          * Stores the code source to use while resolving other classes normally.
          * @param source code source of the configuration class
          */
-        private IsolatedConfiguration(CodeSource source) {
+        private IsolatedConfiguration(@Nullable CodeSource source) {
             super(Configuration.class.getClassLoader());
             this.source = source;
         }

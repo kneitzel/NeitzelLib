@@ -1,5 +1,7 @@
 package de.neitzel.core.sql;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.InputStream;
 import java.io.Reader;
 import java.math.BigDecimal;
@@ -29,6 +31,9 @@ import lombok.RequiredArgsConstructor;
  * specific behavior, such as trimming data retrieved from the underlying {@code ResultSet}.
  *
  * <p>This class delegates method calls to an encapsulated {@link ResultSet} instance.
+ * SQL NULL remains null for reference-valued column getters. The wrapper forwards
+ * nullable update values and calendars unchanged. Driver-specific restrictions
+ * and exceptions still apply.
  * If any additional behaviors or transformations are applied, they are documented
  * in the respective overridden method descriptions.
  */
@@ -91,7 +96,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is not valid
      */
     @Override
-    public String getString(final int columnIndex) throws SQLException {
+    public @Nullable String getString(final int columnIndex) throws SQLException {
         String value = resultSet.getString(columnIndex);
         return value != null ? value.trim() : null;
     }
@@ -202,7 +207,7 @@ public class TrimmingResultSet implements ResultSet {
      */
     @Override
     @Deprecated
-    public BigDecimal getBigDecimal(final int columnIndex, int scale) throws SQLException {
+    public @Nullable BigDecimal getBigDecimal(final int columnIndex, int scale) throws SQLException {
         return resultSet.getBigDecimal(columnIndex, scale);
     }
 
@@ -217,7 +222,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the columnIndex is invalid or a database access error occurs.
      */
     @Override
-    public byte[] getBytes(final int columnIndex) throws SQLException {
+    public byte @Nullable [] getBytes(final int columnIndex) throws SQLException {
         return resultSet.getBytes(columnIndex);
     }
 
@@ -230,7 +235,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public Date getDate(final int columnIndex) throws SQLException {
+    public @Nullable Date getDate(final int columnIndex) throws SQLException {
         return resultSet.getDate(columnIndex);
     }
 
@@ -242,7 +247,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the column index is invalid or a database access error occurs
      */
     @Override
-    public Time getTime(final int columnIndex) throws SQLException {
+    public @Nullable Time getTime(final int columnIndex) throws SQLException {
         return resultSet.getTime(columnIndex);
     }
 
@@ -258,7 +263,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or the data in the column is not a valid timestamp
      */
     @Override
-    public Timestamp getTimestamp(final int columnIndex) throws SQLException {
+    public @Nullable Timestamp getTimestamp(final int columnIndex) throws SQLException {
         return resultSet.getTimestamp(columnIndex);
     }
 
@@ -270,7 +275,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public InputStream getAsciiStream(final int columnIndex) throws SQLException {
+    public @Nullable InputStream getAsciiStream(final int columnIndex) throws SQLException {
         return resultSet.getAsciiStream(columnIndex);
     }
 
@@ -285,13 +290,13 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public InputStream getUnicodeStream(final int columnIndex) throws SQLException {
+    public @Nullable InputStream getUnicodeStream(final int columnIndex) throws SQLException {
         return resultSet.getUnicodeStream(columnIndex);
     }
 
     /** {@inheritDoc} */
     @Override
-    public InputStream getBinaryStream(final int columnIndex) throws SQLException {
+    public @Nullable InputStream getBinaryStream(final int columnIndex) throws SQLException {
         return resultSet.getBinaryStream(columnIndex);
     }
 
@@ -303,7 +308,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is invalid
      */
     @Override
-    public String getString(final String columnLabel) throws SQLException {
+    public @Nullable String getString(final String columnLabel) throws SQLException {
         String value = resultSet.getString(columnLabel);
         return value != null ? value.trim() : null;
     }
@@ -406,7 +411,7 @@ public class TrimmingResultSet implements ResultSet {
      */
     @Override
     @Deprecated
-    public BigDecimal getBigDecimal(final String columnLabel, int scale) throws SQLException {
+    public @Nullable BigDecimal getBigDecimal(final String columnLabel, int scale) throws SQLException {
         return resultSet.getBigDecimal(columnLabel, scale);
     }
 
@@ -419,7 +424,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public byte[] getBytes(final String columnLabel) throws SQLException {
+    public byte @Nullable [] getBytes(final String columnLabel) throws SQLException {
         return resultSet.getBytes(columnLabel);
     }    /**
      * Retrieves the value of the designated column as a <code>Date</code> object
@@ -432,7 +437,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public Date getDate(final int columnIndex, final Calendar cal) throws SQLException {
+    public @Nullable Date getDate(final int columnIndex, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getDate(columnIndex, cal);
     }
 
@@ -444,7 +449,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public Date getDate(final String columnLabel) throws SQLException {
+    public @Nullable Date getDate(final String columnLabel) throws SQLException {
         return resultSet.getDate(columnLabel);
     }
 
@@ -456,7 +461,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public Time getTime(final String columnLabel) throws SQLException {
+    public @Nullable Time getTime(final String columnLabel) throws SQLException {
         return resultSet.getTime(columnLabel);
     }    /**
      * Retrieves the value of the specified column as a Date object using the given Calendar instance to construct the date.
@@ -467,7 +472,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public Date getDate(final String columnLabel, final Calendar cal) throws SQLException {
+    public @Nullable Date getDate(final String columnLabel, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getDate(columnLabel, cal);
     }
 
@@ -479,7 +484,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the column label is invalid
      */
     @Override
-    public Timestamp getTimestamp(final String columnLabel) throws SQLException {
+    public @Nullable Timestamp getTimestamp(final String columnLabel) throws SQLException {
         return resultSet.getTimestamp(columnLabel);
     }
 
@@ -491,7 +496,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public InputStream getAsciiStream(final String columnLabel) throws SQLException {
+    public @Nullable InputStream getAsciiStream(final String columnLabel) throws SQLException {
         return resultSet.getAsciiStream(columnLabel);
     }
 
@@ -508,7 +513,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      does not match an existing column
      */
     @Override
-    public InputStream getUnicodeStream(final String columnLabel) throws SQLException {
+    public @Nullable InputStream getUnicodeStream(final String columnLabel) throws SQLException {
         return resultSet.getUnicodeStream(columnLabel);
     }
 
@@ -522,7 +527,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if this method is called on a closed result set
      */
     @Override
-    public InputStream getBinaryStream(final String columnLabel) throws SQLException {
+    public @Nullable InputStream getBinaryStream(final String columnLabel) throws SQLException {
         return resultSet.getBinaryStream(columnLabel);
     }    /**
      * Retrieves the value of the designated column as a {@code Time} object.
@@ -534,7 +539,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or the {@code Calendar} object is null
      */
     @Override
-    public Time getTime(final int columnIndex, final Calendar cal) throws SQLException {
+    public @Nullable Time getTime(final int columnIndex, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getTime(columnIndex, cal);
     }
 
@@ -546,7 +551,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs
      */
     @Override
-    public SQLWarning getWarnings() throws SQLException {
+    public @Nullable SQLWarning getWarnings() throws SQLException {
         return resultSet.getWarnings();
     }
 
@@ -571,7 +576,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is not valid
      */
     @Override
-    public Time getTime(final String columnLabel, final Calendar cal) throws SQLException {
+    public @Nullable Time getTime(final String columnLabel, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getTime(columnLabel, cal);
     }
 
@@ -582,7 +587,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed result set.
      */
     @Override
-    public String getCursorName() throws SQLException {
+    public @Nullable String getCursorName() throws SQLException {
         return resultSet.getCursorName();
     }
 
@@ -606,7 +611,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is out of bounds
      */
     @Override
-    public Object getObject(final int columnIndex) throws SQLException {
+    public @Nullable Object getObject(final int columnIndex) throws SQLException {
         return resultSet.getObject(columnIndex);
     }
 
@@ -620,7 +625,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed ResultSet
      */
     @Override
-    public Object getObject(final String columnLabel) throws SQLException {
+    public @Nullable Object getObject(final String columnLabel) throws SQLException {
         return resultSet.getObject(columnLabel);
     }    /**
      * Retrieves the value of the specified column as a {@code Timestamp} object,
@@ -632,7 +637,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the column index is invalid or a database access error occurs
      */
     @Override
-    public Timestamp getTimestamp(final int columnIndex, final Calendar cal) throws SQLException {
+    public @Nullable Timestamp getTimestamp(final int columnIndex, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getTimestamp(columnIndex, cal);
     }
 
@@ -657,7 +662,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed result set
      */
     @Override
-    public Reader getCharacterStream(final int columnIndex) throws SQLException {
+    public @Nullable Reader getCharacterStream(final int columnIndex) throws SQLException {
         return resultSet.getCharacterStream(columnIndex);
     }    /**
      * Retrieves the value of the designated column as a {@code Timestamp} object in the specified calendar.
@@ -669,7 +674,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public Timestamp getTimestamp(final String columnLabel, final Calendar cal) throws SQLException {
+    public @Nullable Timestamp getTimestamp(final String columnLabel, final @Nullable Calendar cal) throws SQLException {
         return resultSet.getTimestamp(columnLabel, cal);
     }
 
@@ -682,7 +687,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid.
      */
     @Override
-    public Reader getCharacterStream(final String columnLabel) throws SQLException {
+    public @Nullable Reader getCharacterStream(final String columnLabel) throws SQLException {
         return resultSet.getCharacterStream(columnLabel);
     }
 
@@ -694,7 +699,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public BigDecimal getBigDecimal(final int columnIndex) throws SQLException {
+    public @Nullable BigDecimal getBigDecimal(final int columnIndex) throws SQLException {
         return resultSet.getBigDecimal(columnIndex);
     }
 
@@ -706,7 +711,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if an SQL error occurs while retrieving the value
      */
     @Override
-    public BigDecimal getBigDecimal(final String columnLabel) throws SQLException {
+    public @Nullable BigDecimal getBigDecimal(final String columnLabel) throws SQLException {
         return resultSet.getBigDecimal(columnLabel);
     }
 
@@ -809,7 +814,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public String getNString(final int columnIndex) throws SQLException {
+    public @Nullable String getNString(final int columnIndex) throws SQLException {
         String value = resultSet.getNString(columnIndex);
         return value != null ? value.trim() : null;
     }
@@ -847,7 +852,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the columnLabel is not valid, if there is a database access error, or other SQL issues occur
      */
     @Override
-    public String getNString(final String columnLabel) throws SQLException {
+    public @Nullable String getNString(final String columnLabel) throws SQLException {
         String value = resultSet.getNString(columnLabel);
         return value != null ? value.trim() : null;
     }
@@ -884,7 +889,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the columnIndex is invalid or a database access error occurs
      */
     @Override
-    public Reader getNCharacterStream(final int columnIndex) throws SQLException {
+    public @Nullable Reader getNCharacterStream(final int columnIndex) throws SQLException {
         return resultSet.getNCharacterStream(columnIndex);
     }
 
@@ -920,7 +925,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the columnLabel is not valid, the result set is closed, or a database access error occurs
      */
     @Override
-    public Reader getNCharacterStream(final String columnLabel) throws SQLException {
+    public @Nullable Reader getNCharacterStream(final String columnLabel) throws SQLException {
         return resultSet.getNCharacterStream(columnLabel);
     }
 
@@ -940,7 +945,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the type map is invalid.
      */
     @Override
-    public Object getObject(final int columnIndex, final Map<String, Class<?>> map) throws SQLException {
+    public @Nullable Object getObject(final int columnIndex, final Map<String, Class<?>> map) throws SQLException {
         return resultSet.getObject(columnIndex, map);
     }
 
@@ -952,7 +957,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public Ref getRef(final int columnIndex) throws SQLException {
+    public @Nullable Ref getRef(final int columnIndex) throws SQLException {
         return resultSet.getRef(columnIndex);
     }
 
@@ -964,7 +969,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if this method is called on a closed result set.
      */
     @Override
-    public Blob getBlob(final int columnIndex) throws SQLException {
+    public @Nullable Blob getBlob(final int columnIndex) throws SQLException {
         return resultSet.getBlob(columnIndex);
     }
 
@@ -976,7 +981,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public Clob getClob(final int columnIndex) throws SQLException {
+    public @Nullable Clob getClob(final int columnIndex) throws SQLException {
         return resultSet.getClob(columnIndex);
     }
 
@@ -989,7 +994,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public Array getArray(final int columnIndex) throws SQLException {
+    public @Nullable Array getArray(final int columnIndex) throws SQLException {
         return resultSet.getArray(columnIndex);
     }
 
@@ -1004,7 +1009,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or a mapping for a user-defined type is invalid
      */
     @Override
-    public Object getObject(final String columnLabel, final Map<String, Class<?>> map) throws SQLException {
+    public @Nullable Object getObject(final String columnLabel, final Map<String, Class<?>> map) throws SQLException {
         return resultSet.getObject(columnLabel, map);
     }
 
@@ -1018,7 +1023,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      is called on a closed result set.
      */
     @Override
-    public Ref getRef(final String columnLabel) throws SQLException {
+    public @Nullable Ref getRef(final String columnLabel) throws SQLException {
         return resultSet.getRef(columnLabel);
     }
 
@@ -1030,7 +1035,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is not valid
      */
     @Override
-    public Blob getBlob(final String columnLabel) throws SQLException {
+    public @Nullable Blob getBlob(final String columnLabel) throws SQLException {
         return resultSet.getBlob(columnLabel);
     }
 
@@ -1043,7 +1048,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is invalid
      */
     @Override
-    public Clob getClob(final String columnLabel) throws SQLException {
+    public @Nullable Clob getClob(final String columnLabel) throws SQLException {
         return resultSet.getClob(columnLabel);
     }
 
@@ -1055,7 +1060,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if the column label is not valid or a database access error occurs
      */
     @Override
-    public Array getArray(final String columnLabel) throws SQLException {
+    public @Nullable Array getArray(final String columnLabel) throws SQLException {
         return resultSet.getArray(columnLabel);
     }
 
@@ -1288,7 +1293,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      in an invalid state.
      */
     @Override
-    public void updateBigDecimal(final int columnIndex, final BigDecimal x) throws SQLException {
+    public void updateBigDecimal(final int columnIndex, final @Nullable BigDecimal x) throws SQLException {
         resultSet.updateBigDecimal(columnIndex, x);
     }
 
@@ -1301,7 +1306,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the provided index is invalid
      */
     @Override
-    public void updateString(final int columnIndex, final String x) throws SQLException {
+    public void updateString(final int columnIndex, final @Nullable String x) throws SQLException {
         resultSet.updateString(columnIndex, x);
     }
 
@@ -1317,7 +1322,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if this method is called in a read-only result set
      */
     @Override
-    public void updateBytes(final int columnIndex, final byte[] x) throws SQLException {
+    public void updateBytes(final int columnIndex, final byte @Nullable [] x) throws SQLException {
         resultSet.updateBytes(columnIndex, x);
     }
 
@@ -1330,7 +1335,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the column index is invalid
      */
     @Override
-    public void updateDate(final int columnIndex, final Date x) throws SQLException {
+    public void updateDate(final int columnIndex, final @Nullable Date x) throws SQLException {
         resultSet.updateDate(columnIndex, x);
     }
 
@@ -1344,7 +1349,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the ResultSet is in read-only mode
      */
     @Override
-    public void updateTime(final int columnIndex, final Time x) throws SQLException {
+    public void updateTime(final int columnIndex, final @Nullable Time x) throws SQLException {
         resultSet.updateTime(columnIndex, x);
     }
 
@@ -1357,7 +1362,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or a database access error occurs.
      */
     @Override
-    public void updateTimestamp(final int columnIndex, final Timestamp x) throws SQLException {
+    public void updateTimestamp(final int columnIndex, final @Nullable Timestamp x) throws SQLException {
         resultSet.updateTimestamp(columnIndex, x);
     }
 
@@ -1371,7 +1376,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public void updateAsciiStream(final int columnIndex, final InputStream x, final int length) throws SQLException {
+    public void updateAsciiStream(final int columnIndex, final @Nullable InputStream x, final int length) throws SQLException {
         resultSet.updateAsciiStream(columnIndex, x, length);
     }
 
@@ -1384,7 +1389,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public void updateBinaryStream(final int columnIndex, final InputStream x, final int length) throws SQLException {
+    public void updateBinaryStream(final int columnIndex, final @Nullable InputStream x, final int length) throws SQLException {
         resultSet.updateBinaryStream(columnIndex, x, length);
     }
 
@@ -1399,7 +1404,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the columnIndex is invalid
      */
     @Override
-    public void updateCharacterStream(final int columnIndex, final Reader x, final int length) throws SQLException {
+    public void updateCharacterStream(final int columnIndex, final @Nullable Reader x, final int length) throws SQLException {
         resultSet.updateCharacterStream(columnIndex, x, length);
     }
 
@@ -1416,7 +1421,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      is called on a closed result set
      */
     @Override
-    public void updateObject(final int columnIndex, final Object x, final int scaleOrLength) throws SQLException {
+    public void updateObject(final int columnIndex, final @Nullable Object x, final int scaleOrLength) throws SQLException {
         resultSet.updateObject(columnIndex, x, scaleOrLength);
     }
 
@@ -1428,7 +1433,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public void updateObject(final int columnIndex, final Object x) throws SQLException {
+    public void updateObject(final int columnIndex, final @Nullable Object x) throws SQLException {
         resultSet.updateObject(columnIndex, x);
     }
 
@@ -1546,7 +1551,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs
      */
     @Override
-    public void updateBigDecimal(final String columnLabel, final BigDecimal x) throws SQLException {
+    public void updateBigDecimal(final String columnLabel, final @Nullable BigDecimal x) throws SQLException {
         resultSet.updateBigDecimal(columnLabel, x);
     }
 
@@ -1560,7 +1565,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      the columnLabel is not valid or the ResultSet is in an invalid state
      */
     @Override
-    public void updateString(final String columnLabel, final String x) throws SQLException {
+    public void updateString(final String columnLabel, final @Nullable String x) throws SQLException {
         resultSet.updateString(columnLabel, x);
     }
 
@@ -1574,7 +1579,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the ResultSet cannot be updated
      */
     @Override
-    public void updateBytes(final String columnLabel, final byte[] x) throws SQLException {
+    public void updateBytes(final String columnLabel, final byte @Nullable [] x) throws SQLException {
         resultSet.updateBytes(columnLabel, x);
     }
 
@@ -1588,7 +1593,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the ResultSet is in read-only mode.
      */
     @Override
-    public void updateDate(final String columnLabel, final Date x) throws SQLException {
+    public void updateDate(final String columnLabel, final @Nullable Date x) throws SQLException {
         resultSet.updateDate(columnLabel, x);
     }
 
@@ -1602,7 +1607,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      is not valid
      */
     @Override
-    public void updateTime(final String columnLabel, final Time x) throws SQLException {
+    public void updateTime(final String columnLabel, final @Nullable Time x) throws SQLException {
         resultSet.updateTime(columnLabel, x);
     }
 
@@ -1617,7 +1622,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the provided column label does not exist
      */
     @Override
-    public void updateTimestamp(final String columnLabel, final Timestamp x) throws SQLException {
+    public void updateTimestamp(final String columnLabel, final @Nullable Timestamp x) throws SQLException {
         resultSet.updateTimestamp(columnLabel, x);
     }
 
@@ -1632,7 +1637,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public void updateAsciiStream(final String columnLabel, final InputStream x, final int length) throws SQLException {
+    public void updateAsciiStream(final String columnLabel, final @Nullable InputStream x, final int length) throws SQLException {
         resultSet.updateAsciiStream(columnLabel, x, length);
     }
 
@@ -1646,7 +1651,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public void updateBinaryStream(final String columnLabel, final InputStream x, final int length) throws SQLException {
+    public void updateBinaryStream(final String columnLabel, final @Nullable InputStream x, final int length) throws SQLException {
         resultSet.updateBinaryStream(columnLabel, x, length);
     }
 
@@ -1660,7 +1665,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the value is invalid
      */
     @Override
-    public void updateCharacterStream(final String columnLabel, final Reader reader, final int length) throws SQLException {
+    public void updateCharacterStream(final String columnLabel, final @Nullable Reader reader, final int length) throws SQLException {
         resultSet.updateCharacterStream(columnLabel, reader, length);
     }
 
@@ -1678,7 +1683,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed ResultSet
      */
     @Override
-    public void updateObject(final String columnLabel, final Object x, final int scaleOrLength) throws SQLException {
+    public void updateObject(final String columnLabel, final @Nullable Object x, final int scaleOrLength) throws SQLException {
         resultSet.updateObject(columnLabel, x, scaleOrLength);
     }
 
@@ -1692,7 +1697,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the columnLabel is not valid
      */
     @Override
-    public void updateObject(final String columnLabel, final Object x) throws SQLException {
+    public void updateObject(final String columnLabel, final @Nullable Object x) throws SQLException {
         resultSet.updateObject(columnLabel, x);
     }
 
@@ -1812,7 +1817,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed result set.
      */
     @Override
-    public Statement getStatement() throws SQLException {
+    public @Nullable Statement getStatement() throws SQLException {
         return resultSet.getStatement();
     }
 
@@ -1827,7 +1832,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the ResultSet is not updatable
      */
     @Override
-    public void updateAsciiStream(final int columnIndex, final InputStream x, final long length) throws SQLException {
+    public void updateAsciiStream(final int columnIndex, final @Nullable InputStream x, final long length) throws SQLException {
         resultSet.updateAsciiStream(columnIndex, x, length);
     }
 
@@ -1842,7 +1847,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if any argument is invalid
      */
     @Override
-    public void updateBinaryStream(final int columnIndex, final InputStream x, final long length) throws SQLException {
+    public void updateBinaryStream(final int columnIndex, final @Nullable InputStream x, final long length) throws SQLException {
         resultSet.updateBinaryStream(columnIndex, x, length);
     }
 
@@ -1857,7 +1862,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the provided Reader is null
      */
     @Override
-    public void updateCharacterStream(final int columnIndex, final Reader x, final long length) throws SQLException {
+    public void updateCharacterStream(final int columnIndex, final @Nullable Reader x, final long length) throws SQLException {
         resultSet.updateCharacterStream(columnIndex, x, length);
     }
 
@@ -1873,7 +1878,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if this method is called on a closed result set
      */
     @Override
-    public void updateAsciiStream(final String columnLabel, final InputStream x, final long length) throws SQLException {
+    public void updateAsciiStream(final String columnLabel, final @Nullable InputStream x, final long length) throws SQLException {
         resultSet.updateAsciiStream(columnLabel, x, length);
     }
 
@@ -1888,7 +1893,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the columnLabel is not valid
      */
     @Override
-    public void updateBinaryStream(final String columnLabel, final InputStream x, final long length) throws SQLException {
+    public void updateBinaryStream(final String columnLabel, final @Nullable InputStream x, final long length) throws SQLException {
         resultSet.updateBinaryStream(columnLabel, x, length);
     }
 
@@ -1903,7 +1908,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      the result set is closed, or if this method is called on a read-only result set
      */
     @Override
-    public void updateCharacterStream(final String columnLabel, final Reader reader, final long length) throws SQLException {
+    public void updateCharacterStream(final String columnLabel, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateCharacterStream(columnLabel, reader, length);
     }
 
@@ -1920,7 +1925,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      is not updatable
      */
     @Override
-    public void updateBlob(final int columnIndex, final Blob x) throws SQLException {
+    public void updateBlob(final int columnIndex, final @Nullable Blob x) throws SQLException {
         resultSet.updateBlob(columnIndex, x);
     }
 
@@ -1935,7 +1940,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      called on a closed ResultSet.
      */
     @Override
-    public void updateBlob(final String columnLabel, final Blob x) throws SQLException {
+    public void updateBlob(final String columnLabel, final @Nullable Blob x) throws SQLException {
         resultSet.updateBlob(columnLabel, x);
     }
 
@@ -1949,7 +1954,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the operation is not supported.
      */
     @Override
-    public void updateClob(final int columnIndex, final Clob x) throws SQLException {
+    public void updateClob(final int columnIndex, final @Nullable Clob x) throws SQLException {
         resultSet.updateClob(columnIndex, x);
     }
 
@@ -1962,7 +1967,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the result set is in read-only mode
      */
     @Override
-    public void updateClob(final String columnLabel, final Clob x) throws SQLException {
+    public void updateClob(final String columnLabel, final @Nullable Clob x) throws SQLException {
         resultSet.updateClob(columnLabel, x);
     }
 
@@ -1974,7 +1979,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public void updateArray(final int columnIndex, final Array x) throws SQLException {
+    public void updateArray(final int columnIndex, final @Nullable Array x) throws SQLException {
         resultSet.updateArray(columnIndex, x);
     }
 
@@ -1986,7 +1991,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is invalid
      */
     @Override
-    public void updateArray(final String columnLabel, final Array x) throws SQLException {
+    public void updateArray(final String columnLabel, final @Nullable Array x) throws SQLException {
         resultSet.updateArray(columnLabel, x);
     }
 
@@ -1998,7 +2003,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public RowId getRowId(final int columnIndex) throws SQLException {
+    public @Nullable RowId getRowId(final int columnIndex) throws SQLException {
         return resultSet.getRowId(columnIndex);
     }
 
@@ -2010,7 +2015,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public RowId getRowId(final String columnLabel) throws SQLException {
+    public @Nullable RowId getRowId(final String columnLabel) throws SQLException {
         return resultSet.getRowId(columnLabel);
     }
 
@@ -2025,7 +2030,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the result set is not updatable
      */
     @Override
-    public void updateRowId(final int columnIndex, final RowId x) throws SQLException {
+    public void updateRowId(final int columnIndex, final @Nullable RowId x) throws SQLException {
         resultSet.updateRowId(columnIndex, x);
     }
 
@@ -2038,7 +2043,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the method is called on a closed ResultSet
      */
     @Override
-    public void updateRowId(final String columnLabel, final RowId x) throws SQLException {
+    public void updateRowId(final String columnLabel, final @Nullable RowId x) throws SQLException {
         resultSet.updateRowId(columnLabel, x);
     }
 
@@ -2076,7 +2081,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      called on a closed ResultSet
      */
     @Override
-    public void updateNString(final int columnIndex, final String nString) throws SQLException {
+    public void updateNString(final int columnIndex, final @Nullable String nString) throws SQLException {
         resultSet.updateNString(columnIndex, nString);
     }
 
@@ -2089,7 +2094,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the method is called on a closed result set
      */
     @Override
-    public void updateNString(final String columnLabel, final String nString) throws SQLException {
+    public void updateNString(final String columnLabel, final @Nullable String nString) throws SQLException {
         resultSet.updateNString(columnLabel, nString);
     }
 
@@ -2102,7 +2107,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the ResultSet is in a read-only state
      */
     @Override
-    public void updateNClob(final int columnIndex, final NClob nClob) throws SQLException {
+    public void updateNClob(final int columnIndex, final @Nullable NClob nClob) throws SQLException {
         resultSet.updateNClob(columnIndex, nClob);
     }
 
@@ -2117,7 +2122,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      on a closed ResultSet
      */
     @Override
-    public void updateNClob(final String columnLabel, final NClob nClob) throws SQLException {
+    public void updateNClob(final String columnLabel, final @Nullable NClob nClob) throws SQLException {
         resultSet.updateNClob(columnLabel, nClob);
     }
 
@@ -2131,7 +2136,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the column index is invalid.
      */
     @Override
-    public NClob getNClob(final int columnIndex) throws SQLException {
+    public @Nullable NClob getNClob(final int columnIndex) throws SQLException {
         return resultSet.getNClob(columnIndex);
     }
 
@@ -2145,7 +2150,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed result set.
      */
     @Override
-    public NClob getNClob(final String columnLabel) throws SQLException {
+    public @Nullable NClob getNClob(final String columnLabel) throws SQLException {
         return resultSet.getNClob(columnLabel);
     }
 
@@ -2158,7 +2163,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is not valid
      */
     @Override
-    public SQLXML getSQLXML(final int columnIndex) throws SQLException {
+    public @Nullable SQLXML getSQLXML(final int columnIndex) throws SQLException {
         return resultSet.getSQLXML(columnIndex);
     }
 
@@ -2170,7 +2175,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if there is an error accessing the SQL data or if the column does not support SQLXML values.
      */
     @Override
-    public SQLXML getSQLXML(final String columnLabel) throws SQLException {
+    public @Nullable SQLXML getSQLXML(final String columnLabel) throws SQLException {
         return resultSet.getSQLXML(columnLabel);
     }
 
@@ -2182,7 +2187,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the columnIndex is invalid.
      */
     @Override
-    public void updateSQLXML(final int columnIndex, final SQLXML xmlObject) throws SQLException {
+    public void updateSQLXML(final int columnIndex, final @Nullable SQLXML xmlObject) throws SQLException {
         resultSet.updateSQLXML(columnIndex, xmlObject);
     }
 
@@ -2195,7 +2200,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if an error occurs while updating the SQLXML value or if the ResultSet is in read-only mode.
      */
     @Override
-    public void updateSQLXML(final String columnLabel, final SQLXML xmlObject) throws SQLException {
+    public void updateSQLXML(final String columnLabel, final @Nullable SQLXML xmlObject) throws SQLException {
         resultSet.updateSQLXML(columnLabel, xmlObject);
     }
 
@@ -2209,7 +2214,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public void updateNCharacterStream(final int columnIndex, final Reader x, final long length) throws SQLException {
+    public void updateNCharacterStream(final int columnIndex, final @Nullable Reader x, final long length) throws SQLException {
         resultSet.updateNCharacterStream(columnIndex, x, length);
     }
 
@@ -2223,7 +2228,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is invalid
      */
     @Override
-    public void updateNCharacterStream(final String columnLabel, final Reader reader, final long length) throws SQLException {
+    public void updateNCharacterStream(final String columnLabel, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateNCharacterStream(columnLabel, reader, length);
     }
 
@@ -2236,7 +2241,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the result set is in a read-only mode
      */
     @Override
-    public void updateNCharacterStream(final int columnIndex, final Reader x) throws SQLException {
+    public void updateNCharacterStream(final int columnIndex, final @Nullable Reader x) throws SQLException {
         resultSet.updateNCharacterStream(columnIndex, x);
     }
 
@@ -2250,7 +2255,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is invalid.
      */
     @Override
-    public void updateNCharacterStream(final String columnLabel, final Reader reader) throws SQLException {
+    public void updateNCharacterStream(final String columnLabel, final @Nullable Reader reader) throws SQLException {
         resultSet.updateNCharacterStream(columnLabel, reader);
     }
 
@@ -2266,7 +2271,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      index is invalid
      */
     @Override
-    public void updateBlob(final int columnIndex, final InputStream inputStream, final long length) throws SQLException {
+    public void updateBlob(final int columnIndex, final @Nullable InputStream inputStream, final long length) throws SQLException {
         resultSet.updateBlob(columnIndex, inputStream, length);
     }
 
@@ -2279,7 +2284,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is invalid
      */
     @Override
-    public void updateBlob(final String columnLabel, final InputStream inputStream, final long length) throws SQLException {
+    public void updateBlob(final String columnLabel, final @Nullable InputStream inputStream, final long length) throws SQLException {
         resultSet.updateBlob(columnLabel, inputStream, length);
     }
 
@@ -2293,7 +2298,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if this method is called on a closed result set
      */
     @Override
-    public void updateBlob(final int columnIndex, final InputStream inputStream) throws SQLException {
+    public void updateBlob(final int columnIndex, final @Nullable InputStream inputStream) throws SQLException {
         resultSet.updateBlob(columnIndex, inputStream);
     }
 
@@ -2307,13 +2312,13 @@ public class TrimmingResultSet implements ResultSet {
      *                      columnLabel is not valid
      */
     @Override
-    public void updateBlob(final String columnLabel, final InputStream inputStream) throws SQLException {
+    public void updateBlob(final String columnLabel, final @Nullable InputStream inputStream) throws SQLException {
         resultSet.updateBlob(columnLabel, inputStream);
     }
 
     /** {@inheritDoc} */
     @Override
-    public void updateClob(final int columnIndex, final Reader reader, final long length) throws SQLException {
+    public void updateClob(final int columnIndex, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateClob(columnIndex, reader, length);
     }
 
@@ -2331,7 +2336,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the length specified is invalid
      */
     @Override
-    public void updateClob(final String columnLabel, final Reader reader, final long length) throws SQLException {
+    public void updateClob(final String columnLabel, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateClob(columnLabel, reader, length);
     }
 
@@ -2344,7 +2349,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column index is invalid
      */
     @Override
-    public void updateClob(final int columnIndex, final Reader reader) throws SQLException {
+    public void updateClob(final int columnIndex, final @Nullable Reader reader) throws SQLException {
         resultSet.updateClob(columnIndex, reader);
     }
 
@@ -2356,7 +2361,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public void updateClob(final String columnLabel, final Reader reader) throws SQLException {
+    public void updateClob(final String columnLabel, final @Nullable Reader reader) throws SQLException {
         resultSet.updateClob(columnLabel, reader);
     }
 
@@ -2371,7 +2376,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      called on a closed ResultSet
      */
     @Override
-    public void updateNClob(final int columnIndex, final Reader reader, final long length) throws SQLException {
+    public void updateNClob(final int columnIndex, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateNClob(columnIndex, reader, length);
     }
 
@@ -2385,7 +2390,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnLabel is not valid
      */
     @Override
-    public void updateNClob(final String columnLabel, final Reader reader, final long length) throws SQLException {
+    public void updateNClob(final String columnLabel, final @Nullable Reader reader, final long length) throws SQLException {
         resultSet.updateNClob(columnLabel, reader, length);
     }
 
@@ -2400,7 +2405,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      a closed ResultSet
      */
     @Override
-    public void updateNClob(final int columnIndex, final Reader reader) throws SQLException {
+    public void updateNClob(final int columnIndex, final @Nullable Reader reader) throws SQLException {
         resultSet.updateNClob(columnIndex, reader);
     }
 
@@ -2413,7 +2418,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the Reader object is null
      */
     @Override
-    public void updateNClob(final String columnLabel, final Reader reader) throws SQLException {
+    public void updateNClob(final String columnLabel, final @Nullable Reader reader) throws SQLException {
         resultSet.updateNClob(columnLabel, reader);
     }
 
@@ -2427,26 +2432,26 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or this method is called on a closed result set
      */
     @Override
-    public <T> T getObject(final int columnIndex, final Class<T> type) throws SQLException {
+    public <T> @Nullable T getObject(final int columnIndex, final Class<T> type) throws SQLException {
         return resultSet.getObject(columnIndex, type);
     }
 
     /** {@inheritDoc} */
     @Override
-    public <T> T getObject(final String columnLabel, final Class<T> type) throws SQLException {
+    public <T> @Nullable T getObject(final String columnLabel, final Class<T> type) throws SQLException {
         return resultSet.getObject(columnLabel, type);
     }
 
     /** {@inheritDoc} */
     @Override
-    public void updateObject(final int columnIndex, final Object x, final SQLType targetSqlType, final int scaleOrLength)
+    public void updateObject(final int columnIndex, final @Nullable Object x, final SQLType targetSqlType, final int scaleOrLength)
             throws SQLException {
         resultSet.updateObject(columnIndex, x, targetSqlType, scaleOrLength);
     }
 
     /** {@inheritDoc} */
     @Override
-    public void updateObject(final String columnLabel, final Object x, final SQLType targetSqlType, final int scaleOrLength)
+    public void updateObject(final String columnLabel, final @Nullable Object x, final SQLType targetSqlType, final int scaleOrLength)
             throws SQLException {
         resultSet.updateObject(columnLabel, x, targetSqlType, scaleOrLength);
     }
@@ -2463,7 +2468,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      parameters are invalid
      */
     @Override
-    public void updateObject(final int columnIndex, final Object x, final SQLType targetSqlType) throws SQLException {
+    public void updateObject(final int columnIndex, final @Nullable Object x, final SQLType targetSqlType) throws SQLException {
         resultSet.updateObject(columnIndex, x, targetSqlType);
     }
 
@@ -2478,7 +2483,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or if the columnLabel is not valid
      */
     @Override
-    public void updateObject(final String columnLabel, final Object x, final SQLType targetSqlType) throws SQLException {
+    public void updateObject(final String columnLabel, final @Nullable Object x, final SQLType targetSqlType) throws SQLException {
         resultSet.updateObject(columnLabel, x, targetSqlType);
     }
 
@@ -2491,7 +2496,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid.
      */
     @Override
-    public void updateAsciiStream(final int columnIndex, final InputStream x) throws SQLException {
+    public void updateAsciiStream(final int columnIndex, final @Nullable InputStream x) throws SQLException {
         resultSet.updateAsciiStream(columnIndex, x);
     }
 
@@ -2506,7 +2511,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      that does not permit the update
      */
     @Override
-    public void updateBinaryStream(final int columnIndex, final InputStream x) throws SQLException {
+    public void updateBinaryStream(final int columnIndex, final @Nullable InputStream x) throws SQLException {
         resultSet.updateBinaryStream(columnIndex, x);
     }
 
@@ -2519,7 +2524,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the columnIndex is invalid
      */
     @Override
-    public void updateCharacterStream(final int columnIndex, final Reader x) throws SQLException {
+    public void updateCharacterStream(final int columnIndex, final @Nullable Reader x) throws SQLException {
         resultSet.updateCharacterStream(columnIndex, x);
     }
 
@@ -2535,7 +2540,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if the ResultSet concurrency is CONCUR_READ_ONLY
      */
     @Override
-    public void updateAsciiStream(final String columnLabel, final InputStream x) throws SQLException {
+    public void updateAsciiStream(final String columnLabel, final @Nullable InputStream x) throws SQLException {
         resultSet.updateAsciiStream(columnLabel, x);
     }
 
@@ -2548,7 +2553,7 @@ public class TrimmingResultSet implements ResultSet {
      * @throws SQLException if a database access error occurs or the column label is not valid.
      */
     @Override
-    public void updateBinaryStream(final String columnLabel, final InputStream x) throws SQLException {
+    public void updateBinaryStream(final String columnLabel, final @Nullable InputStream x) throws SQLException {
         resultSet.updateBinaryStream(columnLabel, x);
     }
 
@@ -2562,19 +2567,19 @@ public class TrimmingResultSet implements ResultSet {
      *                      or the columnLabel is invalid
      */
     @Override
-    public void updateCharacterStream(final String columnLabel, final Reader reader) throws SQLException {
+    public void updateCharacterStream(final String columnLabel, final @Nullable Reader reader) throws SQLException {
         resultSet.updateCharacterStream(columnLabel, reader);
     }
 
     /** {@inheritDoc} */
     @Override
-    public URL getURL(final int columnIndex) throws SQLException {
+    public @Nullable URL getURL(final int columnIndex) throws SQLException {
         return resultSet.getURL(columnIndex);
     }
 
     /** {@inheritDoc} */
     @Override
-    public URL getURL(final String columnLabel) throws SQLException {
+    public @Nullable URL getURL(final String columnLabel) throws SQLException {
         return resultSet.getURL(columnLabel);
     }
 
@@ -2591,7 +2596,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      is called on a closed result set
      */
     @Override
-    public void updateRef(final int columnIndex, final Ref x) throws SQLException {
+    public void updateRef(final int columnIndex, final @Nullable Ref x) throws SQLException {
         resultSet.updateRef(columnIndex, x);
     }
 
@@ -2605,7 +2610,7 @@ public class TrimmingResultSet implements ResultSet {
      *                      or if this method is called on a non-updatable ResultSet
      */
     @Override
-    public void updateRef(final String columnLabel, final Ref x) throws SQLException {
+    public void updateRef(final String columnLabel, final @Nullable Ref x) throws SQLException {
         resultSet.updateRef(columnLabel, x);
     }
 

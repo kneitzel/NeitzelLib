@@ -1,5 +1,7 @@
 package de.neitzel.core.image;
 
+import org.jspecify.annotations.Nullable;
+
 import lombok.extern.slf4j.Slf4j;
 
 import javax.imageio.ImageIO;
@@ -85,7 +87,7 @@ public class ImageScaler {
      * @param enforceSize        A flag indicating whether to enforce the exact scaled dimensions. If false, the resulting image retains its aspect ratio.
      * @return An InputStream representing the scaled image, or null if the operation fails or the input image is invalid.
      */
-    public static InputStream scaledImage(final byte[] originalImageBytes, final int width, final int height, final boolean enforceSize) {
+    public static @Nullable InputStream scaledImage(final byte @Nullable [] originalImageBytes, final int width, final int height, final boolean enforceSize) {
         // Get the scaled image.
         byte[] bytes = createScaledImage(originalImageBytes, width, height, enforceSize);
 
@@ -111,7 +113,7 @@ public class ImageScaler {
      *                           If false, the image will retain its aspect ratio without empty borders.
      * @return A byte array representing the scaled image, or null if the operation failed or the input was invalid.
      */
-    public static byte[] createScaledImage(final byte[] originalImageBytes, final int width, final int height, final boolean enforceSize) {
+    public static byte @Nullable [] createScaledImage(final byte @Nullable [] originalImageBytes, final int width, final int height, final boolean enforceSize) {
         // Validation
         if (originalImageBytes == null) return null;
         if (originalImageBytes.length == 0) return null;
@@ -142,7 +144,7 @@ public class ImageScaler {
      *                      dimensions. If true, the image may include transparent areas to maintain the aspect ratio.
      * @return A byte array representing the scaled image, or null if the scaling operation fails or the input image is invalid.
      */
-    protected static byte[] createScaledImage(final BufferedImage originalImage, final int width, final int height, final boolean enforceSize) {
+    protected static byte @Nullable [] createScaledImage(final @Nullable BufferedImage originalImage, final int width, final int height, final boolean enforceSize) {
         // Validation
         if (originalImage == null || width <= 0 || height <= 0) return null;
 

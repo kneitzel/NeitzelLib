@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -14,13 +16,13 @@ public class StopWatch {
      * Represents the starting time of the stopwatch. This variable is set when the stopwatch is started and is used to calculate the elapsed
      * duration between the start and the stop or the current time.
      */
-    private Instant startTime;
+    private @Nullable Instant startTime;
 
     /**
      * Represents the stopping time of the stopwatch. This variable is set when the stopwatch is stopped and is used to calculate the elapsed
      * duration between the start and stop times.
      */
-    private Instant stopTime;
+    private @Nullable Instant stopTime;
 
     /**
      * Creates a new StopWatch instance in the reset state.

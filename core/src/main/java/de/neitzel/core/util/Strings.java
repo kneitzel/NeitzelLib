@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import lombok.NonNull;
 
 import java.util.Map;
@@ -46,7 +48,7 @@ public class Strings {
      * environment variable values. If no placeholders are found,
      * the original string is returned.
      */
-    public static String expandEnvironmentVariables(String text) {
+    public static @Nullable String expandEnvironmentVariables(@Nullable String text) {
         if (text == null) return null;
         for (Map.Entry<String, String> entry : environmentVariables.entrySet()) {
             String key = entry.getKey();
@@ -62,7 +64,7 @@ public class Strings {
      * @param string the string to be checked for nullity or emptiness.
      * @return true if the string is null or has a length of 0; false otherwise.
      */
-    public static boolean isNullOrEmpty(final String string) {
+    public static boolean isNullOrEmpty(final @Nullable String string) {
         return (string == null || string.length() == 0);
     }
 
@@ -149,7 +151,7 @@ public class Strings {
      * @return The original string if its length is less than or equal to maxLength,
      * otherwise a truncated version of the string up to maxLength characters.
      */
-    public static String limitCharNumber(final String original, final int maxLength) {
+    public static @Nullable String limitCharNumber(final @Nullable String original, final int maxLength) {
         if (original == null || original.length() <= maxLength) return original;
 
         return original.substring(0, maxLength);

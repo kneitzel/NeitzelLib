@@ -1,6 +1,5 @@
 package de.neitzel.core.commandline;
 
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Iterator;
@@ -12,7 +11,6 @@ import java.util.NoSuchElementException;
  * Use {@link #hasNext()} to distinguish a null element from exhaustion.
  * Check the element itself before dereferencing it.
  */
-@NullMarked
 public class ArgumentProvider implements Iterator<@Nullable String> {
 
     /** The caller's array, or an empty array when none was supplied. */

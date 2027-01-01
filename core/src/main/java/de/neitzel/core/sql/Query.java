@@ -1,5 +1,7 @@
 package de.neitzel.core.sql;
 
+import org.jspecify.annotations.Nullable;
+
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,11 +27,11 @@ import lombok.extern.slf4j.Slf4j;
  * The class supports parameterized queries, allows loading queries from resources,
  * and facilitates streaming of result sets.
  *
- * @param <T> The type of the objects returned by the query.
+ * @param <T> The row type, including null if the row factory can return null.
  */
 @RequiredArgsConstructor
 @Slf4j
-public class Query<T> {
+public class Query<T extends @Nullable Object> {
 
     /**
      * A factory function that extracts an Integer from the first column of a given ResultSet.
@@ -66,13 +68,13 @@ public class Query<T> {
      * The input parameter is a {@link ResultSet}, which provides access to database query results.
      * The resulting output is an instance of type T created based on the data in the provided ResultSet.
      */
-    private Function<ResultSet, T> factory;
+    private @Nullable Function<ResultSet, T> factory;
 
     /**
      * Represents the text of a query.
      * This variable stores the query string used for processing or execution purposes within the application.
      */
-    private String queryText;
+    private @Nullable String queryText;
 
     /**
      * Executes the given SQL query using the provided database connection.
@@ -149,7 +151,7 @@ public class Query<T> {
      * @return the updated Query instance with the modified query text
      */
     public Query<T> replace(final String placeholder, final String value) {
-        this.queryText = this.queryText.replace(placeholder, value);
+        this.queryText = Objects.requireNonNull(this.queryText, "query text").replace(placeholder, value);
         log.info("query text: {}", this.queryText);
         return this;
     }
@@ -160,10 +162,10 @@ public class Query<T> {
      * @param index  The position of the parameter in the query starting from 1.
      * @param value  The value of the parameter to be set.
      * @param setter A TriSqlFunction that defines how to set the parameter in the PreparedStatement.
-     * @param <X>    The type of the parameter value.
+     * @param <X>    The parameter type, which may include null if the setter accepts it.
      * @return The current query instance for method chaining.
      */
-    public <X> Query<T> addParameter(final int index, final X value, final TriSqlFunction<PreparedStatement, Integer, X> setter) {
+    public <X extends @Nullable Object> Query<T> addParameter(final int index, final X value, final TriSqlFunction<PreparedStatement, Integer, X> setter) {
         parameterSetters.add(ps -> setter.apply(ps, index, value));
         return this;
     }
@@ -196,11 +198,11 @@ public class Query<T> {
      * The stream will be automatically closed when the handler finishes execution or throws an exception.
      *
      * @param handler a function which receives a {@code Stream<T>} and processes it, returning a result of type {@code R}.
-     * @param <R>     the type of the result produced by the handler.
+     * @param <R>     the result type, which may include null when the handler returns null.
      * @return the result returned by the handler after processing the stream.
      * @throws SQLException if an SQL error occurs during the creation or handling of the stream.
      */
-    public <R> R withStream(Function<Stream<T>, R> handler) throws SQLException {
+    public <R extends @Nullable Object> R withStream(Function<Stream<T>, R> handler) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(queryText)) {
             bindParameters(statement);
             try (ResultSet rows = statement.executeQuery();
@@ -218,7 +220,7 @@ public class Query<T> {
      * @param factory a {@link Function} that maps rows of the {@link ResultSet} to objects of type T
      * @return a {@link Stream} of objects of type T created from the {@code ResultSet} rows
      */
-    private Stream<T> streamFromResultSet(final ResultSet rs, final Function<ResultSet, T> factory) {
+    private Stream<T> streamFromResultSet(final ResultSet rs, final @Nullable Function<ResultSet, T> factory) {
         Iterator<T> iterator = new Iterator<>() {
             /**
              * Whether this iterator has already looked ahead in the {@link ResultSet}.
@@ -263,7 +265,7 @@ public class Query<T> {
                     throw new NoSuchElementException();
                 }
                 hasNextChecked = false;
-                return factory.apply(rs);
+                return Objects.requireNonNull(factory, "row factory").apply(rs);
             }
         };
         Spliterator<T> spliterator = Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED);
@@ -280,7 +282,7 @@ public class Query<T> {
      * @param <V> the type of the third input to the operation
      */
     @FunctionalInterface
-    public interface TriSqlFunction<T, U, V> {
+    public interface TriSqlFunction<T, U, V extends @Nullable Object> {
 
         /**
          * Executes an operation on three input arguments and allows for the operation to throw

@@ -19,6 +19,7 @@ class ForegroundDetectorTest {
             var snapshot = detector.snapshot();
             assertFalse(snapshot.focusAvailable());
             assertNull(snapshot.application());
+            assertNull(snapshot.window());
             assertTrue(snapshot.limitation().contains("Wayland"));
             assertFalse(detector.inventory().available());
         }
