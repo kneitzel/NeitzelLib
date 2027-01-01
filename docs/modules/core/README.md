@@ -45,23 +45,29 @@ store it locally and check the value before dereferencing it.
 | sql | JDBC getters can return null for SQL NULL. Check the mapped value even when the row exists. |
 | util | Expansion and truncation preserve null input. Array membership accepts nullable elements. |
 
-Run these commands from the repository root with JDK 25 and Python 3 on Linux.
+Run `./mvnw -pl core clean verify` from the repository root with JDK 25.
+The standard Maven compiler runs NullAway through Error Prone for marked code
+in both source and test compilation. The full reactor uses the same settings
+for core. No profile or Python installation is needed for either build.
+If a diagnostic flags a nullable result, check the contract and handle the
+absent case before using the value.
 
-```sh
-./mvnw -pl core clean verify
-./mvnw -pl core -Pnullaway clean verify
-python3 scripts/check-core-nullaway.py
-./mvnw -pl core -Pnullaway dependency:tree -Dscope=runtime
-```
+To verify the build configuration independently on Linux, run
+`python3 scripts/check-core-nullaway.py`. The [check](../../../scripts/check-core-nullaway.py)
+first copies the reactor POMs and core sources to a temporary directory.
+An unchecked call to `provider.peek().length()` must fail in `clean compile`
+with a NullAway diagnostic. The same code with a local null guard must compile.
 
-The optional profile runs NullAway through Error Prone on marked code only.
-The [consumer check](../../../scripts/check-core-nullaway.py) runs a clean verification
-build with the profile and stages the JAR and POMs in a temporary Maven repository.
-It must report both the unchecked `peek()` after `hasNext()` and the unchecked
-`Snapshot.window()`, then compile both guarded expressions.
-JSpecify reaches consumers through core. Neither compiler tool belongs on the
-runtime path. This check covers the return value across the JAR boundary.
-It does not establish full generic type safety.
+After removing the probe, the script builds a fresh JAR in the isolated copy
+and stages it in a temporary Maven repository. The checkout’s build output
+is left untouched.
+A separate consumer can compile without NullAway. After explicitly enabling
+the checker, the consumer must get diagnostics for unchecked `peek()` and
+`Snapshot.window()` calls and compile successfully with both guards in place.
+These examples exercise specific contracts across the JAR boundary.
+
+Use `./mvnw -pl core dependency:tree -Dscope=runtime` to confirm that JSpecify
+reaches consumers and that neither compiler tool is a runtime dependency.
 
 `Configuration.load` resolves a relative file in the working directory first. When absent, it also checks beside the defining artifact if the class loader has a local origin. `FileUtils` selects the reader before the values are merged. `Query` binds statement parameters and scopes stream consumption to its handler. Image fitting uses Java desktop image types. Native foreground detection is optional and environment dependent.
 
@@ -91,7 +97,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 | CORE-08 | [XmlUtils](../../../core/src/main/java/de/neitzel/core/util/XmlUtils.java#L231) | [XmlAndFileReaderTest](../../../core/src/test/java/de/neitzel/core/util/XmlAndFileReaderTest.java#L28-L33) | The check does not validate an application schema. |
 | CORE-09 | [FileUtils](../../../core/src/main/java/de/neitzel/core/io/FileUtils.java#L305) | [FileUtilsEncodingTest](../../../core/src/test/java/de/neitzel/core/io/FileUtilsEncodingTest.java#L54-L79) | Compare the explicit fallback with auto-detection. |
 | CORE-10 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L151) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19-L66) | Check the index and absence of callbacks on invalid input. |
-| CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) · [Consumer](../../../scripts/check-core-nullaway.py#L74) | Check package annotations and guarded access from another project. |
+| CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) · [Compiler and consumer](../../../scripts/check-core-nullaway.py#L70) | Check package annotations, the standard build and guarded access from another project. |
 
 ## Further reading
 
