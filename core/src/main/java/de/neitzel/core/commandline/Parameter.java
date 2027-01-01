@@ -1,5 +1,7 @@
 package de.neitzel.core.commandline;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -18,6 +20,9 @@ import lombok.Setter;
  * <p>
  * This class is intended to be used as part of a command-line parser, enabling
  * structured handling of arguments provided via the command line.
+ * The no-argument constructor leaves reference fields unset. Before registration,
+ * supply a name and an alias list (possibly empty). Supply a callback for
+ * non-help options. The builder supplies an empty alias list by default.
  */
 @Builder
 @Getter
@@ -36,7 +41,7 @@ public class Parameter {
      * @return primary case-insensitive command-line option name
      * @param name primary case-insensitive command-line option name
      */
-    private String name;
+    private @Nullable String name;
 
     /**
      * Specifies the minimum number of values required for this parameter.
@@ -89,7 +94,7 @@ public class Parameter {
      * @return a concise, human-readable description of the parameter's purpose and functionality
      * @param shortDescription a concise, human-readable description of the parameter's purpose and functionality
      */
-    private String shortDescription;
+    private @Nullable String shortDescription;
 
     /**
      * A detailed, extended description of the parameter's purpose and usage.
@@ -101,7 +106,7 @@ public class Parameter {
      * @return a detailed, extended description of the parameter's purpose and usage
      * @param longDescription a detailed, extended description of the parameter's purpose and usage
      */
-    private String longDescription;
+    private @Nullable String longDescription;
 
     /**
      * A callback function that processes a list of string arguments for a specific parameter.
@@ -119,7 +124,7 @@ public class Parameter {
      * @return callback invoked when the event occurs
      * @param callback callback invoked when the event occurs
      */
-    private Consumer<List<String>> callback;
+    private @Nullable Consumer<List<String>> callback;
 
     /**
      * Indicates whether the parameter is designated as the help command.
@@ -169,7 +174,7 @@ public class Parameter {
      * @return a list of alias names associated with a parameter
      * @param aliasList a list of alias names associated with a parameter
      */
-    private List<String> aliasList;
+    private @Nullable List<String> aliasList;
 
     /**
      * Represents a command-line parameter definition within the application.
@@ -201,7 +206,7 @@ public class Parameter {
     public static class ParameterBuilder {
 
         /** Primary case-insensitive name matched by the parser. */
-        private String name;
+        private @Nullable String name;
 
         /** Minimum number of values accepted for each occurrence. */
         private int minNumberValues;
@@ -213,13 +218,13 @@ public class Parameter {
         private boolean multipleEntries;
 
         /** Summary shown in the usage listing. */
-        private String shortDescription;
+        private @Nullable String shortDescription;
 
         /** Detailed description shown in option help. */
-        private String longDescription;
+        private @Nullable String longDescription;
 
         /** Handler invoked with the parsed option values. */
-        private Consumer<List<String>> callback;
+        private @Nullable Consumer<List<String>> callback;
 
         /** Whether this option serves as the help command. */
         private boolean isHelpCommand;
@@ -228,8 +233,53 @@ public class Parameter {
         private boolean isDefaultParameter;
 
 
+        // Lombok would copy @Nullable from both the model and the builder field.
+        /**
+         * Sets the primary name while configuring the parameter.
+         *
+         * @param name primary name, or null to clear it
+         * @return this builder
+         */
+        public ParameterBuilder name(@Nullable String name) {
+            this.name = name;
+            return this;
+        }
+
+        /**
+         * Sets the usage summary while configuring the parameter.
+         *
+         * @param shortDescription usage summary, or null to clear it
+         * @return this builder
+         */
+        public ParameterBuilder shortDescription(@Nullable String shortDescription) {
+            this.shortDescription = shortDescription;
+            return this;
+        }
+
+        /**
+         * Sets the detailed help while configuring the parameter.
+         *
+         * @param longDescription detailed help, or null to clear it
+         * @return this builder
+         */
+        public ParameterBuilder longDescription(@Nullable String longDescription) {
+            this.longDescription = longDescription;
+            return this;
+        }
+
+        /**
+         * Sets the option handler while configuring the parameter.
+         *
+         * @param callback option handler, or null to clear it
+         * @return this builder
+         */
+        public ParameterBuilder callback(@Nullable Consumer<List<String>> callback) {
+            this.callback = callback;
+            return this;
+        }
+
         /** Alias names accumulated in insertion order. */
-        private ArrayList<String> aliasList;
+        private @Nullable ArrayList<String> aliasList;
 
         /** Creates a builder with the default parameter settings. */
         ParameterBuilder() {
@@ -277,10 +327,11 @@ public class Parameter {
          * @return a new parameter
          */
         public Parameter build() {
-            List<String> aliases = switch (aliasList == null ? 0 : aliasList.size()) {
+            List<String> values = aliasList == null ? Collections.emptyList() : aliasList;
+            List<String> aliases = switch (values.size()) {
                 case 0 -> Collections.emptyList();
-                case 1 -> Collections.singletonList(aliasList.getFirst());
-                default -> Collections.unmodifiableList(new ArrayList<>(aliasList));
+                case 1 -> Collections.singletonList(values.getFirst());
+                default -> Collections.unmodifiableList(new ArrayList<>(values));
             };
             return new Parameter(name, minNumberValues, maxNumberValues, multipleEntries,
                     shortDescription, longDescription, callback, isHelpCommand, isDefaultParameter,

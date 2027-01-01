@@ -1,5 +1,7 @@
 package de.neitzel.core.desktop;
 
+import org.jspecify.annotations.Nullable;
+
 import com.sun.jna.*;
 import com.sun.jna.ptr.PointerByReference;
 import java.util.ArrayList;
@@ -36,7 +38,7 @@ final class MacForegroundDetector implements ForegroundDetector {
          * @param encoding character encoding used for the supplied bytes
          * @return native reference to the newly allocated string
          */
-        Pointer CFStringCreateWithCString(Pointer allocator, String value, int encoding);
+        @Nullable Pointer CFStringCreateWithCString(@Nullable Pointer allocator, String value, int encoding);
         /**
          * Copies a Core Foundation string into the supplied native buffer.
          *
@@ -103,7 +105,7 @@ final class MacForegroundDetector implements ForegroundDetector {
          * @param pid operating-system process identifier at observation time
          * @return an owned application {@code AXUIElementRef} that the caller must release
          */
-        Pointer AXUIElementCreateApplication(int pid);
+        @Nullable Pointer AXUIElementCreateApplication(int pid);
         /**
          * Bounds how long an Accessibility request to the target may block.
          *
@@ -145,7 +147,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param args native message arguments following the receiver and selector
      * @return native result of dispatching the selector
      */
-    private Pointer send(Pointer target, String method, Object... args) { return message.invokePointer(arguments(target, method, args)); }
+    private @Nullable Pointer send(@Nullable Pointer target, String method, Object... args) { return message.invokePointer(arguments(target, method, args)); }
     /**
      * Converts an Objective-C numeric result to its Java representation.
      *
@@ -153,7 +155,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param method Objective-C selector name to dispatch
      * @return numeric return value of the native message
      */
-    private long number(Pointer target, String method) { return message.invokeLong(arguments(target, method)); }
+    private long number(@Nullable Pointer target, String method) { return message.invokeLong(arguments(target, method)); }
     /**
      * Prepares native message arguments for the Objective-C runtime.
      *
@@ -162,8 +164,8 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param args native message arguments following the receiver and selector
      * @return native call arguments starting with the receiver and selector
      */
-    private Object[] arguments(Pointer target, String method, Object... args) {
-        Object[] all = new Object[args.length + 2]; all[0] = target; all[1] = selector(method); System.arraycopy(args, 0, all, 2, args.length); return all;
+    private @Nullable Object[] arguments(@Nullable Pointer target, String method, Object... args) {
+        @Nullable Object[] all = new @Nullable Object[args.length + 2]; all[0] = target; all[1] = selector(method); System.arraycopy(args, 0, all, 2, args.length); return all;
     }
     /**
      * Converts the native string result for use in an observation.
@@ -171,7 +173,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param value native string object whose UTF-8 representation is requested
      * @return decoded text, or null if the object or its UTF-8 representation is unavailable
      */
-    private String string(Pointer value) {
+    private @Nullable String string(@Nullable Pointer value) {
         if (value == null) return null;
         Pointer bytes = send(value, "UTF8String"); return bytes == null ? null : bytes.getString(0, "UTF-8");
     }
@@ -180,20 +182,20 @@ final class MacForegroundDetector implements ForegroundDetector {
      *
      * @return an autorelease pool for the native observation
      */
-    private Pointer pool() { return send(send(cls("NSAutoreleasePool"), "alloc"), "init"); }
+    private @Nullable Pointer pool() { return send(send(cls("NSAutoreleasePool"), "alloc"), "init"); }
     /**
      * Drains the observation's Objective-C autorelease pool.
      *
      * @param pool autorelease pool to drain after the native observation
      */
-    private void releasePool(Pointer pool) { message.invokeVoid(arguments(pool, "drain")); }
+    private void releasePool(@Nullable Pointer pool) { message.invokeVoid(arguments(pool, "drain")); }
     /**
      * Converts a running application into a stable identity and transient process details.
      *
      * @param app JNA pointer to the observed {@code NSRunningApplication}, or null
      * @return observed application identity, or null if the process has no usable bundle identifier
      */
-    private Application application(Pointer app) {
+    private @Nullable Application application(@Nullable Pointer app) {
         if (app == null) return null;
         String identity = string(send(app, "bundleIdentifier"));
         if (identity == null || identity.isBlank()) return null;
@@ -207,8 +209,9 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param name Accessibility attribute name, such as {@code AXTitle}
      * @return owned Core Foundation reference to release after use, or null if the request fails
      */
-    private Pointer attribute(Pointer element, String name) {
+    private @Nullable Pointer attribute(Pointer element, String name) {
         Pointer key = cf.CFStringCreateWithCString(null, name, UTF8);
+        if (key == null) return null;
         try {
             PointerByReference result = new PointerByReference();
             return ax.AXUIElementCopyAttributeValue(element, key, result) == 0 ? result.getValue() : null;
@@ -221,7 +224,7 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @return decoded window title, or null when the attribute is unavailable, is not a string,
      *         or cannot be copied into the UTF-8 buffer
      */
-    private String title(Pointer element) {
+    private @Nullable String title(Pointer element) {
         Pointer value = attribute(element, "AXTitle");
         if (value == null) return null;
         try {
@@ -236,9 +239,10 @@ final class MacForegroundDetector implements ForegroundDetector {
      * @param app observed application whose process identifier selects the Accessibility element
      * @return focused window, or null if the application, permission or focused window is unavailable
      */
-    private Window focusedWindow(Application app) {
+    private @Nullable Window focusedWindow(@Nullable Application app) {
         if (app == null || ax.AXIsProcessTrusted() == 0) return null;
         Pointer element = ax.AXUIElementCreateApplication((int)app.processId());
+        if (element == null) return null;
         try {
             ax.AXUIElementSetMessagingTimeout(element, .10f);
             Pointer window = attribute(element, "AXFocusedWindow");
@@ -283,6 +287,7 @@ final class MacForegroundDetector implements ForegroundDetector {
                 Application app = application(nativeApp); if (app == null) continue; apps.add(app);
                 if (!trusted) continue;
                 Pointer element = ax.AXUIElementCreateApplication((int)app.processId());
+                if (element == null) continue;
                 try {
                     ax.AXUIElementSetMessagingTimeout(element, .05f);
                     Pointer values = attribute(element, "AXWindows");

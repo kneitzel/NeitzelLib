@@ -1,5 +1,7 @@
 package de.neitzel.core.io;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,10 +35,10 @@ public class TempDirectory implements AutoCloseable {
      * The directory will have a prefix specified by the user and is intended
      * to serve as a temporary workspace during the runtime of the program.
      *
-     * @param prefix the prefix to be used for the name of the temporary directory
+     * @param prefix the name prefix, or null to use the file system default
      * @throws IOException if an I/O error occurs when creating the directory
      */
-    public TempDirectory(String prefix) throws IOException {
+    public TempDirectory(@Nullable String prefix) throws IOException {
         this.directory = Files.createTempDirectory(prefix);
     }
 

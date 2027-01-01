@@ -15,6 +15,15 @@ class ImageScalerTest {
     /** Creates the ImageScalerTest fixture. */
     ImageScalerTest() {}
 
+    /** Missing and empty image data produce neither encoded bytes nor a stream. */
+    @Test
+    void rejectsMissingImageData() {
+        for (byte[] bytes : new byte[][]{null, {}}) {
+            assertNull(ImageScaler.createScaledImage(bytes, 10, 10, false));
+            assertNull(ImageScaler.scaledImage(bytes, 10, 10, false));
+        }
+    }
+
     /** Verifies that the implementation fits without upscaling and composites transparency. */
     @Tag("CORE-04")
     @Test void fitsWithoutUpscalingAndCompositesTransparency() {

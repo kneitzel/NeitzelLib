@@ -1,5 +1,7 @@
 package de.neitzel.core.desktop;
 
+import org.jspecify.annotations.Nullable;
+
 import com.sun.jna.*;
 import com.sun.jna.ptr.IntByReference;
 import com.sun.jna.win32.StdCallLibrary;
@@ -23,7 +25,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param data source content used to construct the result
          * @return whether Windows should continue enumeration
          */
-        boolean invoke(Pointer window, Pointer data); }
+        boolean invoke(Pointer window, @Nullable Pointer data); }
     /** Maps the Windows APIs used to locate windows and their owning processes. */
     interface User32 extends StdCallLibrary {
         /**
@@ -31,7 +33,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          *
          * @return the native handle of the window in the foreground
          */
-        Pointer GetForegroundWindow();
+        @Nullable Pointer GetForegroundWindow();
         /**
          * Obtains the process identifier associated with a window handle.
          *
@@ -63,7 +65,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param data source content used to construct the result
          * @return whether the enumeration completed successfully
          */
-        boolean EnumWindows(WindowCallback callback, Pointer data);
+        boolean EnumWindows(WindowCallback callback, @Nullable Pointer data);
     }
     /** Maps the process-handle operations needed to resolve executable identities on Windows. */
     interface Kernel32 extends StdCallLibrary {
@@ -75,7 +77,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
          * @param pid operating-system process identifier at observation time
          * @return opened native handle, or a null handle on failure
          */
-        Pointer OpenProcess(int access, boolean inherit, int pid);
+        @Nullable Pointer OpenProcess(int access, boolean inherit, int pid);
         /**
          * Copies the full executable image path for a process into a wide-character buffer.
          *
@@ -105,7 +107,7 @@ final class WindowsForegroundDetector implements ForegroundDetector {
      * @param handle native resource identifier used by the operating system
      * @return the handle, owning process and available caption for a window
      */
-    private Window window(Pointer handle) {
+    private @Nullable Window window(@Nullable Pointer handle) {
         if (handle == null) return null;
         IntByReference pid = new IntByReference(); user.GetWindowThreadProcessId(handle, pid);
         Pointer process = kernel.OpenProcess(0x1000, false, pid.getValue());

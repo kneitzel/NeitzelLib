@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -76,7 +78,7 @@ public class XmlUtils {
      *              If null, an empty string will be used as the content.
      * @return the newly created XML element containing the specified value as a text node.
      */
-    public static Element createElement(final Document doc, final String name, final String value) {
+    public static Element createElement(final Document doc, final String name, final @Nullable String value) {
         log.debug("Creating a new element  " + name + " with value: " + value);
         Element element = doc.createElement(name);
 
@@ -95,7 +97,7 @@ public class XmlUtils {
      *              the element will have an empty text content.
      * @return The newly created Element object with the specified name and value.
      */
-    public static Element createElement(final Document doc, final String name, final Integer value) {
+    public static Element createElement(final Document doc, final String name, final @Nullable Integer value) {
         log.debug("Creating a new element  " + name + " with value: " + value);
         Element element = doc.createElement(name);
 
@@ -143,7 +145,7 @@ public class XmlUtils {
      * @param parent The parent element to which the new element will be appended. Must not be null.
      * @return The newly created and inserted element.
      */
-    public static Element createAndInsertElement(final Document doc, final String name, final String value, @NonNull final Element parent) {
+    public static Element createAndInsertElement(final Document doc, final String name, final @Nullable String value, @NonNull final Element parent) {
         log.debug("Creating a new element  " + name + " with value: " + value + " and adding it to a parent.");
         Element element = createElement(doc, name, value);
         parent.appendChild(element);
@@ -192,7 +194,7 @@ public class XmlUtils {
      * @param doc The XML Document to be formatted. Must not be null.
      * @return A formatted string representation of the XML document, or null if an error occurs during processing.
      */
-    public static String format(final Document doc) {
+    public static @Nullable String format(final Document doc) {
         try {
             TransformerFactory transformerFactory = TransformerFactory.newInstance();
             transformerFactory.setAttribute("indent-number", "4");

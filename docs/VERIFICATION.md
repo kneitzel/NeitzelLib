@@ -30,15 +30,20 @@ The HTTP metadata check exercises three rules and carries three tags.
 | --- | --- | --- | --- | --- |
 | CORE-01/A | Complete | `next()` throws `NoSuchElementException`. | [ArgumentProviderTest](../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L13) | — |
 | CORE-01/B | Complete | Repeated lookahead preserves a null element. Advancing consumes it and exposes the following string. | [ArgumentProviderTest](../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L25) | Null and empty arrays start exhausted. |
-| CORE-01/C | Complete | A marked consumer must guard the result of `peek()` even after `hasNext()`. | [Consumer check](../scripts/check-core-nullaway.py#L71) | Linux, JDK 25, [optional NullAway profile](modules/core/README.md#implementation), 1 January 2027. Parser is unmarked. |
-| CORE-02/A | Complete | The previously loaded `source` remains `explicit`. | [ConfigurationLocationTest](../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L32) | — |
-| CORE-03/A | Complete | The query closes the statement and result set when the handler returns. | [QueryContractTest](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L50) | — |
-| CORE-04/A | Complete | The result keeps its dimensions and composites transparent pixels onto the background. | [ImageScalerTest](../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L19) | — |
-| CORE-05/A | Complete | A system snapshot identifies the foreground application and the inventory contains applications. | [ForegroundDetectorTest.java](../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L62) | X11 with a controlled WM_CLASS. Requires native desktop tests. |
+| CORE-01/C | Complete | A marked consumer must guard the result of `peek()` even after `hasNext()`. | [Consumer check](../scripts/check-core-nullaway.py#L74) | Linux, JDK 25, [optional NullAway profile](modules/core/README.md#implementation), 1 January 2027. The parser separately validates all tokens. |
+| CORE-02/A | Complete | The previously loaded `source` remains `explicit`. | [ConfigurationLocationTest](../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L33) | — |
+| CORE-03/A | Complete | The query closes the statement and result set when the handler returns. | [QueryContractTest](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L68) | — |
+| CORE-04/A | Complete | The result keeps its dimensions and composites transparent pixels onto the background. | [ImageScalerTest](../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L28) | — |
+| CORE-05/A | Complete | A system snapshot identifies the foreground application and the inventory contains applications. | [ForegroundDetectorTest.java](../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L63) | X11 with a controlled WM_CLASS. Requires native desktop tests. |
 | CORE-06/A | Complete | Absolute overrides are honored and relative paths cannot redirect storage to the working directory. | [ApplicationDirectoriesTest](../core/src/test/java/de/neitzel/core/config/ApplicationDirectoriesTest.java#L21) | — |
-| CORE-07/A | Complete | Alias handling preserves the argument’s case. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L17) | — |
+| CORE-07/A | Complete | Alias handling preserves the argument’s case. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L69) | — |
 | CORE-08/A | Complete | The well-formedness check rejects the document. | [XmlAndFileReaderTest](../core/src/test/java/de/neitzel/core/util/XmlAndFileReaderTest.java#L26) | — |
 | CORE-09/A | Complete | The reader handles the mark when detecting the encoding. | [FileUtilsEncodingTest](../core/src/test/java/de/neitzel/core/io/FileUtilsEncodingTest.java#L52) | — |
+| CORE-10/A | Complete | Null tokens fail with their index before any callback. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19) | Flag, required, optional and default arguments. |
+| CORE-10/B | Complete | Missing and empty arrays dispatch nothing. An empty string remains a value. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L40) | — |
+| CORE-10/C | Complete | A callback cannot replace a later token in the validated sequence. | [ParserTest](../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L55) | — |
+| CORE-11/A | Complete | All eight packages expose the JSpecify default. | [NullContractTest](../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) | Package annotations inspected at runtime. |
+| CORE-11/B | Complete | NullAway rejects unchecked window access and accepts guarded access. | [Consumer check](../scripts/check-core-nullaway.py#L74) | Linux, JDK 25, optional profile. No native desktop required. |
 
 ### encryption
 

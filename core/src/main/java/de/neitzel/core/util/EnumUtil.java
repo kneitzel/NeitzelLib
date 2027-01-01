@@ -1,5 +1,7 @@
 package de.neitzel.core.util;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,7 +69,7 @@ public class EnumUtil {
      * @throws IllegalArgumentException if any of the flag names do not match the constants in the given Enum class.
      * @throws NullPointerException     if the clazz parameter is null.
      */
-    public static <T extends Enum<T>> List<T> parseFlags(final Class<T> clazz, final String flags) {
+    public static <T extends Enum<T>> List<T> parseFlags(final Class<T> clazz, final @Nullable String flags) {
         List<T> result = new ArrayList<>();
         if (flags != null) {
             for (String flag : flags.split("[,\\s]")) {

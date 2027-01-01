@@ -1,5 +1,7 @@
 package de.neitzel.core.config;
 
+import org.jspecify.annotations.Nullable;
+
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -51,7 +53,7 @@ public final class ApplicationDirectories {
      * @param fallback value used when the preferred choice is unavailable
      * @return absolute override when valid, otherwise the supplied fallback
      */
-    private static Path absoluteOverride(String override, Path fallback) {
+    private static Path absoluteOverride(@Nullable String override, Path fallback) {
         if (override == null || override.isBlank()) return fallback;
         Path path = Path.of(override);
         return path.isAbsolute() ? path : fallback;
