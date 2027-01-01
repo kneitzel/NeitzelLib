@@ -1,5 +1,6 @@
 [documentation]
 junit_sources = ["*/src/test/java/**/*.java"]
+check_sources = ["scripts/check-core-nullaway.py"]
 specification = "docs/SPECIFICATION.md"
 assessments = "docs/VERIFICATION.md"
 modules = "maven"
