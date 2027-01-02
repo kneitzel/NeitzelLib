@@ -293,7 +293,7 @@ an older application or a second window cannot silently replace a newer setup.
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | JSON-01 | Write an object with one excluded field. | The adapter omits that field from output and retains other fields. |
-| JSON-02 | Read a setup with a future format or unregistered codec. | Decoding rejects the unsupported input. |
+| JSON-02 | Read a setup with a stored format version and codec identifiers. | Only formats 1 and 2 reach schema validation. Format 2 requires grouping and format 1 uses the original schema. Decoding rejects unsupported versions and unregistered codecs. |
 | JSON-03 | Two processes try to replace the same stored revision. | At most one replacement succeeds. |
 
 ### fx

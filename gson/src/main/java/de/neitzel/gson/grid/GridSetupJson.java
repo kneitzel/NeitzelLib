@@ -165,7 +165,8 @@ public final class GridSetupJson {
             if (reader.peek() != JsonToken.END_DOCUMENT)
                 throw new IllegalArgumentException("Trailing JSON content");
             int format = integer(root, "formatVersion");
-            if (format == 1)
+            boolean requiresGrouping = GridSetupFormat.requiresGrouping(format);
+            if (!requiresGrouping)
                 keys(
                         root,
                         "formatVersion",
@@ -175,7 +176,7 @@ public final class GridSetupJson {
                         "sort",
                         "filters",
                         "page");
-            else if (format == 2)
+            else
                 keys(
                         root,
                         "formatVersion",
@@ -186,7 +187,6 @@ public final class GridSetupJson {
                         "filters",
                         "page",
                         "grouping");
-            else throw new IllegalArgumentException("Unsupported setup format version: " + format);
             List<GridSetup.ColumnState> columns = new ArrayList<>();
             for (var entry : array(root, "columns")) {
                 var c = object(entry);
@@ -253,7 +253,7 @@ public final class GridSetupJson {
                     sort,
                     filters,
                     page,
-                    format == 2 ? grouping(object(required(root, "grouping"))) : null);
+                    requiresGrouping ? grouping(object(required(root, "grouping"))) : null);
         } catch (IOException | IllegalStateException | ArithmeticException error) {
             throw new IllegalArgumentException("Invalid saved setup: " + error.getMessage(), error);
         }

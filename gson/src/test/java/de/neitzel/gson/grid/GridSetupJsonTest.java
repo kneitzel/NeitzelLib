@@ -168,4 +168,22 @@ class GridSetupJsonTest {
                         encoded.replace("explicit", "automatic")))
             assertThrows(IllegalArgumentException.class, () -> json.decode(invalid));
     }
+
+    /** Exercises both supported schemas and verifies that the version guard rejects a future one. */
+    @Tag("JSON-02")
+    @Test
+    void selectsSchemasOnlyForVersionsOneAndTwo() {
+        var json = new GridSetupJson();
+        var first = setup(new MissingFilter("x", false), new PageRequest.Paged(0, 50));
+        var second = new GridSetup(2, first.definitionId(), first.definitionVersion(),
+                first.columns(), first.sort(), first.filters(), first.page(),
+                new GroupingSetup(List.of("x"), List.of()));
+        assertEquals(first, json.decode(json.encode(first)));
+        String groupingFormat = json.encode(second);
+        assertEquals(second, json.decode(groupingFormat));
+
+        String future = groupingFormat.replace("\"formatVersion\": 2", "\"formatVersion\": 3");
+        var error = assertThrows(IllegalArgumentException.class, () -> json.decode(future));
+        assertEquals("Unsupported setup format version: 3", error.getMessage());
+    }
 }
