@@ -94,4 +94,16 @@ final class NullContractTest {
             assertTrue(Files.isDirectory(temporary.getDirectory()));
         }
     }
+    /** Truncation keeps the leading UTF-16 code units and returns fitting text by identity. */
+    @Tag("CORE-14")
+    @Test
+    void truncatesPrefixesByCodeUnit() {
+        String text = "prefix-suffix";
+        assertSame(text, Strings.truncate(text, text.length()));
+        assertSame(text, Strings.truncate(text, text.length() + 1));
+        assertEquals("prefix", Strings.truncate(text, 6));
+        assertEquals("", Strings.truncate(text, 0));
+        assertEquals("\uD83D", Strings.truncate("\uD83D\uDE00x", 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> Strings.truncate(text, -1));
+    }
 }
