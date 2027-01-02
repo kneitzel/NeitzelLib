@@ -320,6 +320,7 @@ class ProductGridDemoTest {
      *
      * @throws Exception if a fixture action fails or its result cannot be obtained
      */
+    @Tag("DESK-05")
     @Test
     void actualFxmlEditorsSourceSwitchSetupThemesAndCapabilityErrors() throws Exception {
         fx(
@@ -340,8 +341,20 @@ class ProductGridDemoTest {
                                     null),
                             editor.draft());
                     TextField field = (TextField) editor.view().lookup("#maximum");
+                    for (String value : List.of("0", "1.230", "9999999999.99")) {
+                        field.setText(value);
+                        var filter = assertInstanceOf(NumericFilter.class, editor.draft());
+                        assertEquals(NumericFilter.Operator.LESS_OR_EQUAL, filter.operator());
+                        assertEquals(new BigDecimal(value).setScale(2), filter.operand());
+                        assertTrue(editor.validationMessageProperty().get().isEmpty());
+                    }
+                    for (String value : List.of("-0.01", "10000000000.00")) {
+                        field.setText(value);
+                        assertThrows(IllegalArgumentException.class, editor::draft);
+                    }
                     field.setText("1.001");
                     assertFalse(editor.validationMessageProperty().get().isEmpty());
+                    assertThrows(ArithmeticException.class, editor::draft);
                     field.setText("1.0");
                     catalog.jdbc.validateFilter(editor.draft());
                     demo.grid.setFilters(List.of(editor.draft()));
