@@ -169,8 +169,9 @@ configuration string lookup returns a missing key's fallback as supplied.
 Expansion, quote removal and message formatting still apply in their
 respective derived operations.
 
-For membership in an integer array, a caller supplies a non-null array and
-an integer to `ArrayUtils.contains`. The search accepts an empty array, checks
+For membership in a `char[]`, `int[]` or `long[]` array, a caller supplies a
+non-null array and a matching primitive value to `ArrayUtils.contains`.
+The search accepts an empty array, checks
 through the last element and leaves the input unchanged.
 
 | ID | Starting state and action | Expected result |
@@ -189,7 +190,7 @@ through the last element and leaves the input unchanged.
 | CORE-12 | Register a command-line option, then edit its definition or attempt an invalid registration. | Later edits leave the registered option intact. Invalid definitions raise `IllegalArgumentException` before any name, alias or default mapping changes. |
 | CORE-13 | Execute with absent or blank SQL, stream without a row factory, or call `replace` before supplying nonblank SQL. | `IllegalStateException` identifies the missing step before any JDBC access. `execute` with valid SQL requires no factory. |
 | CORE-14 | Transform present or optional text, or read a missing configuration or translation key. | The non-null string operations return text on success. The nullable operations preserve null. Missing keys use the supplied fallback. Configuration and message formatting honor overrides of their lookup methods. |
-| CORE-15 | Search a non-null integer array for an integer. | The search terminates and returns true exactly when a matching element exists. Every read uses a valid index and the array stays unchanged. |
+| CORE-15 | Search a non-null char, int or long array for a matching value. | The search terminates and returns true exactly when a matching element exists. Every read uses a valid index and the array stays unchanged. |
 
 ### encryption
 

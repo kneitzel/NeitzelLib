@@ -28,7 +28,16 @@ public class ArrayUtils {
      * @param ch    the character to search for in the array
      * @return true if the character is found in the array, false otherwise
      */
+    /*@ public normal_behavior
+      @ requires array != null;
+      @ assignable \nothing;
+      @ ensures \result <==> (\exists int i; 0 <= i && i < array.length; array[i] == ch);
+      @*/
     public static boolean contains(char[] array, char ch) {
+        //@ loop_invariant 0 <= index && index <= array.length;
+        //@ loop_invariant (\forall int i; 0 <= i && i < index; array[i] != ch);
+        //@ loop_writes index;
+        //@ decreases array.length - index;
         for (int index = 0; index < array.length; index++) {
             if (array[index] == ch) return true;
         }
@@ -65,7 +74,16 @@ public class ArrayUtils {
      * @param ch    the long value to search for in the array
      * @return true if the array contains the specified long value, false otherwise
      */
+    /*@ public normal_behavior
+      @ requires array != null;
+      @ assignable \nothing;
+      @ ensures \result <==> (\exists int i; 0 <= i && i < array.length; array[i] == ch);
+      @*/
     public static boolean contains(long[] array, long ch) {
+        //@ loop_invariant 0 <= index && index <= array.length;
+        //@ loop_invariant (\forall int i; 0 <= i && i < index; array[i] != ch);
+        //@ loop_writes index;
+        //@ decreases array.length - index;
         for (int index = 0; index < array.length; index++) {
             if (array[index] == ch) return true;
         }
