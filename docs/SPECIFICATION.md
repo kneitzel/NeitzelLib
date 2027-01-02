@@ -228,6 +228,7 @@ to supply services when opening a view.
 | --- | --- | --- |
 | INJECT-01 | Request a fresh component after obtaining the shared instance. | Creation injects a distinct instance and preserves the existing singleton. |
 | INJECT-02 | Load with a missing or invalid component index. | Startup reports the index problem. |
+| INJECT-03 | Assign an instance through `ComponentData.setInstance`. | Prototype metadata leaves the instance field unchanged. An empty singleton stores the supplied value, with null leaving it empty. Metadata with an occupied singleton rejects reassignment and preserves the original reference. |
 
 ### data-grid
 
