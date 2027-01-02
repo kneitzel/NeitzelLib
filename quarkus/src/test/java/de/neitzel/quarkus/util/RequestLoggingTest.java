@@ -37,14 +37,16 @@ final class RequestLoggingTest {
         var uriInfo = mock(UriInfo.class);
         when(server.getMethod()).thenReturn("GET");
         when(server.getUriInfo()).thenReturn(uriInfo);
-        when(uriInfo.getRequestUri()).thenReturn(URI.create("https://example.invalid/in%20bound?token=hidden-query"));
+        when(uriInfo.getRequestUri()).thenReturn(
+                URI.create("https://example.invalid/in%20bound?hidden-inbound-key=hidden-inbound-query"));
         var inbound = new MultivaluedHashMap<String, String>();
         inbound.add("X-Inbound", "hidden-inbound");
         when(server.getHeaders()).thenReturn(inbound);
 
         var client = mock(ClientRequestContext.class);
         when(client.getMethod()).thenReturn("POST");
-        when(client.getUri()).thenReturn(URI.create("https://example.invalid/out%20bound?token=hidden-query"));
+        when(client.getUri()).thenReturn(
+                URI.create("https://example.invalid/out%20bound?hidden-outbound-key=hidden-outbound-query"));
         var outbound = new MultivaluedHashMap<String, Object>();
         outbound.add("X-Outbound", "hidden-outbound");
         when(client.getHeaders()).thenReturn(outbound);
@@ -54,6 +56,8 @@ final class RequestLoggingTest {
         when(route.request()).thenReturn(request);
         when(request.method()).thenReturn(HttpMethod.PUT);
         when(request.path()).thenReturn("/route");
+        when(request.uri()).thenReturn("/route?hidden-route-key=hidden-route-query");
+        when(request.query()).thenReturn("hidden-route-key=hidden-route-query");
         when(request.headers()).thenReturn(MultiMap.caseInsensitiveMultiMap().add("X-Route", "hidden-route"));
         var emptyRoute = mock(RoutingContext.class);
         var emptyRequest = mock(HttpServerRequest.class);

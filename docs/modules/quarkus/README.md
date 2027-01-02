@@ -38,9 +38,14 @@ Run `./mvnw -pl quarkus -am test` from the repository root. Inspect [the run con
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
-| HTTP-01 | [IncomingRequestFilter](../../../quarkus/src/main/java/de/neitzel/quarkus/util/IncomingRequestFilter.java#L40) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L35-L84) | Mock request context. |
-| HTTP-02 | [LoggingRequestFilter](../../../quarkus/src/main/java/de/neitzel/quarkus/util/LoggingRequestFilter.java#L31) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L35-L84) | Mock client context. |
-| HTTP-03 | [GlobalRouteLogging](../../../quarkus/src/main/java/de/neitzel/quarkus/util/GlobalRouteLogging.java#L31) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L35-L84) | Mock routing context. |
+| HTTP-01 | [IncomingRequestFilter](../../../quarkus/src/main/java/de/neitzel/quarkus/util/IncomingRequestFilter.java#L40) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L31) | Synthetic REST context and captured log. |
+| HTTP-02 | [LoggingRequestFilter](../../../quarkus/src/main/java/de/neitzel/quarkus/util/LoggingRequestFilter.java#L31) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L32) | Synthetic client context and captured log. |
+| HTTP-03 | [GlobalRouteLogging](../../../quarkus/src/main/java/de/neitzel/quarkus/util/GlobalRouteLogging.java#L31) | [RequestLoggingTest](../../../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L33) | Synthetic routing context and continuation check. |
+
+Each production filter selects metadata directly from its framework
+context and passes it to the logger. JDK 25 tests observe that boundary,
+including the route's continuation. A separate formatter proof would
+cover only the values already selected by the framework-facing code.
 
 ## Further reading
 
