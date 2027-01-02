@@ -6,6 +6,7 @@ import de.neitzel.injection.ApplicationContext;
 import de.neitzel.injection.MissingComponentException;
 import jakarta.inject.Singleton;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,30 @@ final class NeitzelViewDependencyFailuresTest {
         @Override
         public void close() throws Exception {
             throw failure;
+        }
+    }
+
+    /** Distinguishes absence from a constructor dependency failure using the real container. */
+    @Tag("BRIDGE-03")
+    @Test
+    void propagatesAMissingDependencyFromTheContainer() {
+        var context = new ApplicationContext(NeitzelViewDependencyFailuresTest.class);
+        var dependencies = new NeitzelViewDependencies(context, Set.of());
+
+        assertTrue(dependencies.findService(Missing.class).isEmpty());
+        var failure = assertThrows(RuntimeException.class, () -> dependencies.findService(NeedsMissing.class));
+        var constructor = assertInstanceOf(InvocationTargetException.class, failure.getCause());
+        var cause = assertInstanceOf(MissingComponentException.class, constructor.getCause());
+        assertSame(Missing.class, cause.getComponentType());
+    }
+
+    /** Registered service that requires an unregistered component. */
+    @Singleton
+    public static final class NeedsMissing {
+
+        /** Looks up a required component dynamically from the constructor. */
+        public NeedsMissing() {
+            new ApplicationContext(NeitzelViewDependencyFailuresTest.class).getComponent(Missing.class);
         }
     }
 }
