@@ -50,8 +50,7 @@ final class BatchPlanner {
         // contiguous group. Nested and overlapping intervals are visited once.
         var groups = new ArrayDeque<List<JmapInvocation>>();
         for (int end = calls.size(); end > 0;) {
-            int start = end - 1;
-            for (int scan = start; scan >= start; scan--) start = Math.min(start, firstDependency[scan]);
+            int start = BatchIntervals.groupStart(firstDependency, end);
             groups.addFirst(calls.subList(start, end));
             end = start;
         }

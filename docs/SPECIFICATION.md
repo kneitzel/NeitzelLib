@@ -417,6 +417,7 @@ of the selected server.
 | NETWORK-10 | Reload a notification with an unfamiliar rights property. | The decoded notification preserves the unknown right. |
 | NETWORK-11 | Read the visible quota resources for a supported account. | The adapter reports visible quota data without requiring a vendor-specific capability. |
 | NETWORK-12 | The server creates a probe draft but the create response is lost. | Recovery identifies the committed draft through its correlation marker. |
+| NETWORK-13 | Partition invocations with overlapping dependency ranges. | Each invocation stays in the same contiguous group as its earliest known producer, and the groups preserve their original order. |
 
 ### rdp
 
