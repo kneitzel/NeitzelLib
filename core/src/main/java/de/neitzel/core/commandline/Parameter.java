@@ -21,8 +21,9 @@ import lombok.Setter;
  * This class is intended to be used as part of a command-line parser, enabling
  * structured handling of arguments provided via the command line.
  * The no-argument constructor leaves reference fields unset. Before registration,
- * supply a name and an alias list (possibly empty). Supply a callback for
- * non-help options. The builder supplies an empty alias list by default.
+ * supply a nonblank name and a callback for non-help options. Aliases are
+ * optional. {@link Parser#addParameter(Parameter)} captures the definition
+ * at registration time, so later edits do not affect parsing or help.
  */
 @Builder
 @Getter
@@ -60,12 +61,8 @@ public class Parameter {
     /**
      * Specifies the maximum number of values that the corresponding parameter can accept.
      * <p>
-     * This field is used to validate and enforce constraints during command-line parsing.
-     * If more values than specified are provided for a parameter, the parser throws an exception
-     * to indicate a violation of this constraint.
-     * <p>
-     * A value of 0 implies that the parameter does not support any values, while a positive
-     * value indicates the exact maximum limit of acceptable values.
+     * The parser uses the minimum when this maximum is smaller. With both
+     * counts set to zero the option accepts no values.
      * @return specifies the maximum number of values that the corresponding parameter can accept
      * @param maxNumberValues specifies the maximum number of values that the corresponding parameter can accept
      */

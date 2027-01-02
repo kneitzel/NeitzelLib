@@ -45,6 +45,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CORE-11/A | Complete | All eight packages expose the JSpecify default. | [NullContractTest](../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) | Package annotations inspected at runtime. |
 | CORE-11/B | Complete | NullAway rejects unchecked window access and accepts guarded access. | [Consumer check](../scripts/check-core-nullaway.py#L124) | Linux, JDK 25, consumer with NullAway. No native desktop required. |
 | CORE-11/C | Complete | The regular core compiler rejects an unsafe dereference of `peek()` and accepts the guarded access. | [Isolated build check](../scripts/check-core-nullaway.py#L70) | Linux, JDK 25. Uses the package default and unchanged POMs without a profile. |
+| CORE-12/A | Complete | Invalid definitions leave names, aliases and the positional handler intact. | [Rejected replacements](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Includes conflicting keys and missing callbacks. |
+| CORE-12/B | Complete | Constructor and builder accept omitted aliases and descriptions. | [Optional fields](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L74) | Both callbacks run in input order. |
+| CORE-12/C | Complete | Later edits leave dispatch and help intact. | [Registration snapshot](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L89) | Includes positional and alias lookup. |
 
 ### encryption
 
