@@ -233,6 +233,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CHESS-09/A | Complete | The decision can fall back to search. | [SyzygyTest](../chess/src/test/java/de/neitzel/chess/endgame/SyzygyTest.java#L46) | — |
 | CHESS-10/A | Complete | The explanation calls the fork a threat. | [TacticalMotifsTest](../chess/src/test/java/de/neitzel/chess/analysis/TacticalMotifsTest.java#L26) | — |
 | CHESS-11/A | Complete | The report records both color assignments and the measured result interval. | [EngineMatchesTest](../chess/src/test/java/de/neitzel/chess/tools/EngineMatchesTest.java#L63) | — |
+| CHESS-12/A | Complete | Construction and lowercase parsing use the same zero-based board convention. Invalid coordinates and notation are rejected. | [SquareTest](../chess/src/test/java/de/neitzel/chess/SquareTest.java#L10) | JDK 25, synthetic square coordinates. |
+| CHESS-12/B | Complete | The constructor establishes the board bounds, and parsing maps both characters to the corresponding coordinates. | [Source proof](../scripts/check-chess-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21, String contracts and Z3 5.1.0. Feasibility at precondition and exit. |
+| CHESS-12/C | Complete | Accepting file 8 in the constructor breaks its contract. | [Boundary counterexample](../scripts/check-chess-openjml.py#L47) | Isolated source copy under the same proof environment. |
 
 ### chessfx
 

@@ -17,7 +17,7 @@ Use the Java domain library for position validation, play, analysis and intercha
 
 ## Functional specification
 
-[CHESS-01 – CHESS-11](../../SPECIFICATION.md#chess) · [Assessed outcomes](../../VERIFICATION.md#chess)
+[CHESS-01 – CHESS-12](../../SPECIFICATION.md#chess) · [Assessed outcomes](../../VERIFICATION.md#chess)
 
 ## Implementation
 <!-- doc: id=chess.structure kind=implementation audience=developer -->
@@ -54,6 +54,20 @@ Run `./mvnw -pl chess -am test` from the repository root. Inspect [the run condi
 | CHESS-09 | [Syzygy](../../../chess/src/main/java/de/neitzel/chess/endgame/Syzygy.java#L105) | [SyzygyTest](../../../chess/src/test/java/de/neitzel/chess/endgame/SyzygyTest.java#L48-L56) | No external tablebase data is required for this fallback. |
 | CHESS-10 | [TacticalMotifs](../../../chess/src/main/java/de/neitzel/chess/analysis/TacticalMotifs.java#L38) | [TacticalMotifsTest](../../../chess/src/test/java/de/neitzel/chess/analysis/TacticalMotifsTest.java#L28-L33) | The line and affected squares remain visible. |
 | CHESS-11 | [EngineMatches](../../../chess/src/main/java/de/neitzel/chess/tools/EngineMatches.java#L48) | [EngineMatchesTest](../../../chess/src/test/java/de/neitzel/chess/tools/EngineMatchesTest.java#L65-L83) | A sample result is not a strength guarantee. |
+| CHESS-12 | [Square](../../../chess/src/main/java/de/neitzel/chess/Square.java#L9) | [SquareTest](../../../chess/src/test/java/de/neitzel/chess/SquareTest.java) and [OpenJML](../../../scripts/check-chess-openjml.py) | Constructor and parse contracts cover board bounds and non-null lowercase notation. |
+
+### Verify the square coordinate contracts
+
+On Linux x86_64, run the source proof and its boundary counterexample from the
+repository root with the OpenJML 21.0.30 launcher.
+
+```bash
+python3 scripts/check-chess-openjml.py /path/to/openjml
+```
+
+The runner checks construction and parsing separately, with feasibility checks
+at the preconditions and exits. It uses the bundled String contracts for the
+parser. The Maven module tests use JDK 25.
 
 ## Further reading
 
