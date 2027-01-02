@@ -44,4 +44,25 @@ final class BoardGeometryTest {
         assertTrue(layout.hit(110, 420, BoardOrientation.WHITE).isEmpty());
         assertTrue(BoardGeometry.fit(0, 0, 0, 0).hit(0, 0, BoardOrientation.WHITE).isEmpty());
     }
+
+    /** Checks the coordinate anchors and both round trips for each orientation. */
+    @Tag("BOARD-05")
+    @Test
+    void reversesTheDisplayedAndModelCoordinates() {
+        assertEquals(new Square(0, 7), BoardOrientation.WHITE.squareAt(0, 0));
+        assertEquals(new Square(7, 0), BoardOrientation.BLACK.squareAt(0, 0));
+        for (BoardOrientation orientation : BoardOrientation.values()) {
+            for (int row = 0; row < 8; row++) {
+                for (int column = 0; column < 8; column++) {
+                    Square displayed = orientation.squareAt(column, row);
+                    assertEquals(column, orientation.columnOf(displayed));
+                    assertEquals(row, orientation.rowOf(displayed));
+
+                    Square model = new Square(column, row);
+                    assertEquals(model,
+                            orientation.squareAt(orientation.columnOf(model), orientation.rowOf(model)));
+                }
+            }
+        }
+    }
 }
