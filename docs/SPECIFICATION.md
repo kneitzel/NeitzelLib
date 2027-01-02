@@ -152,6 +152,14 @@ matching database record and release the query, or fit an image into a preview w
 enlarging it. Neither task requires JavaFX. Inspecting the foreground application
 requires an accessible desktop.
 
+To run a SQL statement, a caller supplies nonblank SQL text to `Query`.
+Configure the text before calling `replace`. Execution checks the final text
+after substitutions. To stream results, the caller also supplies a row factory
+and consumes the stream inside the handler. SQL validation precedes the factory
+check, and both checks precede any JDBC access. Configuration errors name the
+missing step without including SQL or parameter values. JDBC validates SQL
+syntax. SQL NULL, nullable mapped rows and nullable handler results are supported.
+
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | CORE-01 | Traverse a nullable array of nullable strings with ArgumentProvider. | A null array acts like an empty one. While available, `peek()` preserves the position and `next()` consumes one element, including null. At exhaustion `peek()` returns null and `next()` throws `NoSuchElementException`. |
@@ -166,6 +174,7 @@ requires an accessible desktop.
 | CORE-10 | Parse a missing or empty array, or an array containing a null token. | Missing and empty arrays do nothing. A null token anywhere raises `IllegalArgumentException` with its zero-based index before any callback. Empty strings remain valid values. |
 | CORE-11 | Use the core API from a JSpecify-aware consumer. | All eight packages default to non-null references. Nullable results such as a snapshot’s window require a guard before dereference. The standard core build rejects unsafe dereferences without an extra profile. |
 | CORE-12 | Register a command-line option, then edit its definition or attempt an invalid registration. | Later edits leave the registered option intact. Invalid definitions raise `IllegalArgumentException` before any name, alias or default mapping changes. |
+| CORE-13 | Execute with absent or blank SQL, stream without a row factory, or call `replace` before supplying nonblank SQL. | `IllegalStateException` identifies the missing step before any JDBC access. `execute` with valid SQL requires no factory. |
 
 ### encryption
 

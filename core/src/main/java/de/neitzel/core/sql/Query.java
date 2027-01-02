@@ -26,6 +26,8 @@ import lombok.extern.slf4j.Slf4j;
  * A generic class for managing SQL queries and their execution using JDBC.
  * The class supports parameterized queries, allows loading queries from resources,
  * and facilitates streaming of result sets.
+ * Configure nonblank SQL before substituting text or executing the query.
+ * Streaming also requires a row factory. The caller owns the connection.
  *
  * @param <T> The row type, including null if the row factory can return null.
  */
@@ -81,6 +83,7 @@ public class Query<T extends @Nullable Object> {
      *
      * @param connection the database connection to be used for executing the query
      * @param query      the SQL query to be executed
+     * @throws IllegalStateException if the SQL text is blank
      * @throws SQLException if a database access error occurs or the query execution fails
      */
     public static void execute(final Connection connection, final String query) throws SQLException {
@@ -93,12 +96,13 @@ public class Query<T extends @Nullable Object> {
      * Executes the SQL statement represented by the PreparedStatement created in
      * the current query. This method is used to perform
      * database operations such as updates or other actions that do not produce a
-     * result set.
+     * result set. No row factory is needed.
      *
+     * @throws IllegalStateException if the SQL text is absent or blank
      * @throws SQLException if a database access error occurs or the SQL statement is invalid.
      */
     public void execute() throws SQLException {
-        try (PreparedStatement ps = connection.prepareStatement(queryText)) {
+        try (PreparedStatement ps = connection.prepareStatement(requireQueryText())) {
             bindParameters(ps);
             ps.execute();
         }
@@ -106,6 +110,7 @@ public class Query<T extends @Nullable Object> {
 
     /**
      * Sets the query text for the current query instance.
+     * Execution and substitution require nonblank text.
      *
      * @param queryText the text of the query to be set
      * @return the current instance of the query
@@ -113,6 +118,20 @@ public class Query<T extends @Nullable Object> {
     public Query<T> setQueryText(final String queryText) {
         this.queryText = queryText;
         return this;
+    }
+
+    /**
+     * Checks that SQL text is ready for execution or substitution.
+     *
+     * @return the configured, nonblank SQL text
+     * @throws IllegalStateException if the SQL text is absent or blank
+     */
+    private String requireQueryText() {
+        String text = queryText;
+        if (text == null || text.isBlank()) {
+            throw new IllegalStateException("Configure nonblank SQL text before using the query.");
+        }
+        return text;
     }
 
     /**
@@ -149,9 +168,10 @@ public class Query<T extends @Nullable Object> {
      * @param placeholder the placeholder string to be replaced in the query text
      * @param value       the value to replace the placeholder with
      * @return the updated Query instance with the modified query text
+     * @throws IllegalStateException if the current SQL text is absent or blank
      */
     public Query<T> replace(final String placeholder, final String value) {
-        this.queryText = Objects.requireNonNull(this.queryText, "query text").replace(placeholder, value);
+        this.queryText = requireQueryText().replace(placeholder, value);
         log.info("query text: {}", this.queryText);
         return this;
     }
@@ -200,13 +220,20 @@ public class Query<T extends @Nullable Object> {
      * @param handler a function which receives a {@code Stream<T>} and processes it, returning a result of type {@code R}.
      * @param <R>     the result type, which may include null when the handler returns null.
      * @return the result returned by the handler after processing the stream.
+     * @throws IllegalStateException if the SQL text is absent or blank, or the row factory is missing.
+     *                               Both checks run before any JDBC access or invocation of the handler.
      * @throws SQLException if an SQL error occurs during the creation or handling of the stream.
      */
     public <R extends @Nullable Object> R withStream(Function<Stream<T>, R> handler) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(queryText)) {
+        String text = requireQueryText();
+        Function<ResultSet, T> rowFactory = factory;
+        if (rowFactory == null) {
+            throw new IllegalStateException("Configure a row factory before streaming results.");
+        }
+        try (PreparedStatement statement = connection.prepareStatement(text)) {
             bindParameters(statement);
             try (ResultSet rows = statement.executeQuery();
-                 Stream<T> stream = streamFromResultSet(new TrimmingResultSet(rows), factory)) {
+                 Stream<T> stream = streamFromResultSet(new TrimmingResultSet(rows), rowFactory)) {
                 return handler.apply(stream);
             }
         }
@@ -220,7 +247,7 @@ public class Query<T extends @Nullable Object> {
      * @param factory a {@link Function} that maps rows of the {@link ResultSet} to objects of type T
      * @return a {@link Stream} of objects of type T created from the {@code ResultSet} rows
      */
-    private Stream<T> streamFromResultSet(final ResultSet rs, final @Nullable Function<ResultSet, T> factory) {
+    private Stream<T> streamFromResultSet(final ResultSet rs, final Function<ResultSet, T> factory) {
         Iterator<T> iterator = new Iterator<>() {
             /**
              * Whether this iterator has already looked ahead in the {@link ResultSet}.
@@ -265,7 +292,7 @@ public class Query<T extends @Nullable Object> {
                     throw new NoSuchElementException();
                 }
                 hasNextChecked = false;
-                return Objects.requireNonNull(factory, "row factory").apply(rs);
+                return factory.apply(rs);
             }
         };
         Spliterator<T> spliterator = Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED);

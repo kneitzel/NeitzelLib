@@ -32,7 +32,7 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CORE-01/B | Complete | Repeated lookahead preserves a null element. Advancing consumes it and exposes the following string. | [ArgumentProviderTest](../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L25) | Null and empty arrays start exhausted. |
 | CORE-01/C | Complete | A marked consumer must guard the result of `peek()` even after `hasNext()`. | [Consumer check](../scripts/check-core-nullaway.py#L124) | Linux, JDK 25, [consumer with NullAway](modules/core/README.md#implementation). The parser separately validates all tokens. |
 | CORE-02/A | Complete | The previously loaded `source` remains `explicit`. | [ConfigurationLocationTest](../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L33) | — |
-| CORE-03/A | Complete | The query closes the statement and result set when the handler returns. | [QueryContractTest](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L68) | — |
+| CORE-03/A | Complete | The query closes the statement and result set after early return or handler failure. | [QueryContractTest](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L77) | JDBC doubles. |
 | CORE-04/A | Complete | The result keeps its dimensions and composites transparent pixels onto the background. | [ImageScalerTest](../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L28) | — |
 | CORE-05/A | Complete | A system snapshot identifies the foreground application and the inventory contains applications. | [ForegroundDetectorTest.java](../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L63) | X11 with a controlled WM_CLASS. Requires native desktop tests. |
 | CORE-06/A | Complete | Absolute overrides are honored and relative paths cannot redirect storage to the working directory. | [ApplicationDirectoriesTest](../core/src/test/java/de/neitzel/core/config/ApplicationDirectoriesTest.java#L21) | — |
@@ -48,6 +48,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CORE-12/A | Complete | Invalid definitions leave names, aliases and the positional handler intact. | [Rejected replacements](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Includes conflicting keys and missing callbacks. |
 | CORE-12/B | Complete | Constructor and builder accept omitted aliases and descriptions. | [Optional fields](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L74) | Both callbacks run in input order. |
 | CORE-12/C | Complete | Later edits leave dispatch and help intact. | [Registration snapshot](../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L89) | Includes positional and alias lookup. |
+| CORE-13/A | Complete | Absent, empty or whitespace-only SQL is rejected before either execution path touches JDBC. | [SQL preconditions](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | JDBC doubles. |
+| CORE-13/B | Complete | Missing factory is reported without SQL values before JDBC or handler invocation. | [Factory precondition](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L197) | Handler would ignore the stream. |
+| CORE-13/C | Complete | Substitution requires nonblank SQL. A blank result is rejected during execution. After correction a statement runs without a factory. | [Substitution and execution](../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L212) | JDBC doubles. |
 
 ### encryption
 

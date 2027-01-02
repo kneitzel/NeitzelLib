@@ -29,9 +29,16 @@ final class QueryContractTest {
         when(statement.executeQuery()).thenReturn(rows);
         when(rows.next()).thenReturn(true, false);
         var query = new Query<@org.jspecify.annotations.Nullable String>(connection)
-                .setQueryText("select value").factory(row -> null);
+                .setQueryText("select value").factory(row -> {
+                    try {
+                        return row.getString(1);
+                    } catch (SQLException failure) {
+                        throw new AssertionError(failure);
+                    }
+                });
         String result = query.withStream(stream -> stream.toList().getFirst());
         assertNull(result);
+        verify(rows).getString(1);
     }
 
 
@@ -122,7 +129,7 @@ final class QueryContractTest {
             var failure = new SQLException("query");
             var cleanup = new SQLException("close");
             when(connection.prepareStatement("sql")).thenReturn(statement);
-            var query = new Query<Integer>(connection).setQueryText("sql");
+            var query = new Query<Integer>(connection).setQueryText("sql").factory(Query.INTEGER_FACTORY);
             if (failOnBind) query.addParameter(ps -> { throw failure; });
             else when(statement.executeQuery()).thenThrow(failure);
             doThrow(cleanup).when(statement).close();
@@ -158,4 +165,66 @@ final class QueryContractTest {
         }
     }
 
+    /** Rejects absent and blank SQL on both execution paths before touching the connection. */
+    @Tag("CORE-13")
+    @Test
+    void requiresNonblankSqlBeforeJdbc() {
+        var connection = mock(Connection.class);
+        var query = new Query<Integer>(connection);
+        assertSqlRequired(query);
+        query.setQueryText("");
+        assertSqlRequired(query);
+        query.setQueryText(" \t\n");
+        assertSqlRequired(query);
+        verifyNoInteractions(connection);
+    }
+
+    /**
+     * Checks both entry points and verifies that the handler never starts.
+     * @param query the query with missing or blank SQL
+     */
+    private static void assertSqlRequired(Query<Integer> query) {
+        assertEquals("Configure nonblank SQL text before using the query.",
+                assertThrows(IllegalStateException.class, query::execute).getMessage());
+        assertEquals("Configure nonblank SQL text before using the query.",
+                assertThrows(IllegalStateException.class,
+                        () -> query.withStream(stream -> fail("Handler must not run"))).getMessage());
+    }
+
+    /** Requires a factory even when the handler would ignore the stream. */
+    @Tag("CORE-13")
+    @Test
+    void requiresFactoryBeforeJdbc() {
+        var connection = mock(Connection.class);
+        var query = new Query<Integer>(connection).setQueryText("select 'synthetic secret'");
+        assertEquals("Configure a row factory before streaming results.",
+                assertThrows(IllegalStateException.class,
+                        () -> query.withStream(stream -> fail("Handler must not run"))).getMessage());
+        verifyNoInteractions(connection);
+    }
+
+    /**
+     * Checks substitution order and validates the final SQL on execution.
+     * @throws SQLException if the mock setup or query fails
+     */
+    @Tag("CORE-13")
+    @Test
+    void validatesSubstitutionAndExecutesWithoutFactory() throws SQLException {
+        var connection = mock(Connection.class);
+        var query = new Query<Integer>(connection);
+        assertEquals("Configure nonblank SQL text before using the query.",
+                assertThrows(IllegalStateException.class, () -> query.replace("TOKEN", "sql")).getMessage());
+        query.setQueryText(" ");
+        assertThrows(IllegalStateException.class, () -> query.replace(" ", "sql"));
+        query.setQueryText("TOKEN").replace("TOKEN", "");
+        assertSqlRequired(query);
+        verifyNoInteractions(connection);
+
+        var statement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("delete from sample")).thenReturn(statement);
+        query.setQueryText("delete from TOKEN").replace("TOKEN", "sample").execute();
+        verify(statement).execute();
+        verify(statement).close();
+        verify(connection, never()).close();
+    }
 }
