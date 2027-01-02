@@ -8,11 +8,21 @@ Use the small building blocks independently. A batch importer can parse argument
 
 ## Integration
 <!-- doc: id=core.use kind=task audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
 
 1. Pass a null array to `ArgumentProvider` for an empty sequence. Use `hasNext()` to check availability. A null result from `peek()` while an element is available means the element itself is null. Call `next()` once to consume it.
 2. Construct `Configuration` with the destination `Properties`. Prefer an explicit path for a service. To reload from a blank slate, create a fresh properties object and validate it before swapping the active configuration.
 3. Supply SQL and a connection to `Query` through your application. Consume streamed results inside the handler. For previews use `ImageScaler.fitOpaque` with positive bounds and a chosen background.
+
+Use `Parser.addParameter` with a nonblank name and a callback. Omit aliases
+when there are none. Each supplied alias must be nonblank. A help option
+uses the built-in handler even if you supply a callback. Descriptions are
+optional. Use nonnegative value counts and let the default option accept
+at least one value. A minimum of one alone is enough for a single value.
+
+If registration throws `IllegalArgumentException`, correct the definition
+and retry. The previous names, aliases and positional handler still work.
+After success, editing the definition has no effect on the registered option.
 
 When using `Parser.parse`, pass an array of non-null strings. A missing or
 empty array does nothing. A null element now rejects the entire input before
@@ -24,11 +34,11 @@ later tokens. Other syntax errors can still follow earlier callbacks.
 
 ## Functional specification
 
-[CORE-01 – CORE-11](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
+[CORE-01 – CORE-12](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
 
 ## Implementation
 <!-- doc: id=core.structure kind=implementation audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
 
 Each of the eight packages has its own JSpecify `@NullMarked` default.
 When adding a package, declare its default explicitly. For a nullable result,
@@ -71,11 +81,11 @@ reaches consumers and that neither compiler tool is a runtime dependency.
 
 `Configuration.load` resolves a relative file in the working directory first. When absent, it also checks beside the defining artifact if the class loader has a local origin. `FileUtils` selects the reader before the values are merged. `Query` binds statement parameters and scopes stream consumption to its handler. Image fitting uses Java desktop image types. Native foreground detection is optional and environment dependent.
 
-`ApplicationDirectories` resolves an application-specific directory without creating it. Use a single application name. `Parser` separates option recognition from application callbacks. `XmlUtils` checks XML structure. The core also contains collection, string, timing, regionalization and tone helpers. See the [package inventory](../../packages.md#core) for those smaller utilities.
+`ApplicationDirectories` resolves an application-specific directory without creating it. Use a single application name. `Parser` validates all keys before indexing a single immutable registration by name and alias. The registration retains the callback reference. `XmlUtils` checks XML structure. The core also contains collection, string, timing, regionalization and tone helpers. See the [package inventory](../../packages.md#core) for those smaller utilities.
 
 ## Operations
 <!-- doc: id=core.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
 
 Run the importer from a temporary working directory with an explicit properties file. Change the directory and repeat with the same absolute path. If values seem stale, inspect the logged path and encoding, then compare the supplied properties before and after the load. A missing file can leave a previously loaded value intact. Keep database connection ownership in the caller.
 
@@ -83,7 +93,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 
 ## Verification by rule
 <!-- doc: id=core.check kind=reference audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -93,11 +103,12 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 | CORE-04 | [ImageScaler](../../../core/src/main/java/de/neitzel/core/image/ImageScaler.java#L34) | [ImageScalerTest](../../../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L29-L46) | Exercise the real input image formats separately. |
 | CORE-05 | [ForegroundDetector](../../../core/src/main/java/de/neitzel/core/desktop/ForegroundDetector.java#L74) | [ForegroundDetectorTest](../../../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L65-L86) (8c1a893, Ubuntu 26.04 ARM64, Temurin 25.0.5.1+2, Xvfb with Openbox) · A focused external fixture matched its expected X11 identity. Inventory was nonempty and title removal did not change the window diagnostic. | The check covers an isolated X11 desktop. Other desktop environments need separate qualification. |
 | CORE-06 | [ApplicationDirectories](../../../core/src/main/java/de/neitzel/core/config/ApplicationDirectories.java#L31) | [ApplicationDirectoriesTest](../../../core/src/test/java/de/neitzel/core/config/ApplicationDirectoriesTest.java#L22-L31) | Simulated platforms only. |
-| CORE-07 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L151) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L71) | Confirm the parser callback order. |
+| CORE-07 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L158) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L71) | Confirm the parser callback order. |
 | CORE-08 | [XmlUtils](../../../core/src/main/java/de/neitzel/core/util/XmlUtils.java#L231) | [XmlAndFileReaderTest](../../../core/src/test/java/de/neitzel/core/util/XmlAndFileReaderTest.java#L28-L33) | The check does not validate an application schema. |
 | CORE-09 | [FileUtils](../../../core/src/main/java/de/neitzel/core/io/FileUtils.java#L305) | [FileUtilsEncodingTest](../../../core/src/test/java/de/neitzel/core/io/FileUtilsEncodingTest.java#L54-L79) | Compare the explicit fallback with auto-detection. |
-| CORE-10 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L151) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19-L66) | Check the index and absence of callbacks on invalid input. |
+| CORE-10 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L158) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19-L66) | Check the index and absence of callbacks on invalid input. |
 | CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) · [Compiler and consumer](../../../scripts/check-core-nullaway.py#L70) | Check package annotations, the standard build and guarded access from another project. |
+| CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
 
 ## Further reading
 

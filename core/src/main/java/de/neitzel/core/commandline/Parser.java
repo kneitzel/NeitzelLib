@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * The Parser class is responsible for parsing and handling command-line arguments.
@@ -21,38 +22,24 @@ import java.util.Objects;
 public class Parser {
 
     /**
-     * A map to store parameters where the key is a string representing
-     * the parameter name and the value is the corresponding {@link Parameter} object.
-     * <p>
-     * This map serves as a registry for defining, organizing, and accessing
-     * command-line parameters. Each entry holds a parameter's metadata and
-     * its associated configuration to facilitate effective command-line parsing.
-     * <p>
-     * Key considerations:
-     * - The key represents the primary name of the parameter.
-     * - The value, encapsulated as a {@link Parameter} object, includes
-     * details such as descriptions, value constraints, aliases, and processing logic.
+     * Values used by dispatch and help after validation.
+     *
+     * @param name original option spelling for help ordering
+     * @param min minimum value count
+     * @param max effective maximum value count
+     * @param shortDescription optional summary
+     * @param longDescription optional detailed help
+     * @param callback application or automatic help handler
      */
-    private Map<String, Parameter> parameters = new HashMap<>();
+    private record Registration(String name, int min, int max, @Nullable String shortDescription,
+                                @Nullable String longDescription, Consumer<List<String>> callback) {
+    }
 
-    /**
-     * The `defaultParameter` variable represents the default command-line parameter for a parser.
-     * <p>
-     * This parameter is used to capture arguments that do not explicitly match any named parameter
-     * or alias. It acts as a catch-all for unnamed command-line input, often simplifying the handling
-     * of positional arguments or other free-form input provided by the user.
-     * <p>
-     * It is essential to note:
-     * - Only one parameter can be designated as the default parameter in a command-line parser.
-     * - The parameter must allow values to be processed (e.g., its `minNumberValues` or `maxNumberValues`
-     * should not disallow input).
-     * - This parameter is automatically invoked if an input does not match any explicitly named
-     * parameter or alias in the parser configuration.
-     * <p>
-     * When set to `null`, the parser does not handle unmatched arguments, and unrecognized inputs
-     * may result in an error or exception, depending on the parser's implementation.
-     */
-    private @Nullable Parameter defaultParameter = null;
+    /** Names and aliases share the same case-insensitive lookup table. */
+    private final Map<String, Registration> parameters = new HashMap<>();
+
+    /** Handler for positional arguments, if configured. */
+    private @Nullable Registration defaultParameter;
 
     /**
      * Constructs a new instance of the `Parser` class.
@@ -71,37 +58,57 @@ public class Parser {
     }
 
     /**
-     * Adds a new parameter to the internal parameter map. The method registers the parameter
-     * using its primary name and all specified aliases (case-insensitive). It also sets up
-     * specific behaviors for help and default parameters based on the parameter's configuration.
+     * Registers a snapshot under the case-insensitive name and aliases. A missing alias
+     * list is empty. Help options use this parser's help handler. Later edits to the
+     * definition have no effect. A rejected registration leaves all mappings intact.
      *
-     * @param parameter the Parameter object to be added. It contains the primary name, aliases,
-     *                  and other metadata such as whether it is a help command or default parameter.
-     *                  The parameter must fulfill specific constraints if defined as the default
-     *                  parameter (e.g., accepting values).
-     * @throws IllegalArgumentException if the parameter is defined as a default parameter and
-     *                                  does not accept values (both minNumberValues and maxNumberValues
-     *                                  are set to 0).
+     * @param parameter definition to register
+     * @throws IllegalArgumentException if the name or an alias is null or blank, a value
+     *         count is negative, a default accepts no values, or a non-help option lacks a callback
      */
     public void addParameter(final Parameter parameter) {
-        // Add by name
-        parameters.put(Objects.requireNonNull(parameter.getName(), "parameter name").toLowerCase(Locale.ROOT), parameter);
-
-        // Add for all aliases
-        for (String alias : Objects.requireNonNull(parameter.getAliasList(), "aliases")) {
-            parameters.put(alias.toLowerCase(Locale.ROOT), parameter);
+        String name = requiredKey(parameter.getName(), "name");
+        List<String> keys = new ArrayList<>();
+        keys.add(name.toLowerCase(Locale.ROOT));
+        List<String> aliases = parameter.getAliasList();
+        if (aliases != null) {
+            for (String alias : aliases) {
+                keys.add(requiredKey(alias, "alias").toLowerCase(Locale.ROOT));
+            }
         }
 
-        // Set help Callback for help command.
-        if (parameter.isHelpCommand())
-            parameter.setCallback(this::helpCommandCallback);
-
-        if (parameter.isDefaultParameter()) {
-            if (parameter.getMinNumberValues() == 0 && parameter.getMaxNumberValues() == 0)
-                throw new IllegalArgumentException("Default Parameter must accept values!");
-
-            defaultParameter = parameter;
+        int min = parameter.getMinNumberValues();
+        int max = parameter.getMaxNumberValues();
+        boolean isDefault = parameter.isDefaultParameter();
+        if (min < 0) throw new IllegalArgumentException(name + " has a negative minimum");
+        if (max < 0) throw new IllegalArgumentException(name + " has a negative maximum");
+        if (isDefault && min == 0 && max == 0) {
+            throw new IllegalArgumentException("The default parameter " + name + " must accept values");
         }
+        Consumer<List<String>> callback = parameter.isHelpCommand() ? this::helpCommandCallback : parameter.getCallback();
+        if (callback == null) throw new IllegalArgumentException(name + " requires a callback");
+
+        var registration = new Registration(name, min, Math.max(min, max),
+                parameter.getShortDescription(), parameter.getLongDescription(), callback);
+        for (String key : keys) {
+            parameters.put(key, registration);
+        }
+        if (isDefault) defaultParameter = registration;
+    }
+
+    /**
+     * Check a lookup key without changing its spelling.
+     *
+     * @param key candidate name or alias
+     * @param field field to identify in the diagnostic
+     * @return the supplied key
+     * @throws IllegalArgumentException if the key is null or blank
+     */
+    private static String requiredKey(@Nullable String key, String field) {
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("Parameter " + field + " must not be null or blank");
+        }
+        return key;
     }
 
     /**
@@ -120,16 +127,16 @@ public class Parser {
             System.out.println("Moegliche Parameter der Applikation:");
             parameters.values().stream()
                     .distinct()
-                    .sorted(Comparator.comparing(p -> Objects.requireNonNull(p.getName())))
-                    .forEach(p -> System.out.println(p.getShortDescription()));
+                    .sorted(Comparator.comparing(Registration::name))
+                    .forEach(p -> System.out.println(p.shortDescription()));
         } else {
             String name = arguments.getFirst().toLowerCase(Locale.ROOT);
-            Parameter parameter = parameters.getOrDefault("-" + name, parameters.get(name));
+            Registration parameter = parameters.getOrDefault("-" + name, parameters.get(name));
 
             if (parameter == null) {
                 System.out.println("Unbekannter Parameter: " + arguments.get(0));
             } else {
-                System.out.println(parameter.getLongDescription());
+                System.out.println(parameter.longDescription());
             }
         }
     }
@@ -164,21 +171,20 @@ public class Parser {
                 throw new IllegalArgumentException("Unknown argument: " + next);
             }
 
-            Parameter parameter = parameters.get(next);
+            Registration parameter = parameters.get(next);
             if (parameter == null) {
                 parameter = Objects.requireNonNull(defaultParameter, "default parameter");
             } else {
                 provider.next();
             }
 
-            if (!provider.hasNext(parameter.getMinNumberValues())) {
-                String message = "Parameter " + next + " requires " + parameter.getMinNumberValues() + " more elements!";
+            if (!provider.hasNext(parameter.min())) {
+                String message = "Parameter " + next + " requires " + parameter.min() + " more elements!";
                 log.error(message);
                 throw new IllegalArgumentException(message);
             }
 
-            Objects.requireNonNull(parameter.getCallback(), "parameter callback")
-                    .accept(getOptions(provider, parameter.getMinNumberValues(), parameter.getMaxNumberValues()));
+            parameter.callback().accept(getOptions(provider, parameter.min(), parameter.max()));
         }
     }
 
@@ -202,17 +208,11 @@ public class Parser {
      *
      * @param provider The source providing the command-line arguments. This object allows
      *                 retrieving and examining argument strings in sequence.
-     * @param min      The minimum number of arguments to be retrieved. If fewer arguments
-     *                 are available, no arguments will be added to the result.
-     * @param max      The maximum number of arguments to be retrieved. If `max` is smaller
-     *                 than `min`, it will be adjusted to match `min`. Only up to `max`
-     *                 arguments will be added to the result.
-     * @return A list of argument strings, containing up to `max` elements and at least `min`
-     * elements if sufficient arguments are available. The list will not include
-     * arguments already recognized in the `parameters` map.
+     * @param min required values, already checked for availability
+     * @param max effective upper bound established at registration
+     * @return required values followed by optional values up to the next registered key
      */
     private List<String> getOptions(ArgumentProvider provider, int min, int max) {
-        if (max < min) max = min;
         List<String> result = new ArrayList<>();
 
         int current = 0;

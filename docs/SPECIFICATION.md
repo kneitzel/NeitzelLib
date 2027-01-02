@@ -130,6 +130,13 @@ command-line options, locate application resources and check text or XML before
 consuming it. A missing option and a supplied value have different meanings. The
 application decides which inputs are mandatory and how to report a rejected import.
 
+Register an option with a nonblank name and a callback. Help options use
+the parser's help handler automatically. Aliases may be omitted and descriptions
+may be null. Each alias must be nonblank. Value counts must be nonnegative.
+A maximum below the minimum is raised to the minimum. The default option
+must accept at least one value. A successful registration captures the keys,
+value counts, descriptions and callback for subsequent parsing and help.
+
 An importer can inspect a token before consuming it. Check availability first,
 then check the token itself before using it. A supplied null still occupies
 a position. Parser accepts a missing array as empty. It checks all tokens before
@@ -158,6 +165,7 @@ requires an accessible desktop.
 | CORE-09 | Read a UTF-8 file carrying a byte order mark. | The reader handles the mark when detecting the encoding. |
 | CORE-10 | Parse a missing or empty array, or an array containing a null token. | Missing and empty arrays do nothing. A null token anywhere raises `IllegalArgumentException` with its zero-based index before any callback. Empty strings remain valid values. |
 | CORE-11 | Use the core API from a JSpecify-aware consumer. | All eight packages default to non-null references. Nullable results such as a snapshot’s window require a guard before dereference. The standard core build rejects unsafe dereferences without an extra profile. |
+| CORE-12 | Register a command-line option, then edit its definition or attempt an invalid registration. | Later edits leave the registered option intact. Invalid definitions raise `IllegalArgumentException` before any name, alias or default mapping changes. |
 
 ### encryption
 
