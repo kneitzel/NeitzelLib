@@ -24,6 +24,13 @@ Add this dependency with test scope. The extension isolates a JUnit Jupiter clas
 
 `FxFixture` moves work across the toolkit boundary, forwards callback failures and checks for timeouts. Its [managed Views](../fx/README.md) use the ordinary loader. A test failure during teardown can originate in an earlier queued FX operation.
 
+After a false evaluation, `await` compares elapsed nanoseconds with its
+ten-second threshold. Subtracting two readings from the same JVM uses
+signed Java `long` arithmetic and works across a sign wrap for elapsed
+times from 0 to `Long.MAX_VALUE` nanoseconds. Predicate evaluation,
+thread scheduling and polling can extend the observed wall-clock wait.
+[JDK 25 elapsed-time contract](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#nanoTime())
+
 Direct library dependencies · [fx](../fx/README.md)
 
 ## Operations
@@ -40,5 +47,10 @@ Run `./mvnw -pl fx-test -am test` from the repository root. Inspect [the run con
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
-| FIXTURE-01 | [FxFixture](../../../fx-test/src/main/java/de/neitzel/fx/test/FxFixture.java#L107) | [FxFixtureTest](../../../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L32-L38) | A timeout identifies the condition, not the underlying cause. |
+| FIXTURE-01 | [FxFixture](../../../fx-test/src/main/java/de/neitzel/fx/test/FxFixture.java#L107) | [FxFixtureTest](../../../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L32-L38) | Verifies the named timeout and a subsequent successful wait. |
 | FIXTURE-02 | [FxFixture](../../../fx-test/src/main/java/de/neitzel/fx/test/FxFixture.java#L135) | [FxFixtureTest](../../../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L59-L92) | Application background work must already be stopped. |
+
+The fixture uses the JDK 25 runtime tests for waiting and teardown. An
+isolated OpenJML experiment confirmed the elapsed-time comparison under
+Java arithmetic, including wraparound. It supplies no additional evidence
+about the JavaFX callback or polling lifecycle.
