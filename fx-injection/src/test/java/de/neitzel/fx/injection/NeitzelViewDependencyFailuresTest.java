@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.neitzel.injection.ApplicationContext;
 import de.neitzel.injection.MissingComponentException;
-import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -87,7 +87,8 @@ final class NeitzelViewDependencyFailuresTest {
 
         assertTrue(dependencies.findService(Missing.class).isEmpty());
         var failure = assertThrows(RuntimeException.class, () -> dependencies.findService(NeedsMissing.class));
-        var cause = assertInstanceOf(MissingComponentException.class, failure.getCause());
+        var constructor = assertInstanceOf(InvocationTargetException.class, failure.getCause());
+        var cause = assertInstanceOf(MissingComponentException.class, constructor.getCause());
         assertSame(Missing.class, cause.getComponentType());
     }
 
@@ -95,13 +96,9 @@ final class NeitzelViewDependencyFailuresTest {
     @Singleton
     public static final class NeedsMissing {
 
-        /**
-         * Declares the mandatory dependency whose lookup should fail.
-         *
-         * @param required the missing component
-         */
-        @Inject
-        public NeedsMissing(Missing required) {
+        /** Looks up a required component dynamically from the constructor. */
+        public NeedsMissing() {
+            new ApplicationContext(NeitzelViewDependencyFailuresTest.class).getComponent(Missing.class);
         }
     }
 }

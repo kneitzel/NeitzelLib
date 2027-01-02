@@ -158,7 +158,7 @@ The HTTP metadata check exercises three rules and carries three tags.
 | --- | --- | --- | --- | --- |
 | BRIDGE-01/A | Complete | Each managed Component can be loaded under the same service context. | [NeitzelViewDependenciesTest](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependenciesTest.java#L57) | — |
 | BRIDGE-02/A | Complete | The adapter reports checked and unchecked release failures. | [NeitzelViewDependencyFailuresTest](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependencyFailuresTest.java#L39) | — |
-| BRIDGE-03/A | Complete | Direct absence gives an empty result, and a registered service's missing constructor dependency propagates as a failure with the missing type in its cause. | [Container lookup test](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependencyFailuresTest.java#L82) | Real scanned application context and bridge on JDK 25. |
+| BRIDGE-03/A | Complete | Direct absence gives an empty result, and a registered service's failed lookup during construction propagates with the missing type in its cause chain. | [Container lookup test](../fx-injection/src/test/java/de/neitzel/fx/injection/NeitzelViewDependencyFailuresTest.java#L82) | Real scanned application context and bridge on JDK 25. |
 
 ### fx-test
 

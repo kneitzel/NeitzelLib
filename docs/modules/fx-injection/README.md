@@ -24,6 +24,10 @@ Use this adapter when an application already has an [ApplicationContext](../inje
 
 The adapter uses the component set for type recognition, ordinary lookup for services and `createComponent` for owned View objects. It supplies a release action for each instance. `findService` returns an empty result when the requested type has no registration. A failure during creation of a registered service propagates with its cause. [Person Desk](../fx-example/README.md) shows the index and registration set together.
 
+The scanner omits components with unresolved declared dependencies. A
+registered service can still fail while looking up another component at
+construction time. The bridge preserves that failure and its cause chain.
+
 Direct library dependencies · [fx](../fx/README.md) · [injection](../injection/README.md)
 
 ## Operations
