@@ -41,8 +41,21 @@ Run `./mvnw -pl gson -am test` from the repository root. Inspect [the run condit
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
 | JSON-01 | [ExcludeFieldsAdapter](../../../gson/src/main/java/de/neitzel/gson/adapter/ExcludeFieldsAdapter.java#L82) | [AdapterContractTest](../../../gson/src/test/java/de/neitzel/gson/adapter/AdapterContractTest.java#L33-L43) | Read behavior delegates to the original adapter. |
-| JSON-02 | [GridSetupJson](../../../gson/src/main/java/de/neitzel/gson/grid/GridSetupJson.java#L160) | [GridSetupJsonTest](../../../gson/src/test/java/de/neitzel/gson/grid/GridSetupJsonTest.java#L74-L92) | Recheck custom codecs on each application upgrade. |
+| JSON-02 | [GridSetupJson](../../../gson/src/main/java/de/neitzel/gson/grid/GridSetupJson.java#L160) | [GridSetupJsonTest](../../../gson/src/test/java/de/neitzel/gson/grid/GridSetupJsonTest.java) and [OpenJML](../../../scripts/check-gson-openjml.py) | The proof covers selection on an integer version. Recheck custom codecs on each application upgrade. |
 | JSON-03 | [JsonGridSetupStore](../../../gson/src/main/java/de/neitzel/gson/grid/JsonGridSetupStore.java#L91) | [GridFileStoreTest](../../../gson/src/test/java/de/neitzel/gson/grid/GridFileStoreTest.java#L89-L125) | Exercise the target filesystem independently. |
+
+### Verify the setup version decision
+
+From the repository root on Linux x86_64, run the source proof and its
+future-format counterexample with OpenJML 21.0.30.
+
+```bash
+python3 scripts/check-gson-openjml.py /path/to/openjml
+```
+
+Decoding calls the guard immediately after converting the version to an
+integer. The JDK 25 tests cover the full decoder, JSON schemas, codec
+callbacks and store behavior.
 
 ## Further reading
 

@@ -124,6 +124,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | --- | --- | --- | --- | --- |
 | JSON-01/A | Complete | The adapter omits that field from output and retains other fields. | [AdapterContractTest](../gson/src/test/java/de/neitzel/gson/adapter/AdapterContractTest.java#L31) | — |
 | JSON-02/A | Complete | Decoding rejects the unsupported input. | [GridSetupJsonTest](../gson/src/test/java/de/neitzel/gson/grid/GridSetupJsonTest.java#L72) | — |
+| JSON-02/B | Complete | The production guard uses the original schema for version 1 and the grouping schema for version 2. Other integer versions raise an exception. | [Source proof](../scripts/check-gson-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0; the input is an already parsed integer. |
+| JSON-02/C | Complete | Accepting format 3 as a grouping format violates the exception contract. | [Future-format counterexample](../scripts/check-gson-openjml.py#L46) | Isolated source copy under the same proof environment. |
+| JSON-02/D | Complete | The production decoder reads both valid schemas and rejects a version 3 payload at the guard. | [Decoder test](../gson/src/test/java/de/neitzel/gson/grid/GridSetupJsonTest.java#L173) | JDK 25 with the production Gson adapter. |
 | JSON-03/A | Complete | At most one replacement succeeds. | [GridFileStoreTest](../gson/src/test/java/de/neitzel/gson/grid/GridFileStoreTest.java#L87) | — |
 
 ### fx
