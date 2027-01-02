@@ -110,7 +110,11 @@ The HTTP metadata check exercises three rules and carries three tags.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | JDBC-01/A | Complete | The adapter returns the literal matches in page order. | [JdbcGridSourceTest](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L37) | — |
-| JDBC-02/A | Complete | The adapter releases the connection on failure. | [JdbcGridSourceTest](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L60) | — |
+| JDBC-02/A | Complete | The adapter releases the connection on failure. | [JdbcGridSourceTest](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L66) | — |
+| JDBC-03/A | Complete | An exact last page has no successor and one extra row sets the flag. | [H2 query](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L38) | H2 query path on JDK 25. |
+| JDBC-03/B | Complete | The production calculation returns whether rows remain after the page without overflow. | [Source proof](../scripts/check-jdbc-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0; uses a mathematical sum for the specification. |
+| JDBC-03/C | Complete | Using an inclusive comparison incorrectly sets the flag for an exact last page. | [Boundary counterexample](../scripts/check-jdbc-openjml.py#L46) | Isolated source copy under the same proof environment. |
+| JDBC-03/D | Complete | Extreme nonnegative counts, offsets and positive page sizes preserve the correct successor flag. | [Boundary test](../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L116) | Scalar inputs on JDK 25. |
 
 ### gson
 

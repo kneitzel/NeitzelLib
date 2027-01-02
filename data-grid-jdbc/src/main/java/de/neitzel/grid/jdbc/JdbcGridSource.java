@@ -266,7 +266,7 @@ public final class JdbcGridSource<K, T> implements GridSource<K, T> {
                                 result,
                                 OptionalLong.of(count),
                                 query.page() instanceof PageRequest.Paged p
-                                        && count - p.offset() > p.pageSize());
+                                        && JdbcPaging.hasMore(count, p.offset(), p.pageSize()));
                 connection.commit();
                 return page;
             } catch (SQLException | RuntimeException | Error failure) {
