@@ -178,6 +178,7 @@ The HTTP metadata check exercises three rules and carries three tags.
 | DESK-02/A | Complete | The conversion failure is recorded and then cleared. | [DeskLoadsTest](../fx-example/src/test/java/de/neitzel/fx/example/DeskLoadsTest.java#L183) | — |
 | DESK-03/A | Complete | The prior file survives and a retry is possible. | [WorkspaceStoreTest](../fx-example/src/test/java/de/neitzel/fx/example/docking/workspace/WorkspaceStoreTest.java#L50) | — |
 | DESK-04/A | Complete | The workspace retains the editor and its content. | [NativeReferenceWorkspaceTest.java](../fx-example/src/test/java/de/neitzel/fx/example/docking/workspace/NativeReferenceWorkspaceTest.java#L59) | Native close veto followed by a successful save on X11 with Openbox. |
+| DESK-05/A | Complete | The FXML price editor accepts the exact limits and preserves the price in the less-than-or-equal operand. Negative, excessive and inexact values are rejected. | [ProductGridDemoTest](../fx-example/src/test/java/de/neitzel/fx/example/grid/ProductGridDemoTest.java#L323) | JDK 25; exercises the production FXML controller. |
 
 ### net
 

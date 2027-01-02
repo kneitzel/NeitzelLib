@@ -384,6 +384,7 @@ consuming application.
 | DESK-02 | Enter an invalid age, then correct the field. | The conversion failure is recorded and then cleared. |
 | DESK-03 | Replacement of an existing workspace fails. | The prior file survives and a retry is possible. |
 | DESK-04 | Move an editor between windows and veto the close request. | The workspace retains the editor and its content. |
+| DESK-05 | Enter an upper price bound in the Product DataGrid example. | A price from 0 to 9,999,999,999.99 that can be represented exactly at scale two becomes the unchanged value of a less-than-or-equal filter. A negative, excessive or inexact price is rejected. |
 
 ### net
 
