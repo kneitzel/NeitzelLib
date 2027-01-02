@@ -17,7 +17,13 @@ public enum BoardOrientation {
      * @return the corresponding square
      * @throws IllegalArgumentException if the cell is outside the board
      */
-    public Square squareAt(int column, int row) {
+    /*@ public normal_behavior
+      @ requires 0 <= column && column < 8 && 0 <= row && row < 8;
+      @ ensures \result.file() == (this == WHITE ? column : 7 - column);
+      @ ensures \result.rank() == (this == WHITE ? 7 - row : row);
+      @ ensures columnOf(\result) == column && rowOf(\result) == row;
+      @*/
+    public /*@ pure @*/ Square squareAt(int column, int row) {
         return switch (this) {
             case WHITE -> new Square(column, 7 - row);
             case BLACK -> new Square(7 - column, row);
@@ -30,7 +36,13 @@ public enum BoardOrientation {
      * @param square square in model coordinates
      * @return zero-based column from the left
      */
-    public int columnOf(Square square) {
+    /*@ public normal_behavior
+      @ requires square != null;
+      @ requires 0 <= square.file() && square.file() < 8;
+      @ ensures 0 <= \result && \result < 8;
+      @ ensures \result == (this == WHITE ? square.file() : 7 - square.file());
+      @*/
+    public /*@ pure @*/ int columnOf(Square square) {
         return this == WHITE ? square.file() : 7 - square.file();
     }
 
@@ -40,7 +52,13 @@ public enum BoardOrientation {
      * @param square square in model coordinates
      * @return zero-based row from the top
      */
-    public int rowOf(Square square) {
+    /*@ public normal_behavior
+      @ requires square != null;
+      @ requires 0 <= square.rank() && square.rank() < 8;
+      @ ensures 0 <= \result && \result < 8;
+      @ ensures \result == (this == WHITE ? 7 - square.rank() : square.rank());
+      @*/
+    public /*@ pure @*/ int rowOf(Square square) {
         return this == WHITE ? 7 - square.rank() : square.rank();
     }
 }

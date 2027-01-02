@@ -524,6 +524,7 @@ input is allowed, so the same board can display a read-only review.
 | BOARD-02 | Select the same legal move with mouse and keyboard. | The control delivers the same move request. |
 | BOARD-03 | Drag a pawn onto a promotion square. | The move waits for a piece choice. |
 | BOARD-04 | Draw personal annotations alongside program hints. | The two annotation layers remain independent. |
+| BOARD-05 | Convert a visible cell with column and row in 0–7 to a model square, or convert a model square to visible coordinates. | Each conversion reverses the other for both board orientations. White places a8 in the top-left corner and Black places h1 there. |
 
 ### log4j
 

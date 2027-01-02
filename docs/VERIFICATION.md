@@ -234,8 +234,8 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CHESS-10/A | Complete | The explanation calls the fork a threat. | [TacticalMotifsTest](../chess/src/test/java/de/neitzel/chess/analysis/TacticalMotifsTest.java#L26) | — |
 | CHESS-11/A | Complete | The report records both color assignments and the measured result interval. | [EngineMatchesTest](../chess/src/test/java/de/neitzel/chess/tools/EngineMatchesTest.java#L63) | — |
 | CHESS-12/A | Complete | Construction and lowercase parsing use the same zero-based board convention. Invalid coordinates and notation are rejected. | [SquareTest](../chess/src/test/java/de/neitzel/chess/SquareTest.java#L24) | JDK 25, synthetic square coordinates. |
-| CHESS-12/B | Complete | The constructor establishes the board bounds, and parsing maps both characters to the corresponding coordinates. | [Source proof](../scripts/check-chess-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21, String contracts and Z3 5.1.0. Feasibility at precondition and exit. |
-| CHESS-12/C | Complete | Accepting file 8 in the constructor breaks its contract. | [Boundary counterexample](../scripts/check-chess-openjml.py#L47) | Isolated source copy under the same proof environment. |
+| CHESS-12/B | Complete | The constructor establishes the board bounds, and parsing maps both characters to the corresponding coordinates. | [Source proof](../scripts/check-chess-openjml.py#L38) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21, String contracts and Z3 5.1.0. Feasibility at precondition and exit. |
+| CHESS-12/C | Complete | Accepting file 8 in the constructor breaks its contract. | [Boundary counterexample](../scripts/check-chess-openjml.py#L41) | Isolated source copy under the same proof environment. |
 
 ### chessfx
 
@@ -247,6 +247,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | BOARD-02/A | Complete | The control delivers the same move request. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L141) | — |
 | BOARD-03/A | Complete | The move waits for a piece choice. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L304) | — |
 | BOARD-04/A | Complete | The two annotation layers remain independent. | [ChessBoardControlTest](../chessfx/src/test/java/de/neitzel/chessfx/ChessBoardControlTest.java#L51) | — |
+| BOARD-05/A | Complete | Both top-left anchors and all 64 round trips in each direction and orientation agree with the board convention. | [BoardGeometryTest](../chessfx/src/test/java/de/neitzel/chessfx/BoardGeometryTest.java#L49) | Synthetic coordinates in the JDK 25 module build. |
+| BOARD-05/B | Complete | Display and model coordinate mappings are exact and reverse each other for both orientations. | [Source and composition proof](../scripts/check-chess-openjml.py#L55) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0. Uses the production Square source contract. |
+| BOARD-05/C | Complete | Using the visible column directly as Black's file violates the orientation postcondition. | [Axis counterexample](../scripts/check-chess-openjml.py#L62) | Isolated source copy under the same proof environment. |
 
 ### log4j
 
