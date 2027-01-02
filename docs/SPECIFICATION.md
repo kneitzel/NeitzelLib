@@ -160,6 +160,15 @@ check, and both checks precede any JDBC access. Configuration errors name the
 missing step without including SQL or parameter values. JDBC validates SQL
 syntax. SQL NULL, nullable mapped rows and nullable handler results are supported.
 
+A caller with text can use `Strings.expandEnvironmentVariablesIn` or
+`Strings.truncate` and use the result immediately. For optional text,
+`expandEnvironmentVariables` and `limitCharNumber` preserve null and
+therefore expose nullable results. A missing configuration or translation
+key uses the supplied fallback, which may itself be null. Plain
+configuration string lookup returns a missing key's fallback as supplied.
+Expansion, quote removal and message formatting still apply in their
+respective derived operations.
+
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | CORE-01 | Traverse a nullable array of nullable strings with ArgumentProvider. | A null array acts like an empty one. While available, `peek()` preserves the position and `next()` consumes one element, including null. At exhaustion `peek()` returns null and `next()` throws `NoSuchElementException`. |
@@ -175,6 +184,7 @@ syntax. SQL NULL, nullable mapped rows and nullable handler results are supporte
 | CORE-11 | Use the core API from a JSpecify-aware consumer. | All eight packages default to non-null references. Nullable results such as a snapshot’s window require a guard before dereference. The standard core build rejects unsafe dereferences without an extra profile. |
 | CORE-12 | Register a command-line option, then edit its definition or attempt an invalid registration. | Later edits leave the registered option intact. Invalid definitions raise `IllegalArgumentException` before any name, alias or default mapping changes. |
 | CORE-13 | Execute with absent or blank SQL, stream without a row factory, or call `replace` before supplying nonblank SQL. | `IllegalStateException` identifies the missing step before any JDBC access. `execute` with valid SQL requires no factory. |
+| CORE-14 | Transform present or optional text, or read a missing configuration or translation key. | The non-null string operations return text on success. The nullable operations preserve null. Missing keys use the supplied fallback. Configuration and message formatting honor overrides of their lookup methods. |
 
 ### encryption
 

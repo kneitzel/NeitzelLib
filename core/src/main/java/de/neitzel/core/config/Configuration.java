@@ -79,8 +79,8 @@ public class Configuration {
      *
      * @param key          the key identifying the property to retrieve.
      * @param defaultValue the default value to use if the property is not found.
-     * @return the processed property value with expanded environment variables, or
-     * the defaultValue if the property is not found.
+     * @return the looked-up property or fallback with environment variables expanded,
+     *         or null if the lookup supplies no value
      */
     protected @Nullable String getStringPropertyWithEnv(final String key, final @Nullable String defaultValue) {
         String result = getStringProperty(key, defaultValue);
@@ -94,11 +94,10 @@ public class Configuration {
      *
      * @param key          the key identifying the configuration property
      * @param defaultValue the default value to use if the property is not found
-     * @return the processed string property with quotes removed and environment variables expanded
+     * @return the processed property or fallback, with quotes removed and environment variables expanded
      */
     protected String getStringPropertyWithoutQuotesWithEnv(final String key, final String defaultValue) {
-        String result = getStringPropertyWithoutQuotes(key, defaultValue);
-        return java.util.Objects.requireNonNull(Strings.expandEnvironmentVariables(result));
+        return Strings.expandEnvironmentVariablesIn(getStringPropertyWithoutQuotes(key, defaultValue));
     }
 
     /**
@@ -106,8 +105,9 @@ public class Configuration {
      * removes any surrounding quotes from the value, and returns the resultant string.
      *
      * @param key          the key associated with the desired property
-     * @param defaultValue the default value to return if the property is not found or is null
-     * @return the string property without surrounding quotes, or the defaultValue if the property is not found
+     * @param defaultValue the value to process if the property is not found
+     * @return the property or fallback with surrounding quotes removed
+     * @throws NullPointerException if the string lookup returns null
      */
     protected String getStringPropertyWithoutQuotes(final String key, final String defaultValue) {
         return Strings.removeQuotes(java.util.Objects.requireNonNull(getStringProperty(key, defaultValue)));
