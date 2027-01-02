@@ -42,7 +42,16 @@ public class ArrayUtils {
      * @param ch    the integer value to search for in the array
      * @return true if the array contains the specified integer value, false otherwise
      */
+    /*@ public normal_behavior
+      @ requires array != null;
+      @ assignable \nothing;
+      @ ensures \result <==> (\exists int i; 0 <= i && i < array.length; array[i] == ch);
+      @*/
     public static boolean contains(int[] array, int ch) {
+        //@ loop_invariant 0 <= index && index <= array.length;
+        //@ loop_invariant (\forall int i; 0 <= i && i < index; array[i] != ch);
+        //@ loop_writes index;
+        //@ decreases array.length - index;
         for (int index = 0; index < array.length; index++) {
             if (array[index] == ch) return true;
         }

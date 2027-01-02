@@ -57,6 +57,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | CORE-14/D | Complete | A marked consumer can use non-null results directly. NullAway rejects unchecked legacy string transformations and nullable configuration and message lookups. | [Consumer check](../scripts/check-core-nullaway.py#L140) | Linux, JDK 25. The guarded variant compiles. |
 | CORE-14/E | Complete | Present text can be used directly through the non-null operations. | [Present text](../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L50) | Truncation includes zero, unchanged text and invalid negative limits. |
 | CORE-14/F | Complete | Derived configuration access honors the overridable lookup. | [Overridden lookup](../core/src/test/java/de/neitzel/core/config/ConfigurationContractTest.java#L38) | Quote removal still rejects an absent lookup result. |
+| CORE-15/A | Complete | Integer search includes the last element, returns false for missing values and preserves the array. | [ArrayUtilsTest](../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) | JDK 25. Includes empty and single-element arrays and integer extrema. |
+| CORE-15/B | Complete | OpenJML proves membership equivalence, valid array reads, absence of writes and termination with feasible assumptions. | [Source proof](../scripts/check-core-openjml.py#L65) | Linux x86_64, OpenJML 21.0.30 with its bundled JDK 21 and Z3 5.1.0. The int overload and non-null inputs are the proof scope. |
+| CORE-15/C | Complete | Skipping the last element fails the membership postcondition in an isolated copy. | [Counterexample](../scripts/check-core-openjml.py#L67) | Same Linux proof environment. Requires the verification failure and postcondition diagnostic. |
 
 ### encryption
 
