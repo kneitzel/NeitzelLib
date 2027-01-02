@@ -7,9 +7,6 @@ import de.neitzel.rdp.Avc420Decoder;
 
 /** Checks parameter-set fields that determine decoder storage and supported picture structure. */
 final class H264Parameters {
-    /** Luma pixels that can be retained across the reference pictures of one stream. */
-    private static final long MAX_REFERENCE_PIXELS = 64L * 1024 * 1024;
-
     /** Utility class. */
     private H264Parameters() {
     }
@@ -54,9 +51,7 @@ final class H264Parameters {
         bits.read(1); // Gaps in frame numbers.
         int width = (bits.ue(2047) + 1) * 16;
         int height = (bits.ue(2047) + 1) * 16;
-        long area = (long) width * height;
-        if (bits.read(1) == 0 || area > Avc420Decoder.Picture.MAX_PIXELS
-                || area * Math.max(refs, 1) > MAX_REFERENCE_PIXELS) {
+        if (bits.read(1) == 0 || !H264Dimensions.fitsBudget(width, height, refs, Avc420Decoder.Picture.MAX_PIXELS)) {
             throw invalid("Unsupported H.264 picture or reference dimensions");
         }
         bits.read(1); // Direct 8×8 inference.

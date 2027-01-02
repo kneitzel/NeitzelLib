@@ -226,6 +226,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | AVC-01/A | Complete | The decoder rejects the truncated input and can process a fresh sequence. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L37) | — |
 | AVC-02/A | Complete | Decoding restarts with the new dimensions. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L107) | — |
 | AVC-03/A | Complete | The renderer reconstructs both layouts while retaining masked main history. | [Avc420GraphicsTest](../rdp-h264/src/test/java/de/neitzel/rdp/Avc420GraphicsTest.java#L130) | — |
+| AVC-04/A | Complete | The scalar check distinguishes the exact picture and reference limits, rejects a reference-only excess and rejects unaligned dimensions. | [H264DimensionsTest](../rdp-h264/src/test/java/de/neitzel/rdp/h264/H264DimensionsTest.java#L18) | JDK 25; uses the existing picture budget with synthetic scalars. |
+| AVC-04/B | Complete | Accepted dimensions are positive and aligned, and the picture and reference pixel counts fit their budgets without overflow. | [Source proof](../scripts/check-h264-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0; assumes a positive per-picture budget. |
+| AVC-04/C | Complete | Removing the reference budget check violates the postcondition. | [Reference counterexample](../scripts/check-h264-openjml.py#L46) | Isolated source copy under the same proof environment. |
 
 ### fx-rdp
 
