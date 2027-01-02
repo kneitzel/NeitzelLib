@@ -233,12 +233,18 @@ application defines the available fields and keys. Loading every match can be
 expensive, so confirmation applies to the current request and the provider checks the
 data again.
 
+The query and result contracts stay independent of the UI toolkit, JDBC and
+JSON codecs. JavaFX presentation, JDBC execution and Gson persistence are
+provided by separate adapters that depend on the grid contracts. The
+`data-grid` build checks this direction in compiled production classes.
+
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | GRID-01 | Search for a literal text fragment containing pattern characters. | The fragment is literal and a missing value differs from empty text. |
 | GRID-02 | Request all filtered rows above the warning threshold, then approve. | The first attempt requests confirmation and the new attempt checks the current data. |
 | GRID-03 | Complete obsolete work after a newer request. | Stale results cannot replace the current page. |
 | GRID-04 | A replacement query fails and the user retries. | The previous page survives and retry targets the latest query. |
+| GRID-05 | Compile and test the `data-grid` module. | A production class referencing JavaFX, JDBC, Gson or the corresponding NeitzelLib adapters fails the architecture test. |
 
 ### data-grid-jdbc
 

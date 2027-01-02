@@ -8,7 +8,7 @@ Use this toolkit-independent module to share one query model between a local col
 
 ## Integration
 <!-- doc: id=data-grid.use kind=task audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
 
 1. Map each sortable field to an immutable scalar snapshot. Choose a stable unique key and comparator. Supply a collection snapshot on its owner thread and an application-owned worker executor.
 2. Create `GridCoordinator` on its owner thread. Queue callbacks back to that thread. Use zero-based pages and keep requested filters separate from the page already displayed.
@@ -16,25 +16,36 @@ Use this toolkit-independent module to share one query model between a local col
 
 ## Functional specification
 
-[GRID-01 – GRID-04](../../SPECIFICATION.md#data-grid) · [Assessed outcomes](../../VERIFICATION.md#data-grid)
+[GRID-01 – GRID-05](../../SPECIFICATION.md#data-grid) · [Assessed outcomes](../../VERIFICATION.md#data-grid)
 
 ## Implementation
 <!-- doc: id=data-grid.structure kind=implementation audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
 
 `GridQuery` combines per-column conditions with AND. `MemoryGridSource` captures membership, keys and scalar values before worker processing. Stable keys break ties. The result retains references to the original models. `GridCoordinator` owns request ordering, error state and recovery. The [JDBC source](../data-grid-jdbc/README.md) implements a database snapshot and [Gson](../gson/README.md) stores portable setup state.
 
+GRID-05 keeps the compiled grid contracts independent of the JavaFX, JDBC
+and Gson types and their NeitzelLib adapters. ArchUnit is a test dependency
+of this module. The rule checks direct type references in production
+bytecode. A class name passed as a string to reflection and an unused POM
+dependency are outside that check.
+
 ## Operations
 <!-- doc: id=data-grid.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
 
 Rehearse two rapid filter changes and complete the older request last. The newer page must remain visible. For a stalled screen, check owner-thread delivery and the guard or confirmation callback before retrying. Drain the worker executor when the application shuts down.
 
 Run `./mvnw -pl data-grid -am test` from the repository root. Inspect [the run conditions](../../operations.md#read-the-evidence) before comparing results.
 
+Run `./mvnw -pl data-grid -Dtest=GridArchitectureTest test` to check just the
+architecture rule and its counterexample. A violation names the class or
+member and the forbidden dependency. Keep toolkit, database and JSON
+references in their adapters. The regular PR reactor runs this test too.
+
 ## Verification by rule
 <!-- doc: id=data-grid.check kind=reference audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -42,6 +53,7 @@ Run `./mvnw -pl data-grid -am test` from the repository root. Inspect [the run c
 | GRID-02 | [MemoryGridSource](../../../data-grid/src/main/java/de/neitzel/grid/MemoryGridSource.java#L96) | [MemoryGridSourceTest](../../../data-grid/src/test/java/de/neitzel/grid/MemoryGridSourceTest.java#L132-L164) | Approval belongs to that attempt. |
 | GRID-03 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L276) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L138-L162) | Include late failures and confirmations. |
 | GRID-04 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L585) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L167-L183) | Requested and displayed states can diverge. |
+| GRID-05 | [Architecture rule](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L16) | [Production bytecode](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L25) · [JDBC counterexample](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L35) | The counterexample does not enter the production import. |
 
 ## Further reading
 
