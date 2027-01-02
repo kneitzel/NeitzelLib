@@ -8,7 +8,7 @@ Use the JMAP client for session discovery and account-scoped calls. Add the Stal
 
 ## Integration
 <!-- doc: id=net.use kind=task audience=developer -->
-<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 -->
+<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 NETWORK-13 -->
 
 1. Open a session against the intended server using the application’s credentials. Inspect advertised capabilities, available accounts and request limits. Confirm that the account is suitable for the requested operation.
 2. For reads, collect each method response by its call ID. Use a checkpoint per account and query for delta synchronization. Persist the reconstructed objects together with their accepted state.
@@ -17,11 +17,11 @@ Use the JMAP client for session discovery and account-scoped calls. Add the Stal
 
 ## Functional specification
 
-[NETWORK-01 – NETWORK-12](../../SPECIFICATION.md#net) · [Assessed outcomes](../../VERIFICATION.md#net)
+[NETWORK-01 – NETWORK-13](../../SPECIFICATION.md#net) · [Assessed outcomes](../../VERIFICATION.md#net)
 
 ## Implementation
 <!-- doc: id=net.structure kind=implementation audience=developer -->
-<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 -->
+<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 NETWORK-13 -->
 
 `JmapClient` handles HTTP and JMAP requests. The batch planner respects dependencies between calls. `JmapDeltaSync` builds checkpoints incrementally and can fall back to a full read when state is unusable. `JmapSet` separates known method errors from an unknown outcome. `StalwartAccess` covers HTTP-specific identity and schema calls. `RegistryWriter` builds targeted registry changes.
 
@@ -31,7 +31,7 @@ When importing a message, keep the uploaded blob ID separate from the imported m
 
 ## Operations
 <!-- doc: id=net.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 -->
+<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 NETWORK-13 -->
 
 When progress stops, verify identity, account ID, capability and state token before resetting the local checkpoint. If a server rejects a write, classify the response before retrying. Distinguish the adapter’s tested Stalwart 1.2.1 Community schema from the deployed server. Exercise account permissions in an isolated environment and keep credentials out of reports.
 
@@ -39,7 +39,7 @@ Run `./mvnw -pl net -am test` from the repository root. Inspect [the run conditi
 
 ## Verification by rule
 <!-- doc: id=net.check kind=reference audience=developer -->
-<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 -->
+<!-- relates: NETWORK-01 NETWORK-02 NETWORK-03 NETWORK-04 NETWORK-05 NETWORK-06 NETWORK-07 NETWORK-08 NETWORK-09 NETWORK-10 NETWORK-11 NETWORK-12 NETWORK-13 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -55,6 +55,22 @@ Run `./mvnw -pl net -am test` from the repository root. Inspect [the run conditi
 | NETWORK-10 | [SharingAccount](../../../net/src/main/java/de/neitzel/net/jmap/sharing/SharingAccount.java#L81) | [SharingAccountTest](../../../net/src/test/java/de/neitzel/net/jmap/sharing/SharingAccountTest.java#L109-L197) | Preservation does not authorize an operation. |
 | NETWORK-11 | [QuotaAccount](../../../net/src/main/java/de/neitzel/net/jmap/quota/QuotaAccount.java#L52) | [QuotaAccountTest](../../../net/src/test/java/de/neitzel/net/jmap/quota/QuotaAccountTest.java#L31-L157) | The deployment still controls account visibility. |
 | NETWORK-12 | [MailAccount](../../../net/src/main/java/de/neitzel/net/jmap/mail/MailAccount.java#L105) | [MailProbeTest](../../../net/src/test/java/de/neitzel/net/jmap/mail/MailProbeTest.java#L280-L346) | Use a controlled account for any live probe. |
+| NETWORK-13 | [BatchIntervals](../../../net/src/main/java/de/neitzel/net/jmap/BatchIntervals.java#L17) | [JmapBatchTest](../../../net/src/test/java/de/neitzel/net/jmap/JmapBatchTest.java#L245) and [OpenJML](../../../scripts/check-net-openjml.py) | The proof starts with an existing dependency table. |
+
+### Verify the JMAP dependency range
+
+From the repository root on Linux x86_64, run the source proof and its
+boundary counterexample with OpenJML 21.0.30.
+
+```bash
+python3 scripts/check-net-openjml.py /path/to/openjml
+```
+
+The backward step assumes that each entry names an earliest dependency
+from zero through its own index. It returns a nonempty, contiguous
+suffix that contains every included call's earliest dependency. Java 25
+tests cover how the partitioner builds the table and applies the server
+limits. Wire handling and retry behavior have separate integration tests.
 
 ## Further reading
 

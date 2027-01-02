@@ -199,6 +199,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | NETWORK-10/A | Complete | The decoded notification preserves the unknown right. | [SharingAccountTest](../net/src/test/java/de/neitzel/net/jmap/sharing/SharingAccountTest.java#L107) | — |
 | NETWORK-11/A | Complete | The adapter reports visible quota data without requiring a vendor-specific capability. | [QuotaAccountTest](../net/src/test/java/de/neitzel/net/jmap/quota/QuotaAccountTest.java#L29) | — |
 | NETWORK-12/A | Complete | Recovery identifies the committed draft through its correlation marker. | [MailProbeTest](../net/src/test/java/de/neitzel/net/jmap/mail/MailProbeTest.java#L278) | — |
+| NETWORK-13/A | Complete | Nested and overlapping references stay within the same contiguous group, independent calls stay ordered, and an undersized limit is rejected. | [Batch partition test](../net/src/test/java/de/neitzel/net/jmap/JmapBatchTest.java#L245) | JDK 25; synthetic invocations on the production partition path. |
+| NETWORK-13/B | Complete | Each backward step returns a nonempty range with every included invocation's earliest dependency, leaves the input intact and reduces the remaining prefix. | [Source proof](../scripts/check-net-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0; assumes every input dependency lies in 0 through its own index. |
+| NETWORK-13/C | Complete | Discarding the earlier group boundary violates closure under the dependency table. | [Boundary counterexample](../scripts/check-net-openjml.py#L46) | Isolated source copy under the same proof environment. |
 
 ### rdp
 

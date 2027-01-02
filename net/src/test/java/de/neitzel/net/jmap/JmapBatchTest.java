@@ -241,6 +241,28 @@ class JmapBatchTest {
         assertTrue(failure.getMessage().contains("maxSizeRequest"));
     }
 
+    /** Keeps nested and overlapping reference ranges in each contiguous envelope. */
+    @Tag("NETWORK-13")
+    @Test
+    void preservesNestedAndOverlappingDependencyRanges() {
+        assertEquals(1, BatchIntervals.groupStart(new int[] {0, 1, 2, 2, 1}, 5));
+
+        var preceding = new JmapInvocation("Core/echo", Map.of(), "0");
+        var firstProducer = new JmapInvocation("Thing/query", Map.of(), "a");
+        var secondProducer = new JmapInvocation("Thing/query", Map.of(), "b");
+        var firstConsumer = new JmapInvocation("Thing/get", Map.of("#ids",
+                JmapInvocation.resultReference("a", "Thing/query", "/ids")), "c");
+        var secondConsumer = new JmapInvocation("Thing/get", Map.of("#ids",
+                JmapInvocation.resultReference("b", "Thing/query", "/ids")), "d");
+        var last = new JmapInvocation("Core/echo", Map.of(), "5");
+        var request = new JmapRequest(List.of(),
+                List.of(preceding, firstProducer, secondProducer, firstConsumer, secondConsumer, last), null);
+        URI origin = URI.create("https://example.org");
+        assertEquals(List.of(List.of(preceding), List.of(firstProducer, secondProducer, firstConsumer, secondConsumer),
+                List.of(last)), request.partition(session(origin, 4)).stream().map(JmapRequest::methodCalls).toList());
+        assertThrows(IllegalArgumentException.class, () -> request.partition(session(origin, 3)));
+    }
+
     /**
      * Creates a session advertising the batch limits under test.
      * @param origin origin of the fixture or remote endpoint
