@@ -503,6 +503,7 @@ an analysis tool without a graphical interface.
 | CHESS-09 | Select a move with no usable tablebase source. | The decision can fall back to search. |
 | CHESS-10 | Analyze a fork with a legal refutation. | The explanation calls the fork a threat. |
 | CHESS-11 | Run a paired engine schedule with swapped colors. | The report records both color assignments and the measured result interval. |
+| CHESS-12 | Construct a square from zero-based coordinates or parse non-null lowercase notation. | A file and rank each range from 0 to 7. Parsing maps the file letter a–h and rank digit 1–8 to their respective zero-based coordinates. Other coordinate values or notation cause `IllegalArgumentException`. |
 
 ### chessfx
 

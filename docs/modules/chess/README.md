@@ -8,7 +8,7 @@ Use the Java domain library for position validation, play, analysis and intercha
 
 ## Integration
 <!-- doc: id=chess.use kind=task audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 1. Parse an initial position with `Fen.parse`. Use `ChessRules.legalMoves` for UI choices. A pseudo-legal move alone may leave the king in check. Keep the chronological position path when adjudicating or searching.
 2. Record accepted moves through `Game.play`. For timed play, pass a validated move through `GameClock.completeMove` and let the action report whether play continues. On an expired flag the action must stay untouched.
@@ -17,11 +17,11 @@ Use the Java domain library for position validation, play, analysis and intercha
 
 ## Functional specification
 
-[CHESS-01 – CHESS-11](../../SPECIFICATION.md#chess) · [Assessed outcomes](../../VERIFICATION.md#chess)
+[CHESS-01 – CHESS-12](../../SPECIFICATION.md#chess) · [Assessed outcomes](../../VERIFICATION.md#chess)
 
 ## Implementation
 <!-- doc: id=chess.structure kind=implementation audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 `Position` and `Move` are shared across the rules, history and presentation layers. `ChessRules` filters candidate moves for king safety. `Game` tracks history and termination. `GameClock` uses an injected monotonic time source. A FEN describes a position and counters. Restoring repetition history requires the played path.
 
@@ -31,7 +31,7 @@ An [archive import](corpus-import.md) produces a reproducible local corpus. A [v
 
 ## Operations
 <!-- doc: id=chess.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 To reproduce a rule issue, capture the initial FEN, legal moves in order, claimed result and clock readings. Compare board state and history independently. For a corpus error, isolate the failed record and compare the number of accepted games before replacing any index. Use only separately authorized engines, datasets and game records. The library version and a downstream desktop application’s pinned dependency may differ.
 
@@ -39,7 +39,7 @@ Run `./mvnw -pl chess -am test` from the repository root. Inspect [the run condi
 
 ## Verification by rule
 <!-- doc: id=chess.check kind=reference audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -54,6 +54,20 @@ Run `./mvnw -pl chess -am test` from the repository root. Inspect [the run condi
 | CHESS-09 | [Syzygy](../../../chess/src/main/java/de/neitzel/chess/endgame/Syzygy.java#L105) | [SyzygyTest](../../../chess/src/test/java/de/neitzel/chess/endgame/SyzygyTest.java#L48-L56) | No external tablebase data is required for this fallback. |
 | CHESS-10 | [TacticalMotifs](../../../chess/src/main/java/de/neitzel/chess/analysis/TacticalMotifs.java#L38) | [TacticalMotifsTest](../../../chess/src/test/java/de/neitzel/chess/analysis/TacticalMotifsTest.java#L28-L33) | The line and affected squares remain visible. |
 | CHESS-11 | [EngineMatches](../../../chess/src/main/java/de/neitzel/chess/tools/EngineMatches.java#L48) | [EngineMatchesTest](../../../chess/src/test/java/de/neitzel/chess/tools/EngineMatchesTest.java#L65-L83) | A sample result is not a strength guarantee. |
+| CHESS-12 | [Square](../../../chess/src/main/java/de/neitzel/chess/Square.java#L9) | [SquareTest](../../../chess/src/test/java/de/neitzel/chess/SquareTest.java) and [OpenJML](../../../scripts/check-chess-openjml.py) | Constructor and parse contracts cover board bounds and non-null lowercase notation. |
+
+### Verify the square coordinate contracts
+
+On Linux x86_64, run the source proof and its boundary counterexample from the
+repository root with the OpenJML 21.0.30 launcher.
+
+```bash
+python3 scripts/check-chess-openjml.py /path/to/openjml
+```
+
+The runner checks construction and parsing separately, with feasibility checks
+at the preconditions and exits. It uses the bundled String contracts for the
+parser. The Maven module tests use JDK 25.
 
 ## Further reading
 
