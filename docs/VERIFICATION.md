@@ -146,6 +146,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | FX-09/A | Complete | The selected theme and the managed scene styles survive the failed selection. | [ThemeManagerTest](../fx/src/test/java/de/neitzel/fx/view/ThemeManagerTest.java#L120) | — |
 | FX-10/A | Complete | The old selection survives and the staged rows are released. | [TableResultsTest](../fx/src/test/java/de/neitzel/fx/view/TableResultsTest.java#L130) | — |
 | FX-11/A | Complete | The Table clears its selected element. | [SelectARowTest](../fx/src/test/java/de/neitzel/fx/view/SelectARowTest.java#L71) | — |
+| FX-12/A | Complete | The snapshot validator accepts the root sentinel and finite positive dimensions and rejects invalid group, root and floating sizes. | [Snapshot validation tests](../fx/src/test/java/de/neitzel/fx/docking/DockSnapshotGeometryTest.java#L23) | JDK 25; exercises both signed zeros, NaN, infinities and the finite positive endpoints. |
+| FX-12/B | Complete | The two production predicates implement the finite-positive range and the root's additional sentinel for IEEE 754 doubles. | [Floating-point source proofs](../scripts/check-fx-openjml.py#L45) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21, Z3 5.1.0 and `--fpreal=false`. |
+| FX-12/C | Complete | Accepting zero or positive infinity violates the dimension postcondition. | [Zero and infinity counterexamples](../scripts/check-fx-openjml.py#L48) | Separate mutations in an isolated source copy. |
 
 ### fx-injection
 

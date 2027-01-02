@@ -327,6 +327,7 @@ request may proceed.
 | FX-09 | Select a missing theme while multiple scenes use an existing theme. | The selected theme and the managed scene styles survive the failed selection. |
 | FX-10 | Preparing new result rows fails before publication. | The old selection survives and the staged rows are released. |
 | FX-11 | Click the blank area or remove the selected row. | The Table clears its selected element. |
+| FX-12 | Validate a saved docking snapshot with a floating size, remembered group size or root preferred extent. | Sizes must be finite and strictly positive. A root preferred extent additionally accepts -1 to request the default. |
 
 ### fx-injection
 

@@ -8,7 +8,7 @@ Use the JavaFX controls independently or load a managed FXML View of an existing
 
 ## Integration
 <!-- doc: id=fx.use kind=task audience=developer -->
-<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 -->
+<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 FX-12 -->
 
 1. Start with the [runnable form](quick-start.md). Create a `ViewModelContext` on the FX thread and load each View through `ViewLoader.loadWithDependencies`. Pass the same Model and context when two windows should edit the same values.
 2. Update the observable ViewModel property when code must refresh controls. A plain JavaBean setter alone produces no change notification. Use one-way binding for computed display text and two-way binding for editable values.
@@ -17,11 +17,11 @@ Use the JavaFX controls independently or load a managed FXML View of an existing
 
 ## Functional specification
 
-[FX-01 – FX-11](../../SPECIFICATION.md#fx) · [Assessed outcomes](../../VERIFICATION.md#fx)
+[FX-01 – FX-12](../../SPECIFICATION.md#fx) · [Assessed outcomes](../../VERIFICATION.md#fx)
 
 ## Implementation
 <!-- doc: id=fx.structure kind=implementation audience=developer -->
-<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 -->
+<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 FX-12 -->
 
 `LoadedView.close` releases the individual binding scope. The context owns the shared ViewModels and any remaining managed Views. The [injection bridge](../fx-injection/README.md) is optional. `AsyncCommand` tracks in-flight work while the application supplies the executor. `DockingManager` manages placement and close requests separately from application documents.
 
@@ -33,7 +33,7 @@ Direct library dependencies · [data-grid](../data-grid/README.md) · [core](../
 
 ## Operations
 <!-- doc: id=fx.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 -->
+<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 FX-12 -->
 
 When edits do not propagate, compare Model identity, context identity, converter errors and binding direction in that order. When a layout fails to restore, retain the input, inspect the restore result and test an empty manager with the same resolver. For unreadable preferences, make a backup before explicitly resetting. Native pointer, focus and tray behavior require an interactive platform run.
 
@@ -41,7 +41,7 @@ Run `./mvnw -pl fx -am test` from the repository root. Inspect [the run conditio
 
 ## Verification by rule
 <!-- doc: id=fx.check kind=reference audience=developer -->
-<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 -->
+<!-- relates: FX-01 FX-02 FX-03 FX-04 FX-05 FX-06 FX-07 FX-08 FX-09 FX-10 FX-11 FX-12 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -56,6 +56,22 @@ Run `./mvnw -pl fx -am test` from the repository root. Inspect [the run conditio
 | FX-09 | [ThemeManager](../../../fx/src/main/java/de/neitzel/fx/theme/ThemeManager.java#L154) | [ThemeManagerTest](../../../fx/src/test/java/de/neitzel/fx/view/ThemeManagerTest.java#L122-L154) | Also covers detected partial installation. |
 | FX-10 | [TableResults](../../../fx/src/main/java/de/neitzel/fx/view/TableResults.java#L578) | [TableResultsTest](../../../fx/src/test/java/de/neitzel/fx/view/TableResultsTest.java#L132-L158) | The application must still handle row disposal diagnostics. |
 | FX-11 | [Table](../../../fx/src/main/java/de/neitzel/fx/view/Table.java#L356) | [SelectARowTest](../../../fx/src/test/java/de/neitzel/fx/view/SelectARowTest.java#L73-L92) | This describes Table. DataGrid has an explicit key-based selection policy. |
+| FX-12 | [DockSnapshotGeometry](../../../fx/src/main/java/de/neitzel/fx/docking/DockSnapshotGeometry.java#L15) | [Snapshot validation](../../../fx/src/test/java/de/neitzel/fx/docking/DockSnapshotGeometryTest.java) and [OpenJML](../../../scripts/check-fx-openjml.py) | The proof covers stored dimensions. JavaFX restore behavior uses the existing runtime checks. |
+
+### Verify stored docking dimensions
+
+From the repository root on Linux x86_64, run the two source proofs and
+the zero and infinity counterexamples with OpenJML 21.0.30.
+
+```bash
+python3 scripts/check-fx-openjml.py /path/to/openjml
+```
+
+The checker selects the SMT FloatingPoint theory for Java `double`. It
+proves that both signed zeros, NaN and infinities are outside the accepted
+range. The root predicate also accepts the default sentinel `-1`. The
+JDK 25 snapshot tests check the calls from the validator. Stage placement,
+monitor behavior and restore lifecycle use separate JavaFX tests.
 
 ## Further reading
 
