@@ -206,13 +206,14 @@ public final class RdpDesktopView extends Region {
         if (size == null || viewport.getWidth() <= 0 || viewport.getHeight() <= 0) {
             return null;
         }
-        if (!clamp && (x < viewport.getMinX() || x >= viewport.getMaxX()
-                || y < viewport.getMinY() || y >= viewport.getMaxY())) {
+        if (!clamp && (DesktopCoordinates.outside(x, viewport.getMinX(), viewport.getMaxX())
+                || DesktopCoordinates.outside(y, viewport.getMinY(), viewport.getMaxY()))) {
             return null;
         }
         int rx = (int) Math.floor((x - viewport.getMinX()) * size.width() / viewport.getWidth());
         int ry = (int) Math.floor((y - viewport.getMinY()) * size.height() / viewport.getHeight());
-        return new Point2D(Math.clamp(rx, 0, size.width() - 1), Math.clamp(ry, 0, size.height() - 1));
+        return new Point2D(DesktopCoordinates.clampPixel(rx, size.width()),
+                DesktopCoordinates.clampPixel(ry, size.height()));
     }
 
     /**

@@ -41,9 +41,24 @@ Run `./mvnw -pl fx-rdp -am test` from the repository root. Inspect [the run cond
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
-| DESKTOP-01 | [RdpDesktopView](../../../fx-rdp/src/main/java/de/neitzel/fx/rdp/RdpDesktopView.java#L516) | [RdpDesktopViewTest](../../../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L134-L157) | The hit area is the image. |
-| DESKTOP-02 | [RdpDesktopView](../../../fx-rdp/src/main/java/de/neitzel/fx/rdp/RdpDesktopView.java#L393) | [RdpDesktopViewTest](../../../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L226-L256) | Check the actual remote keyboard layout. |
+| DESKTOP-01 | [RdpDesktopView](../../../fx-rdp/src/main/java/de/neitzel/fx/rdp/RdpDesktopView.java#L205) | [RdpDesktopViewTest](../../../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L134) and [OpenJML](../../../scripts/check-fx-rdp-openjml.py) | The half-open hit range excludes the far edges. An active drag clamps to valid pixels. |
+| DESKTOP-02 | [RdpDesktopView](../../../fx-rdp/src/main/java/de/neitzel/fx/rdp/RdpDesktopView.java#L394) | [RdpDesktopViewTest](../../../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L232-L262) | Check the actual remote keyboard layout. |
 | DESKTOP-03 | [RdpDesktopView](../../../fx-rdp/src/main/java/de/neitzel/fx/rdp/RdpDesktopView.java#L170) | [RdpDesktopViewTest](../../../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L105-L125) | Headless rendering exercises attachment ownership. |
+
+### Verify pointer coordinate bounds
+
+From the repository root on Linux x86_64, run the source proofs and the
+upper-edge counterexample with OpenJML 21.0.30.
+
+```bash
+python3 scripts/check-fx-rdp-openjml.py /path/to/openjml
+```
+
+The proof covers IEEE 754 hit comparisons with finite image edges and
+integer clamping after the Java narrowing conversion. The full scaling,
+floor and cast expression exceeded the proof time limit. JDK 25 tests
+exercise that expression in the production view, including special
+floating-point values and the actual button sequence. [JDK 25 narrowing conversion](https://docs.oracle.com/javase/specs/jls/se25/html/jls-5.html#jls-5.1.3)
 
 ## Further reading
 

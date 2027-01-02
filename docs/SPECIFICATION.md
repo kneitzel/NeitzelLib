@@ -475,7 +475,7 @@ respects modifiers the user is already holding.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
-| DESKTOP-01 | Fit an image with margins and press and release a mouse button. | The adapter maps desktop coordinates and preserves button transitions. |
+| DESKTOP-01 | Fit an image with margins and press, drag or release a mouse button. | A regular hit with finite coordinates must be within the fitted image, including the left and top edges and excluding the right and bottom edges. During a drag, positions outside the image clamp to the desktop boundary and button transitions remain ordered. |
 | DESKTOP-02 | Send mapped text while a modifier is already held. | The existing modifier remains under its original owner’s control. |
 | DESKTOP-03 | Replace a desktop attachment while old updates remain. | The old attachment can no longer repaint the new desktop. |
 
