@@ -7,12 +7,29 @@ public sealed interface PageRequest {
      * @param pageSize maximum number of rows in one bounded page
      */
     record Paged(long pageIndex, int pageSize) implements PageRequest {
+        /*@ private invariant pageIndex >= 0 && pageSize > 0
+          @   && (\bigint)pageIndex * pageSize <= Long.MAX_VALUE;
+          @*/
+
         /**
          * Initializes {@code Paged} for {@code PageRequest}.
          *
          * @param pageIndex zero-based index of the requested page
          * @param pageSize maximum number of rows in one bounded page
+         * @throws IllegalArgumentException if the index is negative or the size is not positive
+         * @throws ArithmeticException if the offset is too large for a long
          */
+        /*@ public normal_behavior
+          @ requires pageIndex >= 0 && pageSize > 0 && (\bigint)pageIndex * pageSize <= Long.MAX_VALUE;
+          @ also
+          @ public exceptional_behavior
+          @ requires pageIndex < 0 || pageSize <= 0;
+          @ signals_only IllegalArgumentException;
+          @ also
+          @ public exceptional_behavior
+          @ requires pageIndex >= 0 && pageSize > 0 && (\bigint)pageIndex * pageSize > Long.MAX_VALUE;
+          @ signals_only ArithmeticException;
+          @*/
         public Paged {
             if (pageIndex < 0 || pageSize <= 0) throw new IllegalArgumentException("Invalid page");
             Math.multiplyExact(pageIndex, (long) pageSize);
@@ -23,6 +40,11 @@ public sealed interface PageRequest {
          *
          * @return the zero-based row offset for the requested page
          */
+        /*@ private normal_behavior
+          @ assignable \nothing;
+          @ ensures \result == (\bigint)pageIndex * pageSize;
+          @ ensures \result >= 0;
+          @*/
         public long offset() {
             return Math.multiplyExact(pageIndex, (long) pageSize);
         }

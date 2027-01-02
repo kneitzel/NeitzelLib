@@ -93,6 +93,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | GRID-04/A | Complete | The previous page survives and retry targets the latest query. | [GridCoordinatorTest](../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L165) | — |
 | GRID-05/A | Complete | The compiled grid module passes the dependency rule for JavaFX, JDBC, Gson and their NeitzelLib adapters. | [Production bytecode](../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L25) | ArchUnit imports the location of the compiled grid interface. |
 | GRID-05/B | Complete | The same rule reports the JDBC field and its type in a separate counterexample. | [JDBC counterexample](../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L35) | A synthetic fixture is imported only for this check. |
+| GRID-06/A | Complete | A paged request computes zero and maximal offsets and distinguishes bad fields from overflow. | [Paging contract](../data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L129) | Regular JDK 25 tests. |
+| GRID-06/B | Complete | The constructor establishes valid paging fields and a representable product, and the offset returns that product without writes. | [Source proof](../scripts/check-grid-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30. Based on its Math.multiplyExact contract. |
+| GRID-06/C | Complete | Removing the overflow check causes the constructor invariant proof to fail. | [Overflow counterexample](../scripts/check-grid-openjml.py#L47) | The mutation uses an isolated source copy. |
 
 ### data-grid-jdbc
 

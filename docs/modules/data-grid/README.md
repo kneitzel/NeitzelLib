@@ -8,7 +8,7 @@ Use this toolkit-independent module to share one query model between a local col
 
 ## Integration
 <!-- doc: id=data-grid.use kind=task audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 GRID-06 -->
 
 1. Map each sortable field to an immutable scalar snapshot. Choose a stable unique key and comparator. Supply a collection snapshot on its owner thread and an application-owned worker executor.
 2. Create `GridCoordinator` on its owner thread. Queue callbacks back to that thread. Use zero-based pages and keep requested filters separate from the page already displayed.
@@ -16,11 +16,11 @@ Use this toolkit-independent module to share one query model between a local col
 
 ## Functional specification
 
-[GRID-01 – GRID-05](../../SPECIFICATION.md#data-grid) · [Assessed outcomes](../../VERIFICATION.md#data-grid)
+[GRID-01 – GRID-06](../../SPECIFICATION.md#data-grid) · [Assessed outcomes](../../VERIFICATION.md#data-grid)
 
 ## Implementation
 <!-- doc: id=data-grid.structure kind=implementation audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 GRID-06 -->
 
 `GridQuery` combines per-column conditions with AND. `MemoryGridSource` captures membership, keys and scalar values before worker processing. Stable keys break ties. The result retains references to the original models. `GridCoordinator` owns request ordering, error state and recovery. The [JDBC source](../data-grid-jdbc/README.md) implements a database snapshot and [Gson](../gson/README.md) stores portable setup state.
 
@@ -32,7 +32,7 @@ dependency are outside that check.
 
 ## Operations
 <!-- doc: id=data-grid.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 GRID-06 -->
 
 Rehearse two rapid filter changes and complete the older request last. The newer page must remain visible. For a stalled screen, check owner-thread delivery and the guard or confirmation callback before retrying. Drain the worker executor when the application shuts down.
 
@@ -43,9 +43,17 @@ architecture rule and its counterexample. A violation names the class or
 member and the forbidden dependency. Keep toolkit, database and JSON
 references in their adapters. The regular PR reactor runs this test too.
 
+Run `python3 scripts/check-grid-openjml.py /path/to/openjml-21.0.30/openjml`
+for the optional GRID-06 proof on Linux x86_64 with the
+[pinned OpenJML release](../core/README.md#operations). The script checks
+the constructor and offset against the bundled `Math.multiplyExact`
+contract. It also checks that removing the constructor guard in a temporary
+copy violates the overflow invariant. The ordinary JDK 25 build tests the
+paging boundaries without OpenJML.
+
 ## Verification by rule
 <!-- doc: id=data-grid.check kind=reference audience=developer -->
-<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 -->
+<!-- relates: GRID-01 GRID-02 GRID-03 GRID-04 GRID-05 GRID-06 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -54,6 +62,7 @@ references in their adapters. The regular PR reactor runs this test too.
 | GRID-03 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L276) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L138-L162) | Include late failures and confirmations. |
 | GRID-04 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L585) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L167-L183) | Requested and displayed states can diverge. |
 | GRID-05 | [Architecture rule](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L16) | [Production bytecode](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L25) · [JDBC counterexample](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L35) | The counterexample does not enter the production import. |
+| GRID-06 | [PageRequest.Paged](../../../data-grid/src/main/java/de/neitzel/grid/PageRequest.java#L9) | [Paging contract](../../../data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L129) · [OpenJML](../../../scripts/check-grid-openjml.py#L44) | Constructor validation and exact long offset. |
 
 ## Further reading
 
