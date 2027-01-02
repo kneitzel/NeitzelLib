@@ -73,7 +73,8 @@ The HTTP metadata check exercises three rules and carries three tags.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | FORMAT-01/A | Complete | Both methods return the short value unchanged. | [FF1EncryptionTest](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L34) | — |
-| FORMAT-02/A | Complete | Both directions report `IllegalArgumentException` with the invalid position. | [FF1EncryptionTest](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L52) | — |
+| FORMAT-02/A | Complete | Both directions report `IllegalArgumentException` with the invalid position. | [FF1EncryptionTest](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L50) | JDK 25. Checks the exact exception type. |
+| FORMAT-03/A | Complete | Both wrapper calls return null for absent input. | [Absent input test](../encryption/src/test/java/de/neitzel/encryption/FF1EncryptionTest.java#L62) | JDK 25. Both production methods have a null guard before validation and delegation. |
 
 ### injection
 

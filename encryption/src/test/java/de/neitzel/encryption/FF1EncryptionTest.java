@@ -44,8 +44,6 @@ final class FF1EncryptionTest {
         assertThrows(IllegalArgumentException.class, () -> strict.decrypt("123"));
         assertThrows(IllegalArgumentException.class, () -> lenient.encrypt("01234567890"));
         assertEquals("123456", strict.decrypt(strict.encrypt("123456")));
-        assertNull(strict.encrypt(null));
-        assertNull(strict.decrypt(null));
     }
 
     /** Rejects a nonalphabet character in both directions without echoing the input. */
@@ -58,6 +56,15 @@ final class FF1EncryptionTest {
         var forDecryption = assertThrowsExactly(IllegalArgumentException.class, () -> cipher.decrypt(input));
         assertEquals("Character outside the FF1 alphabet at index 5", forEncryption.getMessage());
         assertEquals(forEncryption.getMessage(), forDecryption.getMessage());
+    }
+
+    /** Preserves null inputs in both directions. */
+    @Tag("FORMAT-03")
+    @Test
+    void preservesAbsentInputs() {
+        var cipher = cipher(false);
+        assertNull(cipher.encrypt(null));
+        assertNull(cipher.decrypt(null));
     }
 
     /**
