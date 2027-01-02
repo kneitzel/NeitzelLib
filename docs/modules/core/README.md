@@ -8,7 +8,7 @@ Use the small building blocks independently. A batch importer can parse argument
 
 ## Integration
 <!-- doc: id=core.use kind=task audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 CORE-15 -->
 
 1. Pass a null array to `ArgumentProvider` for an empty sequence. Use `hasNext()` to check availability. A null result from `peek()` while an element is available means the element itself is null. Call `next()` once to consume it.
 2. Construct `Configuration` with the destination `Properties`. Prefer an explicit path for a service. To reload from a blank slate, create a fresh properties object and validate it before swapping the active configuration.
@@ -42,11 +42,11 @@ process it like a stored value.
 
 ## Functional specification
 
-[CORE-01 – CORE-14](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
+[CORE-01 – CORE-15](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
 
 ## Implementation
 <!-- doc: id=core.structure kind=implementation audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 CORE-15 -->
 
 Each of the eight packages has its own JSpecify `@NullMarked` default.
 When adding a package, declare its default explicitly. For a nullable result,
@@ -95,15 +95,33 @@ reaches consumers and that neither compiler tool is a runtime dependency.
 
 ## Operations
 <!-- doc: id=core.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 CORE-15 -->
 
 Run the importer from a temporary working directory with an explicit properties file. Change the directory and repeat with the same absolute path. If values seem stale, inspect the logged path and encoding, then compare the supplied properties before and after the load. A missing file can leave a previously loaded value intact. Keep database connection ownership in the caller. If execution raises `IllegalStateException` for query configuration, supply nonblank SQL or configure the row factory named by the message and retry.
 
 Run `./mvnw -pl core -am test` from the repository root. Inspect [the run conditions](../../operations.md#read-the-evidence) before comparing results.
 
+For the optional CORE-15 proof on Linux x86_64, unpack the
+[OpenJML 21.0.30 Ubuntu 24.04 release](https://github.com/OpenJML/OpenJML/releases/tag/21.0.30)
+outside the checkout. The archive SHA-256 is
+`e1abe989d7e14c0d2b50e67fa15199e880fc83b67249e78594541b8e4d271c9a`.
+Use Python 3 and the JSpecify JAR from the regular Maven build. If the
+Maven cache is elsewhere, pass `--jspecify-jar /path/to/jspecify.jar`.
+
+```sh
+python3 scripts/check-core-openjml.py /path/to/openjml-21.0.30/openjml
+```
+
+The script uses the release's bundled JDK 21 and solver to prove the int
+overload from source, then expects a failed postcondition in a temporary
+copy that skips the last element. It exits successfully only when both
+outcomes match. The proof covers non-null inputs for that overload. Maven
+and NullAway continue to use JDK 25. OpenJML 21.0.30 cannot consume the
+Java 25 class files produced by that build.
+
 ## Verification by rule
 <!-- doc: id=core.check kind=reference audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 CORE-15 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -121,6 +139,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 | CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
 | CORE-13 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L104) | [Query preconditions](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | Validation runs before any JDBC call. |
 | CORE-14 | [Strings](../../../core/src/main/java/de/neitzel/core/util/Strings.java#L52) · [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L71) · [RegionalizationMessage](../../../core/src/main/java/de/neitzel/core/util/RegionalizationMessage.java#L57) | [String and message contracts](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L37) · [Configuration fallbacks](../../../core/src/test/java/de/neitzel/core/config/ConfigurationContractTest.java#L22) · [NullAway consumer](../../../scripts/check-core-nullaway.py#L140) | Includes custom lookups, missing keys and nullable versus non-null results. |
+| CORE-15 | [ArrayUtils.contains](../../../core/src/main/java/de/neitzel/core/util/ArrayUtils.java#L50) | [Runtime test](../../../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) · [Proof and counterexample](../../../scripts/check-core-openjml.py#L65) | The OpenJML check runs separately from the Java 25 build. |
 
 ## Further reading
 
