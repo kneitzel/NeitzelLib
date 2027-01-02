@@ -86,6 +86,7 @@ references = [
     "data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L585",
     "data-grid/src/main/java/de/neitzel/grid/MemoryGridSource.java#L96",
     "data-grid/src/main/java/de/neitzel/grid/TextFilter.java#L58",
+    "data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L16-L41",
     "data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L20-L29",
     "data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L138-L162",
     "data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L167-L183",

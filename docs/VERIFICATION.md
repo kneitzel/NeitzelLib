@@ -86,6 +86,8 @@ The HTTP metadata check exercises three rules and carries three tags.
 | GRID-02/A | Complete | The first attempt requests confirmation and the new attempt checks the current data. | [MemoryGridSourceTest](../data-grid/src/test/java/de/neitzel/grid/MemoryGridSourceTest.java#L130) | — |
 | GRID-03/A | Complete | Stale results cannot replace the current page. | [GridCoordinatorTest](../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L136) | — |
 | GRID-04/A | Complete | The previous page survives and retry targets the latest query. | [GridCoordinatorTest](../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L165) | — |
+| GRID-05/A | Complete | The compiled grid module passes the dependency rule for JavaFX, JDBC, Gson and their NeitzelLib adapters. | [Production bytecode](../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L25) | ArchUnit imports the location of the compiled grid interface. |
+| GRID-05/B | Complete | The same rule reports the JDBC field and its type in a separate counterexample. | [JDBC counterexample](../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L35) | A synthetic fixture is imported only for this check. |
 
 ### data-grid-jdbc
 
