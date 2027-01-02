@@ -210,6 +210,7 @@ only the behavior of the wrapper on sample data.
 | --- | --- | --- |
 | FORMAT-01 | Enable the short-input option and supply `12x` for a six-character minimum. | Both methods return the short value unchanged. |
 | FORMAT-02 | Place a letter at index five in a ten-character decimal sample. | Both directions report `IllegalArgumentException` with the invalid position. |
+| FORMAT-03 | Pass null to either direction of the wrapper. | The wrapper returns null immediately before validating or delegating the input. |
 
 ### injection
 
