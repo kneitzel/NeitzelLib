@@ -38,12 +38,14 @@ final class DockSnapshotValidation {
                 } else {
                     var bounds = Objects.requireNonNull(window.bounds(), "Floating bounds are required");
                     require(Double.isFinite(bounds.getMinX()) && Double.isFinite(bounds.getMinY())
-                            && positive(bounds.getWidth()) && positive(bounds.getHeight()), "Invalid floating bounds");
+                            && DockSnapshotGeometry.positive(bounds.getWidth())
+                            && DockSnapshotGeometry.positive(bounds.getHeight()), "Invalid floating bounds");
                 }
                 Set<LayoutSnapshot.Placement> placements = new HashSet<>();
                 for (LayoutSnapshot.Root root : window.roots()) {
                     require(placements.add(Objects.requireNonNull(root.placement())), "Duplicate root placement");
-                    require(extent(root.preferredWidth()) && extent(root.preferredHeight()), "Invalid root extent");
+                    require(DockSnapshotGeometry.extent(root.preferredWidth())
+                            && DockSnapshotGeometry.extent(root.preferredHeight()), "Invalid root extent");
                     require(!root.branch().aliases().isEmpty(), "A root requires a stable area alias");
                     validate(root.branch(), aliases, groups, contents, selected, validateSettings);
                 }
@@ -94,27 +96,14 @@ final class DockSnapshotValidation {
             Objects.requireNonNull(group.originArea(), "Group origin is required");
             validateSettings.accept(group);
             require(!group.collapsed() || group.settings().collapsible(), "A noncollapsible group cannot be collapsed");
-            require(positive(group.expandedWidth()) && positive(group.expandedHeight()), "Invalid remembered group size");
+            require(DockSnapshotGeometry.positive(group.expandedWidth())
+                    && DockSnapshotGeometry.positive(group.expandedHeight()), "Invalid remembered group size");
             for (DockableId id : group.tabs()) require(contents.add(id), "Duplicate Dockable identity");
             require(group.selected() == null || group.tabs().contains(group.selected()), "Selection refers to a missing tab");
             if (group.selected() != null) selected.add(group.selected());
         }
     }
 
-    /**
-     * Checks that a geometry value is positive.
-     *
-     * @param value candidate dimension that must be finite and positive
-     * @return {@code true} when {@code Double.isFinite(value) && value > 0} evaluates to true
-     */
-    private static boolean positive(double value) { return Double.isFinite(value) && value > 0; }
-    /**
-     * Checks a stored layout dimension before it is used on screen.
-     *
-     * @param value stored dimension, including the default-size sentinel
-     * @return {@code true} when {@code value == -1 || positive(value)} evaluates to true
-     */
-    private static boolean extent(double value) { return value == -1 || positive(value); }
     /**
      * Rejects the snapshot when the supplied structural condition is false.
      *
