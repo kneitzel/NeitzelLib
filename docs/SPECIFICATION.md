@@ -49,6 +49,7 @@ host. Native Image qualification ended on 10 December 2026.
 | Boundary | Decision | Reason and consequence |
 | --- | --- | --- |
 | Artifact selection | Keep shared version management in the parent and optional dependencies in their consuming artifacts. | Console, desktop and server consumers can select different dependency sets. Check direct consumers when changing a contract. |
+| Source verification in CI | Run the CORE-15 and GRID-06 OpenJML checks in a separate Linux x86_64 workflow triggered by changes to their inputs or by manual dispatch. The tool archive is pinned and verified by SHA-256. | Each selected method requires a valid proof and a rejected counterexample with the expected diagnosis. The workflow is advisory. The mandatory Maven reactor uses JDK 25. |
 | Core | Keep configuration, command processing and image helpers usable without JavaFX. Resolve local configuration explicitly before fallback. | Command-line tools run without a UI toolkit. Failed reloads must preserve usable state. |
 | Experimental encryption API | Keep input policy in the wrapper and delegate the transformation to the dependency. | Input diagnostics are part of the Java contract. The examples provide no security qualification. |
 | Injection | Discover components before resolution. Support both scanned and indexed registration. Keep the FX bridge optional. | A caller controls discovery scope. The view loader remains usable with another container. |

@@ -3,6 +3,7 @@ package de.neitzel.gson.grid;
 /** Selects the supported schema for a stored grid setup. */
 final class GridSetupFormat {
 
+    /** Keeps this schema selector free of instances. */
     private GridSetupFormat() {
     }
 

@@ -2,10 +2,10 @@
 
 import argparse
 from pathlib import Path
-import re
-import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+
+from openjml_result import require_version, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "core/src/main/java/de/neitzel/core/util/ArrayUtils.java"
@@ -32,25 +32,13 @@ def make_counterexample(source, primitive):
     return before + found + body.replace(bound, "index < array.length - 1; index++") + end + rest
 
 
-def verify(command, method, source, directory, expected_exit, summary, selector=None):
-    """Require the selected proof result, not just a successful tool invocation."""
-    result = subprocess.run([*command, f"--method={selector or method}", str(source)], cwd=directory, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
-    print(result.stdout, end="", flush=True)
-    if (result.returncode != expected_exit
-            or f"Starting proof of {method}" not in result.stdout
-            or not re.search(rf"(?m)^\s*{summary}:\s+1\s*$", result.stdout)):
-        raise SystemExit(f"Unexpected OpenJML result for {method}: exit {result.returncode}")
-    return result.stdout
-
-
 def check_strings(launcher, annotation_jar, lombok_jar, directory):
     """Prove truncation and test a suffix of the same length as the required prefix."""
     method = "de.neitzel.core.util.Strings.truncate(String,int)"
     command = [str(launcher), "--esc", "--progress", "--check-feasibility=precondition,exit",
                "--timeout-method=30", "-proc:none", "-cp", f"{annotation_jar}:{lombok_jar}"]
     # verifies: CORE-14/H
-    verify(command, method, STRINGS, directory, expected_exit=0, summary="Valid", selector="truncate")
+    verify(command, method, STRINGS, directory, selector="truncate")
     source = STRINGS.read_text(encoding="utf-8")
     return_line = "        return text.length() <= maxLength ? text : text.substring(0, maxLength);"
     if source.count(return_line) != 1:
@@ -60,10 +48,7 @@ def check_strings(launcher, annotation_jar, lombok_jar, directory):
     counterexample = Path(directory) / STRINGS.name
     counterexample.write_text(source.replace(return_line, f"{suffix_case}\n{return_line}"), encoding="utf-8")
     # verifies: CORE-14/I
-    diagnostic = verify(command, method, counterexample, directory,
-                        expected_exit=6, summary="Invalid", selector="truncate")
-    if "Postcondition:" not in diagnostic:
-        raise SystemExit("Expected the suffix to violate the prefix postcondition")
+    verify(command, method, counterexample, directory, selector="truncate", counterexample="Postcondition")
 
 
 def main():
@@ -79,10 +64,7 @@ def main():
     if not annotation_jar.is_file():
         parser.error(f"JSpecify JAR not found at {annotation_jar}; build core or pass --jspecify-jar")
 
-    version = subprocess.check_output([str(launcher), "--version"], text=True, timeout=15).strip()
-    if version != f"openjml {OPENJML_VERSION}":
-        raise SystemExit(f"Expected openjml {OPENJML_VERSION}, got {version}")
-    print(version, flush=True)
+    require_version(launcher, OPENJML_VERSION)
     if args.strings:
         project = ET.parse(ROOT / "pom.xml")
         lombok_version = project.findtext("{*}properties/{*}lombok.version")
@@ -103,13 +85,10 @@ def main():
         for primitive in PRIMITIVE_TYPES:
             method = f"de.neitzel.core.util.ArrayUtils.contains({primitive}[],{primitive})"
             # verifies: CORE-15/B
-            verify(command, method, SOURCE, directory, expected_exit=0, summary="Valid")
+            verify(command, method, SOURCE, directory)
             # verifies: CORE-15/C
             counterexample.write_text(make_counterexample(source, primitive), encoding="utf-8")
-            diagnostic = verify(command, method, counterexample, directory,
-                                expected_exit=6, summary="Invalid")
-            if "Postcondition:" not in diagnostic:
-                raise SystemExit(f"Expected a failed postcondition for {method}")
+            verify(command, method, counterexample, directory, counterexample="Postcondition")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ package de.neitzel.grid.jdbc;
 /** Evaluates page bounds using the count returned by the snapshot query. */
 final class JdbcPaging {
 
+    /** Keeps this arithmetic helper free of instances. */
     private JdbcPaging() {
     }
 

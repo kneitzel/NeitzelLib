@@ -100,6 +100,46 @@ conventions](../README.md#java-source-conventions). Archived Native Image
 fixtures remain useful historical examples. Qualification ended on
 10 December 2026. A JVM result does not renew that qualification.
 
+## Run the OpenJML source checks
+
+The [OpenJML source verification workflow](../.github/workflows/openjml.yml)
+runs on Ubuntu 24.04 x86_64 for pull requests to `main` and pushes to `main`
+that change the checked Java sources and their embedded JML, either check
+script, the shared result parser, the core POM or the workflow itself.
+You can also select **Run workflow** in GitHub Actions. This advisory job
+reports its own result. The required CI Quality Gate verifies the Maven
+reactor and the source review on their existing workflow.
+
+The job downloads the
+[Ubuntu 24.04 x86_64 release of OpenJML 21.0.30](https://github.com/OpenJML/OpenJML/releases/tag/21.0.30)
+and checks its SHA-256 against
+`e1abe989d7e14c0d2b50e67fa15199e880fc83b67249e78594541b8e4d271c9a`
+before extracting it in the runner's temporary directory. It uses the
+bundled JDK 21 and Z3 5.1.0, with only the pinned JSpecify annotation JAR on
+the array check's extra classpath. Update that artifact pin alongside any
+change to the JSpecify version in the core POM. Maven runs with JDK 25 in its
+own workflow. The proof job has a twelve-minute limit, including download
+and extraction. Check the Actions step times for the observed runtime.
+
+For the same local checks on Linux x86_64, unpack the verified release
+outside the checkout. Use the JSpecify JAR from the core Maven build or
+supply it explicitly.
+
+```sh
+openjml=/path/to/openjml-21.0.30/openjml
+python3 scripts/check-core-openjml.py "$openjml"
+python3 scripts/check-grid-openjml.py "$openjml"
+```
+
+In the log, look for a completed proof with a single valid result for each
+selected method and a separate invalid result for its temporary mutation.
+The [array checks](modules/core/README.md#operations) cover three primitive
+overloads for non-null inputs. The [paging checks](modules/data-grid/README.md#operations)
+cover the constructor and offset against the bundled multiplication
+contract. The scripts distinguish a missing or incomplete proof, an
+unexpected diagnostic, a timeout and a tool failure. Use the individual
+module instructions to run additional proofs locally.
+
 ## Change a dependency
 
 1. Record the consuming application's current version, dependency tree,
