@@ -8,7 +8,7 @@ Use the Java domain library for position validation, play, analysis and intercha
 
 ## Integration
 <!-- doc: id=chess.use kind=task audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 1. Parse an initial position with `Fen.parse`. Use `ChessRules.legalMoves` for UI choices. A pseudo-legal move alone may leave the king in check. Keep the chronological position path when adjudicating or searching.
 2. Record accepted moves through `Game.play`. For timed play, pass a validated move through `GameClock.completeMove` and let the action report whether play continues. On an expired flag the action must stay untouched.
@@ -21,7 +21,7 @@ Use the Java domain library for position validation, play, analysis and intercha
 
 ## Implementation
 <!-- doc: id=chess.structure kind=implementation audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 `Position` and `Move` are shared across the rules, history and presentation layers. `ChessRules` filters candidate moves for king safety. `Game` tracks history and termination. `GameClock` uses an injected monotonic time source. A FEN describes a position and counters. Restoring repetition history requires the played path.
 
@@ -31,7 +31,7 @@ An [archive import](corpus-import.md) produces a reproducible local corpus. A [v
 
 ## Operations
 <!-- doc: id=chess.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 To reproduce a rule issue, capture the initial FEN, legal moves in order, claimed result and clock readings. Compare board state and history independently. For a corpus error, isolate the failed record and compare the number of accepted games before replacing any index. Use only separately authorized engines, datasets and game records. The library version and a downstream desktop application’s pinned dependency may differ.
 
@@ -39,7 +39,7 @@ Run `./mvnw -pl chess -am test` from the repository root. Inspect [the run condi
 
 ## Verification by rule
 <!-- doc: id=chess.check kind=reference audience=developer -->
-<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 -->
+<!-- relates: CHESS-01 CHESS-02 CHESS-03 CHESS-04 CHESS-05 CHESS-06 CHESS-07 CHESS-08 CHESS-09 CHESS-10 CHESS-11 CHESS-12 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |

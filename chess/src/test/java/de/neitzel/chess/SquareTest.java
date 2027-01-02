@@ -1,5 +1,6 @@
 package de.neitzel.chess;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +21,7 @@ class SquareTest {
     }
 
     /** Rejects a coordinate past each edge. */
+    @Tag("CHESS-12")
     @Test
     void rejectsCoordinatesOutsideTheBoard() {
         assertThrows(IllegalArgumentException.class, () -> new Square(-1, 0));
@@ -29,6 +31,7 @@ class SquareTest {
     }
 
     /** Parses both corners and an asymmetric square using the file-first convention. */
+    @Tag("CHESS-12")
     @Test
     void parsesLowercaseBoardCoordinates() {
         assertEquals(new Square(0, 0), Square.parse("a1"));
@@ -37,6 +40,7 @@ class SquareTest {
     }
 
     /** Rejects a file, rank or length outside the notation convention. */
+    @Tag("CHESS-12")
     @Test
     void rejectsInvalidNotation() {
         assertThrows(IllegalArgumentException.class, () -> Square.parse("A1"));
