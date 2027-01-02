@@ -42,7 +42,7 @@ Run `./mvnw -pl data-grid-jdbc -am test` from the repository root. Inspect [the 
 | --- | --- | --- | --- |
 | JDBC-01 | [JdbcGridSource](../../../data-grid-jdbc/src/main/java/de/neitzel/grid/jdbc/JdbcGridSource.java#L324) | [JdbcGridSourceTest](../../../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L39-L53) | H2 only. |
 | JDBC-02 | [JdbcGridSource](../../../data-grid-jdbc/src/main/java/de/neitzel/grid/jdbc/JdbcGridSource.java#L216) | [JdbcGridSourceTest](../../../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L68-L80) | Check the actual pool reset policy independently. |
-| JDBC-03 | [JdbcPaging](../../../data-grid-jdbc/src/main/java/de/neitzel/grid/jdbc/JdbcPaging.java#L17) | [H2 query](../../../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L38) and [OpenJML](../../../scripts/check-jdbc-openjml.py) | The proof assumes a nonnegative count and offset and a positive page size. |
+| JDBC-03 | [JdbcPaging](../../../data-grid-jdbc/src/main/java/de/neitzel/grid/jdbc/JdbcPaging.java#L18) | [H2 query](../../../data-grid-jdbc/src/test/java/de/neitzel/grid/jdbc/JdbcGridSourceTest.java#L38) and [OpenJML](../../../scripts/check-jdbc-openjml.py) | The proof assumes a nonnegative count and offset and a positive page size. |
 
 ### Verify the next-page calculation
 

@@ -47,9 +47,11 @@ Run `python3 scripts/check-grid-openjml.py /path/to/openjml-21.0.30/openjml`
 for the optional GRID-06 proof on Linux x86_64 with the
 [pinned OpenJML release](../core/README.md#operations). The script checks
 the constructor and offset against the bundled `Math.multiplyExact`
-contract. It also checks that removing the constructor guard in a temporary
-copy violates the overflow invariant. The ordinary JDK 25 build tests the
-paging boundaries without OpenJML.
+contract. It also checks two temporary mutations. Removing the constructor
+guard violates the overflow invariant. Returning zero for every offset
+violates the exact product postcondition. The ordinary JDK 25 build tests
+the paging boundaries. The [Linux workflow](../../operations.md#run-the-openjml-source-checks)
+runs the source proofs separately.
 
 ## Verification by rule
 <!-- doc: id=data-grid.check kind=reference audience=developer -->
@@ -62,7 +64,7 @@ paging boundaries without OpenJML.
 | GRID-03 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L276) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L138-L162) | Include late failures and confirmations. |
 | GRID-04 | [GridCoordinator](../../../data-grid/src/main/java/de/neitzel/grid/GridCoordinator.java#L585) | [GridCoordinatorTest](../../../data-grid/src/test/java/de/neitzel/grid/GridCoordinatorTest.java#L167-L183) | Requested and displayed states can diverge. |
 | GRID-05 | [Architecture rule](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L16) | [Production bytecode](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L25) · [JDBC counterexample](../../../data-grid/src/test/java/de/neitzel/grid/GridArchitectureTest.java#L35) | The counterexample does not enter the production import. |
-| GRID-06 | [PageRequest.Paged](../../../data-grid/src/main/java/de/neitzel/grid/PageRequest.java#L9) | [Paging contract](../../../data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L129) · [OpenJML](../../../scripts/check-grid-openjml.py#L44) | Constructor validation and exact long offset. |
+| GRID-06 | [PageRequest.Paged](../../../data-grid/src/main/java/de/neitzel/grid/PageRequest.java#L9) | [Paging contract](../../../data-grid/src/test/java/de/neitzel/grid/GridContractsTest.java#L129) · [OpenJML](../../../scripts/check-grid-openjml.py#L34) | Constructor validation and exact long offset. |
 
 ## Further reading
 

@@ -47,9 +47,9 @@ Run `./mvnw -pl fx-example -am test` from the repository root. Inspect [the run 
 | DESK-05 | [PricePresetEditor](../../../fx-example/src/main/java/de/neitzel/fx/example/grid/PricePresetEditor.java#L69) | [ProductGridDemoTest](../../../fx-example/src/test/java/de/neitzel/fx/example/grid/ProductGridDemoTest.java#L323) | JDK 25 validates the real FXML controller and exact BigDecimal values at the boundary. |
 
 The price editor uses JVM tests for decimal normalization and domain checks.
-OpenJML 21.0.30's JDK 21 frontend cannot load its JavaFX class files, and
-its bundled BigDecimal contracts omit the exact scale and value guarantees
-needed for the isolated decimal computation.
+OpenJML 21.0.30's JDK 21 frontend cannot load the JavaFX class files built
+for JDK 25. An isolated attempt to prove exact rescaling and numerical
+equality with the bundled BigDecimal contracts reached the proof time limit.
 
 ## Further reading
 

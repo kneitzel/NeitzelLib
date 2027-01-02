@@ -168,6 +168,10 @@ a separate candidate.
 The staging check uses no Maven deployment token. Publishing is a separate, owner-approved step
 subject to the [rights and transfer checks](RIGHTS.md).
 
+The [OpenJML workflow](.github/workflows/openjml.yml) runs the primitive array
+and paging source proofs on Linux. See [running and reading the separate
+check](docs/operations.md#run-the-openjml-source-checks).
+
 Existing [Gitea packages](https://gitea.neitzel.de/konrad/-/packages?type=maven)
 remain unchanged. To consume a previously published snapshot, enable
 `<snapshots>` and select the corresponding `-SNAPSHOT` version.
