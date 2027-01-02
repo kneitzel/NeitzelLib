@@ -8,11 +8,11 @@ Use the small building blocks independently. A batch importer can parse argument
 
 ## Integration
 <!-- doc: id=core.use kind=task audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
 
 1. Pass a null array to `ArgumentProvider` for an empty sequence. Use `hasNext()` to check availability. A null result from `peek()` while an element is available means the element itself is null. Call `next()` once to consume it.
 2. Construct `Configuration` with the destination `Properties`. Prefer an explicit path for a service. To reload from a blank slate, create a fresh properties object and validate it before swapping the active configuration.
-3. Supply SQL and a connection to `Query` through your application. Consume streamed results inside the handler. For previews use `ImageScaler.fitOpaque` with positive bounds and a chosen background.
+3. Supply nonblank SQL and a connection to `Query`. Set the SQL before calling `replace`. For `withStream`, also configure a row factory and consume the stream inside the handler. Use `execute` for statements that need no row mapping. For previews use `ImageScaler.fitOpaque` with positive bounds and a chosen background.
 
 Use `Parser.addParameter` with a nonblank name and a callback. Omit aliases
 when there are none. Each supplied alias must be nonblank. A help option
@@ -34,11 +34,11 @@ later tokens. Other syntax errors can still follow earlier callbacks.
 
 ## Functional specification
 
-[CORE-01 – CORE-12](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
+[CORE-01 – CORE-13](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
 
 ## Implementation
 <!-- doc: id=core.structure kind=implementation audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
 
 Each of the eight packages has its own JSpecify `@NullMarked` default.
 When adding a package, declare its default explicitly. For a nullable result,
@@ -85,21 +85,21 @@ reaches consumers and that neither compiler tool is a runtime dependency.
 
 ## Operations
 <!-- doc: id=core.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
 
-Run the importer from a temporary working directory with an explicit properties file. Change the directory and repeat with the same absolute path. If values seem stale, inspect the logged path and encoding, then compare the supplied properties before and after the load. A missing file can leave a previously loaded value intact. Keep database connection ownership in the caller.
+Run the importer from a temporary working directory with an explicit properties file. Change the directory and repeat with the same absolute path. If values seem stale, inspect the logged path and encoding, then compare the supplied properties before and after the load. A missing file can leave a previously loaded value intact. Keep database connection ownership in the caller. If execution raises `IllegalStateException` for query configuration, supply nonblank SQL or configure the row factory named by the message and retry.
 
 Run `./mvnw -pl core -am test` from the repository root. Inspect [the run conditions](../../operations.md#read-the-evidence) before comparing results.
 
 ## Verification by rule
 <!-- doc: id=core.check kind=reference audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
 | CORE-01 | [ArgumentProvider](../../../core/src/main/java/de/neitzel/core/commandline/ArgumentProvider.java#L14) | [ArgumentProviderTest](../../../core/src/test/java/de/neitzel/core/commandline/ArgumentProviderTest.java#L13-L41) | Distinguish an available null element from exhaustion. |
 | CORE-02 | [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L216) | [ConfigurationLocationTest](../../../core/src/test/java/de/neitzel/core/config/ConfigurationLocationTest.java#L36-L47) | Class loaders with missing and non-file locations. |
-| CORE-03 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L205) | [QueryContractTest](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L70-L86) | The connection is application owned. |
+| CORE-03 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L227) | [QueryContractTest](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L77) | The connection is application owned. |
 | CORE-04 | [ImageScaler](../../../core/src/main/java/de/neitzel/core/image/ImageScaler.java#L34) | [ImageScalerTest](../../../core/src/test/java/de/neitzel/core/image/ImageScalerTest.java#L29-L46) | Exercise the real input image formats separately. |
 | CORE-05 | [ForegroundDetector](../../../core/src/main/java/de/neitzel/core/desktop/ForegroundDetector.java#L74) | [ForegroundDetectorTest](../../../core/src/test/java/de/neitzel/core/desktop/ForegroundDetectorTest.java#L65-L86) (8c1a893, Ubuntu 26.04 ARM64, Temurin 25.0.5.1+2, Xvfb with Openbox) · A focused external fixture matched its expected X11 identity. Inventory was nonempty and title removal did not change the window diagnostic. | The check covers an isolated X11 desktop. Other desktop environments need separate qualification. |
 | CORE-06 | [ApplicationDirectories](../../../core/src/main/java/de/neitzel/core/config/ApplicationDirectories.java#L31) | [ApplicationDirectoriesTest](../../../core/src/test/java/de/neitzel/core/config/ApplicationDirectoriesTest.java#L22-L31) | Simulated platforms only. |
@@ -109,6 +109,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 | CORE-10 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L158) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19-L66) | Check the index and absence of callbacks on invalid input. |
 | CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) · [Compiler and consumer](../../../scripts/check-core-nullaway.py#L70) | Check package annotations, the standard build and guarded access from another project. |
 | CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
+| CORE-13 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L104) | [Query preconditions](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | Validation runs before any JDBC call. |
 
 ## Further reading
 
