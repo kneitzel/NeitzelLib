@@ -458,6 +458,7 @@ negotiation and user input remain the responsibility of the RDP client.
 | AVC-01 | A malformed parameter block precedes a new sequence. | The decoder rejects the truncated input and can process a fresh sequence. |
 | AVC-02 | An IDR picture changes the coded geometry. | Decoding restarts with the new dimensions. |
 | AVC-03 | An AVC444 sequence updates only part of the picture. | The renderer reconstructs both layouts while retaining masked main history. |
+| AVC-04 | Check the coded dimensions and decoded reference count of a sequence. | Positive dimensions are multiples of 16. The coded picture fits the 16,777,216-pixel budget and its product with the reference count, using at least one reference, fits the 67,108,864-pixel budget. The sequence is rejected when either budget is exceeded. |
 
 ### fx-rdp
 
