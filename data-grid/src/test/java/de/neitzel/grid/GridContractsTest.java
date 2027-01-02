@@ -122,4 +122,16 @@ class GridContractsTest {
                 IllegalArgumentException.class,
                 () -> new SourceCapabilities(true, false, 100).validate(new PageRequest.All()));
     }
+
+    /** Checks zero and maximal offsets and distinguishes invalid fields from overflow. */
+    @Tag("GRID-06")
+    @Test
+    void pagedRequestsValidateTheirExactOffsetAtConstruction() {
+        assertEquals(0L, new PageRequest.Paged(0, 7).offset());
+        assertEquals(21L, new PageRequest.Paged(3, 7).offset());
+        assertEquals(Long.MAX_VALUE, new PageRequest.Paged(Long.MAX_VALUE, 1).offset());
+        assertThrows(IllegalArgumentException.class, () -> new PageRequest.Paged(-1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new PageRequest.Paged(1, 0));
+        assertThrows(ArithmeticException.class, () -> new PageRequest.Paged(Long.MAX_VALUE, 2));
+    }
 }

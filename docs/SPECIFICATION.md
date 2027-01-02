@@ -251,6 +251,7 @@ provided by separate adapters that depend on the grid contracts. The
 | GRID-03 | Complete obsolete work after a newer request. | Stale results cannot replace the current page. |
 | GRID-04 | A replacement query fails and the user retries. | The previous page survives and retry targets the latest query. |
 | GRID-05 | Compile and test the `data-grid` module. | A production class referencing JavaFX, JDBC, Gson or the corresponding NeitzelLib adapters fails the architecture test. |
+| GRID-06 | Create a paged request and compute its offset. | A nonnegative index and positive page size yield their exact product as a long. An invalid index or size raises IllegalArgumentException. With otherwise valid inputs, an overflowing product raises ArithmeticException at construction. |
 
 ### data-grid-jdbc
 
