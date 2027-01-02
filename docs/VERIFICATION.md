@@ -284,7 +284,8 @@ The HTTP metadata check exercises three rules and carries three tags.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | LOG-01/A | Complete | The chosen appender receives the test marker. | [Log4jLocationTest](../log4j/src/test/java/de/neitzel/log4j/Log4jLocationTest.java#L35) | — |
-| LOG-02/A | Complete | The warning identifies both missing sources. | [Log4jConfigurationTest](../log4j/src/test/java/de/neitzel/log4j/Log4jConfigurationTest.java#L74) | — |
+| LOG-02/A | Complete | The warning identifies both missing sources. | [Log4jConfigurationTest](../log4j/src/test/java/de/neitzel/log4j/Log4jConfigurationTest.java#L81) | — |
+| LOG-03/A | Complete | An explicit property preserves the existing setup. The supplied path, artifact neighbor and consumer resource are selected in order. | [Configuration precedence test](../log4j/src/test/java/de/neitzel/log4j/Log4jConfigurationTest.java#L35) | Real Log4j on JDK 25; competing local files and resource have distinct levels. |
 
 ### quarkus
 

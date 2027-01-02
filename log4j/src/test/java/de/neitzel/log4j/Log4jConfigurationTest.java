@@ -32,6 +32,7 @@ final class Log4jConfigurationTest {
      * @param directory destination for explicit configuration
      * @throws IOException if a temporary configuration cannot be written
      */
+    @Tag("LOG-03")
     @Test
     void configuresTheFirstAvailableSource(@TempDir Path directory) throws IOException {
         var root = LogManager.getRootLogger();
@@ -40,6 +41,7 @@ final class Log4jConfigurationTest {
         var explicit = Files.writeString(directory.resolve("explicit.properties"), "log4j.rootLogger=DEBUG\n");
         String neighborName = "coverage-" + UUID.randomUUID() + ".properties";
         var neighbor = Path.of(Log4jUtils.getLog4jLogfileAtJar(neighborName));
+        var local = Path.of(neighborName);
         try {
             root.setLevel(Level.FATAL);
             System.setProperty("log4j.configuration", "test-managed");
@@ -50,6 +52,10 @@ final class Log4jConfigurationTest {
             Log4jUtils.setLog4jConfiguration(explicit.toString(), FALLBACK);
             assertEquals(Level.DEBUG, root.getLevel());
             Files.writeString(neighbor, "log4j.rootLogger=WARN\n");
+            Files.writeString(local, "log4j.rootLogger=INFO\n");
+            Log4jUtils.setLog4jConfiguration(neighborName, FALLBACK);
+            assertEquals(Level.INFO, root.getLevel());
+            Files.delete(local);
             Log4jUtils.setLog4jConfiguration(neighborName, FALLBACK);
             assertEquals(Level.WARN, root.getLevel());
             Files.delete(neighbor);
@@ -58,6 +64,7 @@ final class Log4jConfigurationTest {
             Log4jUtils.setLog4jConfiguration(neighborName, "/missing-coverage.properties");
             assertEquals(Level.ERROR, root.getLevel());
         } finally {
+            Files.deleteIfExists(local);
             Files.deleteIfExists(neighbor);
             root.setLevel(originalLevel);
             if (property == null) {
