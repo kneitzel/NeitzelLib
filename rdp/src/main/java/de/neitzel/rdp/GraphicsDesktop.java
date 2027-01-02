@@ -633,11 +633,11 @@ final class GraphicsDesktop implements GraphicsChannel.CommandHandler {
      * @throws RdpFailure for unsupported dimensions
      */
     static int area(int width, int height) throws RdpFailure {
-        if (width < 1 || height < 1 || width > 32766 || height > 32766
-                || (long) width * height > BitmapDecoder.MAX_PIXELS) {
+        int pixels = GraphicsDimensions.pixelCount(width, height, BitmapDecoder.MAX_PIXELS);
+        if (pixels == 0) {
             throw Zgfx.invalid();
         }
-        return width * height;
+        return pixels;
     }
 
     /**

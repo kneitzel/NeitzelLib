@@ -144,6 +144,24 @@ class GraphicsDesktopTest {
     }
 
     /**
+     * Checks the exact pixel budget and the dimension bounds without allocating buffers.
+     *
+     * @throws RdpFailure if a supported size is incorrectly rejected
+     */
+    @Tag("RDP-05")
+    @Test
+    void checksSizeBeforeAllocatingGraphicsBuffers() throws RdpFailure {
+        assertEquals(1, GraphicsDesktop.area(1, 1));
+        assertEquals(32_766, GraphicsDesktop.area(32_766, 1));
+        assertEquals(16_777_216, GraphicsDesktop.area(4096, 4096));
+        assertThrows(RdpFailure.class, () -> GraphicsDesktop.area(0, 1));
+        assertThrows(RdpFailure.class, () -> GraphicsDesktop.area(1, -1));
+        assertThrows(RdpFailure.class, () -> GraphicsDesktop.area(1, 32_767));
+        var overBudget = assertThrows(RdpFailure.class, () -> GraphicsDesktop.area(4096, 4097));
+        assertEquals(RdpEvent.Reason.PROTOCOL, overBudget.reason);
+    }
+
+    /**
      * Builds a progressive wire block with the requested type and quantization data.
      * @param type Progressive tile command
      * @param tile tile body
