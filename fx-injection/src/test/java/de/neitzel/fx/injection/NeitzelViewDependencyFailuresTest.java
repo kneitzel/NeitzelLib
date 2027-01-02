@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.neitzel.injection.ApplicationContext;
 import de.neitzel.injection.MissingComponentException;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.util.Set;
@@ -74,6 +75,33 @@ final class NeitzelViewDependencyFailuresTest {
         @Override
         public void close() throws Exception {
             throw failure;
+        }
+    }
+
+    /** Distinguishes absence from a constructor dependency failure using the real container. */
+    @Tag("BRIDGE-03")
+    @Test
+    void propagatesAMissingDependencyFromTheContainer() {
+        var context = new ApplicationContext(NeitzelViewDependencyFailuresTest.class);
+        var dependencies = new NeitzelViewDependencies(context, Set.of());
+
+        assertTrue(dependencies.findService(Missing.class).isEmpty());
+        var failure = assertThrows(RuntimeException.class, () -> dependencies.findService(NeedsMissing.class));
+        var cause = assertInstanceOf(MissingComponentException.class, failure.getCause());
+        assertSame(Missing.class, cause.getComponentType());
+    }
+
+    /** Registered service that requires an unregistered component. */
+    @Singleton
+    public static final class NeedsMissing {
+
+        /**
+         * Declares the mandatory dependency whose lookup should fail.
+         *
+         * @param required the missing component
+         */
+        @Inject
+        public NeedsMissing(Missing required) {
         }
     }
 }

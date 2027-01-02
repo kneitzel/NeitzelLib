@@ -345,6 +345,7 @@ reports cleanup failures. Other views may still need the same application servic
 | --- | --- | --- |
 | BRIDGE-01 | Load repeated, tabular and standalone Components using one application context. | Each managed Component can be loaded under the same service context. |
 | BRIDGE-02 | A View object throws while closing. | The adapter reports checked and unchecked release failures. |
+| BRIDGE-03 | Look up a service that is absent or depends on an absent component. | The bridge returns an empty result for a missing requested type. A dependency failure during creation of a registered service propagates with its cause. |
 
 ### fx-test
 
