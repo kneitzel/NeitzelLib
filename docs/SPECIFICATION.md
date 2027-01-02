@@ -275,6 +275,7 @@ so the user can retry. The documented behavior is scoped to H2.
 | --- | --- | --- |
 | JDBC-01 | Apply a text filter containing wildcard characters and page the sorted matches. | The adapter returns the literal matches in page order. |
 | JDBC-02 | A database query fails after borrowing a connection. | The adapter releases the connection on failure. |
+| JDBC-03 | Return a page with a nonnegative row count and offset and a positive page size. | The page reports a successor exactly when the count exceeds the offset plus the page size. The adapter's subtraction stays within the long range for all valid inputs. |
 
 ### gson
 

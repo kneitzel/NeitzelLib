@@ -35,6 +35,7 @@ final class JdbcGridSourceTest {
      * @throws SQLException if H2 cannot create the fixture
      */
     @Tag("JDBC-01")
+    @Tag("JDBC-03")
     @Test
     void filtersLiteralTextAndPagesTheSortedResult() throws SQLException {
         var h2 = new JdbcDataSource();
@@ -49,6 +50,11 @@ final class JdbcGridSourceTest {
             assertEquals(List.of(new GridRow<>(1L, "Z%ed")), result.rows());
             assertEquals(2L, result.total().orElseThrow());
             assertFalse(result.hasNext());
+
+            var firstPage = new GridQuery(query.filters(), query.sort(), new PageRequest.Paged(0, 1));
+            var firstResult = source.query(firstPage, new QueryOptions(10, true))
+                    .result().toCompletableFuture().join();
+            assertTrue(firstResult.hasNext());
         }
     }
 
@@ -104,6 +110,16 @@ final class JdbcGridSourceTest {
                     () -> result.toCompletableFuture().get(5, TimeUnit.SECONDS)).getCause());
             assertSame(failure, uncaught.get(5, TimeUnit.SECONDS));
         }
+    }
+
+    /** Checks the whole long range without constructing a large database. */
+    @Tag("JDBC-03")
+    @Test
+    void comparesPageBoundsWithoutOverflow() {
+        assertFalse(JdbcPaging.hasMore(0, Long.MAX_VALUE, Integer.MAX_VALUE));
+        assertFalse(JdbcPaging.hasMore(Long.MAX_VALUE, Long.MAX_VALUE, Integer.MAX_VALUE));
+        assertFalse(JdbcPaging.hasMore(Long.MAX_VALUE, Long.MAX_VALUE - 1, 1));
+        assertTrue(JdbcPaging.hasMore(Long.MAX_VALUE, Long.MAX_VALUE - 2, 1));
     }
 
 }
