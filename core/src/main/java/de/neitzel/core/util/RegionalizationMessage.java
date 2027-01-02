@@ -63,11 +63,13 @@ public class RegionalizationMessage {
      * Retrieves a localized and formatted message from a resource bundle based on a key.
      * If the key is not found in the resource bundle, a default message is used.
      * The message supports parameter substitution using the supplied arguments.
+     * The message pattern is resolved through {@link #getMessage(String, String)}.
      *
      * @param key            The key used to retrieve the localized message from the resource bundle.
      * @param defaultMessage The default message to be used if the key is not found in the resource bundle.
      * @param params         The parameters to substitute into the message placeholders.
      * @return A formatted string containing the localized message with substituted parameters.
+     * @throws NullPointerException if the lookup returns a null message pattern
      */
     public String getFormattedMessage(final String key, final String defaultMessage, final Object... params) {
         MessageFormat format = new MessageFormat(java.util.Objects.requireNonNull(getMessage(key, defaultMessage)));
@@ -79,7 +81,7 @@ public class RegionalizationMessage {
      * If the key is not found, the specified default message is returned.
      *
      * @param key            The key to look up in the resource bundle.
-     * @param defaultMessage The default message to return if the key is not found.
+     * @param defaultMessage the default for a missing key, which may be null
      * @return The localized message corresponding to the key, or the default message
      * if the key does not exist in the resource bundle.
      */

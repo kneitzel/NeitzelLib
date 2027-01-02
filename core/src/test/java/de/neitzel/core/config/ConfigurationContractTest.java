@@ -8,11 +8,46 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Properties;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Exercises typed configuration values, defaults and persisted empty entries. */
 final class ConfigurationContractTest {
+
+    /** String access distinguishes a missing value from a fallback and an explicitly empty value. */
+    @Tag("CORE-14")
+    @Test
+    void preservesStringFallbacksAndQuoteRemoval() {
+        var config = new Configuration();
+        assertNull(config.getStringPropertyWithEnv("missing", null));
+        assertEquals(" fallback ", config.getStringPropertyWithEnv("missing", " fallback "));
+        assertEquals(8, config.getStringPropertyWithoutQuotesWithEnv("missing", " \"fallback\" ").length());
+
+        config.setProperty("present", " \"value\" ");
+        assertEquals("\"value\"", config.getStringPropertyWithEnv("present", null));
+        assertEquals("value", config.getStringPropertyWithoutQuotesWithEnv("present", "fallback"));
+        config.setProperty("present", null);
+        assertEquals("", config.getStringPropertyWithoutQuotesWithEnv("present", "fallback"));
+    }
+
+    /** Derived access respects custom string lookups and rejects a null pattern for quote removal. */
+    @Tag("CORE-14")
+    @Test
+    void preservesOverriddenStringLookup() {
+        var config = new Configuration() {
+            /** {@inheritDoc} */
+            @Override
+            protected @Nullable String getStringProperty(String key, @Nullable String defaultValue) {
+                return "missing".equals(key) ? null : "\"override\"";
+            }
+        };
+        assertNull(config.getStringPropertyWithEnv("missing", "fallback"));
+        assertEquals("override", config.getStringPropertyWithoutQuotesWithEnv("present", "fallback"));
+        assertThrows(NullPointerException.class,
+                () -> config.getStringPropertyWithoutQuotes("missing", "fallback"));
+    }
 
     /** Distinguishes absent, parsed and malformed values, including the date resolver's calendar adjustment. */
     @Test

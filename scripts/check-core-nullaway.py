@@ -24,16 +24,24 @@ class CoreProbe {
 """
 
 CONSUMER = """import de.neitzel.core.commandline.ArgumentProvider;
+import de.neitzel.core.config.Configuration;
 import de.neitzel.core.desktop.ForegroundDetector.Snapshot;
+import de.neitzel.core.util.RegionalizationMessage;
+import de.neitzel.core.util.Strings;
 import java.util.Locale;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
-class Consumer {
-    void read(ArgumentProvider provider, Snapshot snapshot) {
+class Consumer extends Configuration {
+    void read(ArgumentProvider provider, Snapshot snapshot, RegionalizationMessage messages, String text) {
         if (provider.hasNext()) {
             %s
         }
+        %s
+        Strings.expandEnvironmentVariablesIn(text).length();
+        Strings.truncate(text, 4).length();
+        getStringPropertyWithoutQuotesWithEnv("key", "fallback").length();
+        messages.getFormattedMessage("key", "fallback").length();
         %s
     }
 }
@@ -115,18 +123,31 @@ def check_consumer(directory, reactor):
     command = MVN + [f"-Dmaven.repo.local={directory / 'repo'}",
                      f"-Dmaven.repo.local.tail={Path.home() / '.m2/repository'}",
                      "clean", "compile"]
+    optional_text = (
+        "Strings.expandEnvironmentVariables(text)",
+        "Strings.limitCharNumber(text, 4)",
+        'getStringPropertyWithEnv("key", null)',
+        'messages.getMessage("key", null)',
+    )
     source.write_text(CONSUMER % ("provider.peek().toLowerCase(Locale.ROOT);",
-                                  "snapshot.window().id();"), encoding="utf-8")
+                                  "snapshot.window().id();",
+                                  "\n        ".join(f"{expression}.length();" for expression in optional_text)),
+                      encoding="utf-8")
     subprocess.run(command, cwd=directory, check=True)
     build = ET.SubElement(model.getroot(), NS + "build")
     ET.SubElement(build, NS + "plugins").append(compiler)
     model.write(directory / "pom.xml", encoding="utf-8")
-    # verifies: CORE-01/C CORE-11/B
-    expect_rejection(command, directory, source, ["provider.peek()", "snapshot.window()"])
+    # verifies: CORE-01/C CORE-11/B CORE-14/D
+    expect_rejection(command, directory, source, ["provider.peek()", "snapshot.window()", *optional_text])
+    guarded = "\n        ".join(
+        f"String optional{index} = {expression};\n"
+        f"        if (optional{index} != null) optional{index}.length();"
+        for index, expression in enumerate(optional_text)
+    )
     source.write_text(CONSUMER % ("""String token = provider.peek();
             if (token != null) token.toLowerCase(Locale.ROOT);""",
                                   """var window = snapshot.window();
-        if (window != null) window.id();"""), encoding="utf-8")
+        if (window != null) window.id();""", guarded), encoding="utf-8")
     subprocess.run(command, cwd=directory, check=True)
 
 

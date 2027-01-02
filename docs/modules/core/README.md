@@ -8,7 +8,7 @@ Use the small building blocks independently. A batch importer can parse argument
 
 ## Integration
 <!-- doc: id=core.use kind=task audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
 
 1. Pass a null array to `ArgumentProvider` for an empty sequence. Use `hasNext()` to check availability. A null result from `peek()` while an element is available means the element itself is null. Call `next()` once to consume it.
 2. Construct `Configuration` with the destination `Properties`. Prefer an explicit path for a service. To reload from a blank slate, create a fresh properties object and validate it before swapping the active configuration.
@@ -32,13 +32,21 @@ must represent missing values explicitly. An empty string remains a value.
 The parser snapshots the array so changes from a callback cannot replace
 later tokens. Other syntax errors can still follow earlier callbacks.
 
+For present text, use `Strings.expandEnvironmentVariablesIn(text)` and
+`Strings.truncate(text, maxLength)`. Both return strings you can use directly
+on success. For optional text, use `Strings.expandEnvironmentVariables` or
+`Strings.limitCharNumber` and check for null before using the result. Plain
+configuration and message lookups can return null for a missing key and no
+fallback. Configuration methods that remove quotes require a fallback and
+process it like a stored value.
+
 ## Functional specification
 
-[CORE-01 – CORE-13](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
+[CORE-01 – CORE-14](../../SPECIFICATION.md#core) · [Assessed outcomes](../../VERIFICATION.md#core)
 
 ## Implementation
 <!-- doc: id=core.structure kind=implementation audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
 
 Each of the eight packages has its own JSpecify `@NullMarked` default.
 When adding a package, declare its default explicitly. For a nullable result,
@@ -53,7 +61,7 @@ store it locally and check the value before dereferencing it.
 | io | StringEncoder maps absent data to empty text. TempDirectory accepts a missing prefix. |
 | sound | Supply a tone name. An unknown name raises an exception. |
 | sql | JDBC getters can return null for SQL NULL. Check the mapped value even when the row exists. |
-| util | Expansion and truncation preserve null input. Array membership accepts nullable elements. |
+| util | The nullable string helpers preserve null. Use the non-null string helpers for present input. Array membership accepts nullable elements. |
 
 Run `./mvnw -pl core clean verify` from the repository root with JDK 25.
 The standard Maven compiler runs NullAway through Error Prone for marked code
@@ -72,9 +80,11 @@ After removing the probe, the script builds a fresh JAR in the isolated copy
 and stages it in a temporary Maven repository. The checkout’s build output
 is left untouched.
 A separate consumer can compile without NullAway. After explicitly enabling
-the checker, the consumer must get diagnostics for unchecked `peek()` and
-`Snapshot.window()` calls and compile successfully with both guards in place.
-These examples exercise specific contracts across the JAR boundary.
+the checker, the consumer must get diagnostics for unchecked `peek()`,
+`Snapshot.window()`, nullable string transformations and nullable fallback
+lookups. The guarded variant compiles while directly using the non-null
+string, configuration and formatting results. These examples exercise
+specific contracts across the JAR boundary.
 
 Use `./mvnw -pl core dependency:tree -Dscope=runtime` to confirm that JSpecify
 reaches consumers and that neither compiler tool is a runtime dependency.
@@ -85,7 +95,7 @@ reaches consumers and that neither compiler tool is a runtime dependency.
 
 ## Operations
 <!-- doc: id=core.operate kind=troubleshooting audience=operator,developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
 
 Run the importer from a temporary working directory with an explicit properties file. Change the directory and repeat with the same absolute path. If values seem stale, inspect the logged path and encoding, then compare the supplied properties before and after the load. A missing file can leave a previously loaded value intact. Keep database connection ownership in the caller. If execution raises `IllegalStateException` for query configuration, supply nonblank SQL or configure the row factory named by the message and retry.
 
@@ -93,7 +103,7 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 
 ## Verification by rule
 <!-- doc: id=core.check kind=reference audience=developer -->
-<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 -->
+<!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 -->
 
 | Rule | Code | Assertion | Scope or additional check |
 | --- | --- | --- | --- |
@@ -107,9 +117,10 @@ Run `./mvnw -pl core -am test` from the repository root. Inspect [the run condit
 | CORE-08 | [XmlUtils](../../../core/src/main/java/de/neitzel/core/util/XmlUtils.java#L231) | [XmlAndFileReaderTest](../../../core/src/test/java/de/neitzel/core/util/XmlAndFileReaderTest.java#L28-L33) | The check does not validate an application schema. |
 | CORE-09 | [FileUtils](../../../core/src/main/java/de/neitzel/core/io/FileUtils.java#L305) | [FileUtilsEncodingTest](../../../core/src/test/java/de/neitzel/core/io/FileUtilsEncodingTest.java#L54-L79) | Compare the explicit fallback with auto-detection. |
 | CORE-10 | [Parser](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L158) | [ParserTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserTest.java#L19-L66) | Check the index and absence of callbacks on invalid input. |
-| CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L16) · [Compiler and consumer](../../../scripts/check-core-nullaway.py#L70) | Check package annotations, the standard build and guarded access from another project. |
+| CORE-11 | [Package defaults](#implementation) | [NullContractTest](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L20) · [Compiler and consumer](../../../scripts/check-core-nullaway.py#L78) | Check package annotations, the standard build and guarded access from another project. |
 | CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
 | CORE-13 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L104) | [Query preconditions](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | Validation runs before any JDBC call. |
+| CORE-14 | [Strings](../../../core/src/main/java/de/neitzel/core/util/Strings.java#L52) · [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L71) · [RegionalizationMessage](../../../core/src/main/java/de/neitzel/core/util/RegionalizationMessage.java#L57) | [String and message contracts](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L37) · [Configuration fallbacks](../../../core/src/test/java/de/neitzel/core/config/ConfigurationContractTest.java#L22) · [NullAway consumer](../../../scripts/check-core-nullaway.py#L140) | Includes custom lookups, missing keys and nullable versus non-null results. |
 
 ## Further reading
 

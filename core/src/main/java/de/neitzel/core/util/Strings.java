@@ -47,9 +47,22 @@ public class Strings {
      * @return A string with the placeholders replaced by their corresponding
      * environment variable values. If no placeholders are found,
      * the original string is returned.
+     * @see #expandEnvironmentVariablesIn(String)
      */
     public static @Nullable String expandEnvironmentVariables(@Nullable String text) {
-        if (text == null) return null;
+        return text == null ? null : expandEnvironmentVariablesIn(text);
+    }
+
+    /**
+     * Expands placeholders of the form ${VARIABLE_NAME} in supplied text.
+     * Backslashes in environment values are converted to forward slashes.
+     * Placeholders for unknown variables remain in the text.
+     *
+     * @param text the non-null text to expand
+     * @return the expanded text, or the original text if no replacement applies
+     * @throws NullPointerException if the text is null
+     */
+    public static String expandEnvironmentVariablesIn(@NonNull String text) {
         for (Map.Entry<String, String> entry : environmentVariables.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue().replace('\\', '/');
@@ -150,10 +163,22 @@ public class Strings {
      * @param maxLength The maximum number of characters allowed in the resulting string.
      * @return The original string if its length is less than or equal to maxLength,
      * otherwise a truncated version of the string up to maxLength characters.
+     * @see #truncate(String, int)
      */
     public static @Nullable String limitCharNumber(final @Nullable String original, final int maxLength) {
-        if (original == null || original.length() <= maxLength) return original;
+        return original == null ? null : truncate(original, maxLength);
+    }
 
-        return original.substring(0, maxLength);
+    /**
+     * Limits supplied text to the given number of UTF-16 code units.
+     *
+     * @param text the non-null text to limit
+     * @param maxLength the maximum length, including zero
+     * @return the original text when within the limit, otherwise its prefix
+     * @throws NullPointerException if the text is null
+     * @throws IndexOutOfBoundsException if the maximum length is negative
+     */
+    public static String truncate(final String text, final int maxLength) {
+        return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }
 }
