@@ -236,8 +236,10 @@ The HTTP metadata check exercises three rules and carries three tags.
 
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
-| DESKTOP-01/A | Complete | The adapter maps desktop coordinates and preserves button transitions. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L132) | — |
-| DESKTOP-02/A | Complete | The existing modifier remains under its original owner’s control. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L224) | — |
+| DESKTOP-01/A | Complete | The adapter rejects margin and excluded edge clicks, maps the last visible pixel and clamps an active drag while preserving button transitions. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L132) | JDK 25; production mapping also exercises NaN and infinity. |
+| DESKTOP-01/B | Complete | The hit predicate checks the half-open interval with Java floating-point comparisons. The integral clamp returns a valid pixel for every positive desktop size. | [Source proofs](../scripts/check-fx-rdp-openjml.py#L45) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21, Z3 5.1.0 and `--fpreal=false`. Hit edges must be finite and ordered. |
+| DESKTOP-01/C | Complete | Removing the upper clamp violates the valid pixel range. | [Upper-edge counterexample](../scripts/check-fx-rdp-openjml.py#L48) | Isolated source copy under the same proof environment. |
+| DESKTOP-02/A | Complete | The existing modifier remains under its original owner’s control. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L230) | — |
 | DESKTOP-03/A | Complete | The old attachment can no longer repaint the new desktop. | [RdpDesktopViewTest](../fx-rdp/src/test/java/de/neitzel/fx/rdp/RdpDesktopViewTest.java#L103) | — |
 
 ### chess

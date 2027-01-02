@@ -146,6 +146,12 @@ class RdpDesktopViewTest {
             assertEquals(new Point2D(800, 450), view.remotePoint(500, 500, false));
             assertEquals(new Point2D(0, 0), view.remotePoint(0, 218.75, false));
             assertNull(view.remotePoint(500, 200, false));
+            assertNull(view.remotePoint(1000, 500, false));
+            assertNull(view.remotePoint(500, 781.25, false));
+            assertEquals(new Point2D(1599, 899),
+                    view.remotePoint(Math.nextDown(1000.0), Math.nextDown(781.25), false));
+            assertEquals(new Point2D(0, 450), view.remotePoint(Double.NaN, 500, false));
+            assertEquals(new Point2D(1599, 450), view.remotePoint(Double.POSITIVE_INFINITY, 500, true));
             view.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 500, 200));
             view.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 500, 500));
             view.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, 1001, 900));
