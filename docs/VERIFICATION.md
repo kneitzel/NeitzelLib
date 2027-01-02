@@ -165,7 +165,7 @@ The HTTP metadata check exercises three rules and carries three tags.
 
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
-| FIXTURE-01/A | Complete | The assertion names the timed-out condition and the fixture remains usable. | [FxFixtureTest](../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L30) | — |
+| FIXTURE-01/A | Complete | The assertion names the timed-out condition and the fixture remains usable. | [FxFixtureTest](../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L30) | JDK 25; exercises the observed timeout and follow-up success without asserting a wall-clock duration. |
 | FIXTURE-02/A | Complete | Teardown detaches the View and surfaces the callback failure. | [FxFixtureTest](../fx-test/src/test/java/de/neitzel/fx/test/FxFixtureTest.java#L57) | — |
 
 ### fx-example

@@ -361,7 +361,7 @@ an appropriate desktop environment.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
-| FIXTURE-01 | A named condition never becomes true. | The assertion names the timed-out condition and the fixture remains usable. |
+| FIXTURE-01 | A named condition returns false while the fixture polls it. | The fixture keeps polling until the condition succeeds or a false result is observed at or after the ten-second elapsed-time threshold. The timeout assertion names the condition and the fixture remains usable. |
 | FIXTURE-02 | A test leaves a managed View and an unhandled callback. | Teardown detaches the View and surfaces the callback failure. |
 
 ### fx-example
