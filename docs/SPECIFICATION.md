@@ -161,7 +161,11 @@ missing step without including SQL or parameter values. JDBC validates SQL
 syntax. SQL NULL, nullable mapped rows and nullable handler results are supported.
 
 A caller with text can use `Strings.expandEnvironmentVariablesIn` or
-`Strings.truncate` and use the result immediately. For optional text,
+`Strings.truncate` and use the result immediately. String
+truncation keeps the leading UTF-16 code units within the supplied limit.
+It returns the original reference when the text already fits. A negative
+limit raises `IndexOutOfBoundsException` for non-null text.
+For optional text,
 `expandEnvironmentVariables` and `limitCharNumber` preserve null and
 therefore expose nullable results. A missing configuration or translation
 key uses the supplied fallback, which may itself be null. Plain

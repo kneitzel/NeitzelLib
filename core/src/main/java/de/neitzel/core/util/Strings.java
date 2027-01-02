@@ -178,6 +178,18 @@ public class Strings {
      * @throws NullPointerException if the text is null
      * @throws IndexOutOfBoundsException if the maximum length is negative
      */
+    /*@ public normal_behavior
+      @ requires text != null && maxLength >= 0;
+      @ assignable \nothing;
+      @ ensures \result != null;
+      @ ensures \result.length() == (text.length() <= maxLength ? text.length() : maxLength);
+      @ ensures text.startsWith(\result);
+      @ ensures text.length() <= maxLength ==> \result == text;
+      @ also
+      @ public exceptional_behavior
+      @ requires text != null && maxLength < 0;
+      @ signals_only IndexOutOfBoundsException;
+      @*/
     public static String truncate(final String text, final int maxLength) {
         return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }

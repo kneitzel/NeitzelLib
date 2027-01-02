@@ -120,6 +120,16 @@ cover non-null inputs. Maven
 and NullAway continue to use JDK 25. OpenJML 21.0.30 cannot consume the
 Java 25 class files produced by that build.
 
+Run the same script with `--strings` for the CORE-14 truncation proof.
+It also needs the project's Lombok annotation JAR from the Maven cache
+(`--lombok-jar /path/to/lombok.jar` overrides that location). The check
+uses the bundled `String` contracts for UTF-16 length and prefix and proves
+identity for fitting strings and the negative-limit exception for non-null
+inputs. Feasibility is checked at the precondition and exit. Full
+per-call feasibility checking reported infeasible internal call points
+for this method. The isolated counterexample returns a suffix of the correct
+length and must fail the prefix postcondition.
+
 ## Verification by rule
 <!-- doc: id=core.check kind=reference audience=developer -->
 <!-- relates: CORE-01 CORE-02 CORE-03 CORE-04 CORE-05 CORE-06 CORE-07 CORE-08 CORE-09 CORE-10 CORE-11 CORE-12 CORE-13 CORE-14 CORE-15 -->
@@ -140,7 +150,7 @@ Java 25 class files produced by that build.
 | CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
 | CORE-13 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L104) | [Query preconditions](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | Validation runs before any JDBC call. |
 | CORE-14 | [Strings](../../../core/src/main/java/de/neitzel/core/util/Strings.java#L52) · [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L71) · [RegionalizationMessage](../../../core/src/main/java/de/neitzel/core/util/RegionalizationMessage.java#L57) | [String and message contracts](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L37) · [Configuration fallbacks](../../../core/src/test/java/de/neitzel/core/config/ConfigurationContractTest.java#L22) · [NullAway consumer](../../../scripts/check-core-nullaway.py#L140) | Includes custom lookups, missing keys and nullable versus non-null results. |
-| CORE-15 | [ArrayUtils.contains](../../../core/src/main/java/de/neitzel/core/util/ArrayUtils.java#L36) | [Runtime test](../../../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) · [Proof and counterexample](../../../scripts/check-core-openjml.py#L69) | The OpenJML check runs separately from the Java 25 build. |
+| CORE-15 | [ArrayUtils.contains](../../../core/src/main/java/de/neitzel/core/util/ArrayUtils.java#L36) | [Runtime test](../../../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) · [Proof and counterexample](../../../scripts/check-core-openjml.py#L105) | The OpenJML check runs separately from the Java 25 build. |
 
 ## Further reading
 
