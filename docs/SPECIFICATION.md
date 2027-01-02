@@ -548,6 +548,7 @@ destinations.
 | --- | --- | --- |
 | LOG-01 | Supply an explicit configuration file. | The chosen appender receives the test marker. |
 | LOG-02 | Neither the requested file nor fallback resource exists. | The warning identifies both missing sources. |
+| LOG-03 | Initialize logging with several possible configuration sources. | A set `log4j.configuration` property leaves selection to Log4j. Otherwise the supplied path takes precedence, then a relative path beside the library, then the consumer resource. |
 
 ### quarkus
 
