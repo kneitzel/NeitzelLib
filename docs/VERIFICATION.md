@@ -213,6 +213,9 @@ The HTTP metadata check exercises three rules and carries three tags.
 | RDP-02/A | Complete | Reserved releases remain admissible and preserve ordering. | [SessionConnectionTest](../rdp/src/test/java/de/neitzel/rdp/SessionConnectionTest.java#L62) | — |
 | RDP-03/A | Complete | Pending input for the old activation cannot start a write to the new desktop. | [SessionConnectionTest](../rdp/src/test/java/de/neitzel/rdp/SessionConnectionTest.java#L191) | — |
 | RDP-04/A | Complete | The client presents the clipped result and acknowledges the frame. | [GraphicsDesktopTest](../rdp/src/test/java/de/neitzel/rdp/GraphicsDesktopTest.java#L29) | — |
+| RDP-05/A | Complete | The desktop reports exact valid pixel counts and raises the existing graphics error for invalid dimensions or an exceeded pixel budget. | [GraphicsDesktopTest](../rdp/src/test/java/de/neitzel/rdp/GraphicsDesktopTest.java#L151) | JDK 25; synthetic widths and heights, with no buffers allocated. |
+| RDP-05/B | Complete | The pixel-count helper returns the exact product within the configured limits and a zero rejection result otherwise. | [Source proof](../scripts/check-rdp-openjml.py#L44) | Linux x86_64, OpenJML 21.0.30 with bundled JDK 21 and Z3 5.1.0; assumes a positive budget. |
+| RDP-05/C | Complete | Removing the pixel budget check violates the pixel count postcondition. | [Budget counterexample](../scripts/check-rdp-openjml.py#L46) | Isolated source copy under the same proof environment. |
 
 ### rdp-h264
 

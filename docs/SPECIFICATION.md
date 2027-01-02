@@ -438,6 +438,7 @@ session. The host owns the connection lifetime and decides when to disconnect.
 | RDP-02 | Ordinary input fills the queue after pressing a key and a mouse button. | Reserved releases remain admissible and preserve ordering. |
 | RDP-03 | An activation changes after input has been dequeued. | Pending input for the old activation cannot start a write to the new desktop. |
 | RDP-04 | A completed graphics frame contains a partially clipped surface. | The client presents the clipped result and acknowledges the frame. |
+| RDP-05 | Ask the graphics desktop to size a bitmap or surface. | Width and height must each be between 1 and 32,766 and their product must be at most 16,777,216 pixels. Valid dimensions yield the exact pixel count. Unsupported dimensions raise the existing graphics error. |
 
 ### rdp-h264
 

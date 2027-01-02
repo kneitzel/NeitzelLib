@@ -1,6 +1,6 @@
 [documentation]
 junit_sources = ["*/src/test/java/**/*.java"]
-check_sources = ["scripts/check-core-nullaway.py", "scripts/check-core-openjml.py", "scripts/check-grid-openjml.py", "scripts/check-chess-openjml.py", "scripts/check-injection-openjml.py", "scripts/check-jdbc-openjml.py", "scripts/check-gson-openjml.py", "scripts/check-fx-openjml.py", "scripts/check-net-openjml.py"]
+check_sources = ["scripts/check-core-nullaway.py", "scripts/check-core-openjml.py", "scripts/check-grid-openjml.py", "scripts/check-chess-openjml.py", "scripts/check-injection-openjml.py", "scripts/check-jdbc-openjml.py", "scripts/check-gson-openjml.py", "scripts/check-fx-openjml.py", "scripts/check-net-openjml.py", "scripts/check-rdp-openjml.py"]
 specification = "docs/SPECIFICATION.md"
 assessments = "docs/VERIFICATION.md"
 modules = "maven"
