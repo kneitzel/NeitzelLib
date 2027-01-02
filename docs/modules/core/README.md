@@ -112,10 +112,11 @@ Maven cache is elsewhere, pass `--jspecify-jar /path/to/jspecify.jar`.
 python3 scripts/check-core-openjml.py /path/to/openjml-21.0.30/openjml
 ```
 
-The script uses the release's bundled JDK 21 and solver to prove the int
-overload from source, then expects a failed postcondition in a temporary
-copy that skips the last element. It exits successfully only when both
-outcomes match. The proof covers non-null inputs for that overload. Maven
+The script uses the release's bundled JDK 21 and solver to prove the char, int and long
+overloads from source. For each signature it expects a failed postcondition
+in a separate check of a temporary copy that skips the last element. It
+exits successfully only when every expected result matches. The proofs
+cover non-null inputs. Maven
 and NullAway continue to use JDK 25. OpenJML 21.0.30 cannot consume the
 Java 25 class files produced by that build.
 
@@ -139,7 +140,7 @@ Java 25 class files produced by that build.
 | CORE-12 | [Registration](../../../core/src/main/java/de/neitzel/core/commandline/Parser.java#L69) | [ParserRegistrationTest](../../../core/src/test/java/de/neitzel/core/commandline/ParserRegistrationTest.java#L24) | Verify rejected replacements, omitted aliases and dispatch after mutation. |
 | CORE-13 | [Query](../../../core/src/main/java/de/neitzel/core/sql/Query.java#L104) | [Query preconditions](../../../core/src/test/java/de/neitzel/core/sql/QueryContractTest.java#L171) | Validation runs before any JDBC call. |
 | CORE-14 | [Strings](../../../core/src/main/java/de/neitzel/core/util/Strings.java#L52) · [Configuration](../../../core/src/main/java/de/neitzel/core/config/Configuration.java#L71) · [RegionalizationMessage](../../../core/src/main/java/de/neitzel/core/util/RegionalizationMessage.java#L57) | [String and message contracts](../../../core/src/test/java/de/neitzel/core/util/NullContractTest.java#L37) · [Configuration fallbacks](../../../core/src/test/java/de/neitzel/core/config/ConfigurationContractTest.java#L22) · [NullAway consumer](../../../scripts/check-core-nullaway.py#L140) | Includes custom lookups, missing keys and nullable versus non-null results. |
-| CORE-15 | [ArrayUtils.contains](../../../core/src/main/java/de/neitzel/core/util/ArrayUtils.java#L50) | [Runtime test](../../../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) · [Proof and counterexample](../../../scripts/check-core-openjml.py#L65) | The OpenJML check runs separately from the Java 25 build. |
+| CORE-15 | [ArrayUtils.contains](../../../core/src/main/java/de/neitzel/core/util/ArrayUtils.java#L36) | [Runtime test](../../../core/src/test/java/de/neitzel/core/util/ArrayUtilsTest.java#L16) · [Proof and counterexample](../../../scripts/check-core-openjml.py#L69) | The OpenJML check runs separately from the Java 25 build. |
 
 ## Further reading
 
