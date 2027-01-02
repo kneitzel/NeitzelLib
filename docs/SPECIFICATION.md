@@ -567,4 +567,4 @@ application owner must consider what the chosen routes reveal.
 | --- | --- | --- |
 | HTTP-01 | Log a REST request containing a header value and a query token. | Method, path and header name are visible while the tested values stay absent. |
 | HTTP-02 | Log an outbound client call with query and header markers. | The outbound metadata excludes the tested query and header values. |
-| HTTP-03 | Run the route filter with headers or an empty header set. | The handler continues to the next route. |
+| HTTP-03 | Run the route filter with headers or an empty header set. | The filter publishes the method, path and available header names, then continues to the next handler. The tested query and header values stay absent. |

@@ -293,6 +293,6 @@ The HTTP metadata check exercises three rules and carries three tags.
 
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
-| HTTP-01/A | Complete | Method, path and header name are visible while the tested values stay absent. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L31) | — |
-| HTTP-02/A | Complete | The outbound metadata excludes the tested query and header values. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L32) | — |
-| HTTP-03/A | Complete | The handler continues to the next route. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L33) | — |
+| HTTP-01/A | Complete | Method, raw path and header name are visible while the query key, query value and header value markers stay absent. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L31) | JDK 25; production filter with synthetic request context and captured log. |
+| HTTP-02/A | Complete | The outbound metadata excludes the tested query keys and values and header values. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L32) | JDK 25; production filter with synthetic client context and captured log. |
+| HTTP-03/A | Complete | The route logs selected metadata and continues with or without headers. Query and header value markers stay absent. | [RequestLoggingTest](../quarkus/src/test/java/de/neitzel/quarkus/util/RequestLoggingTest.java#L33) | JDK 25; synthetic Vert.x inputs and captured log. |
