@@ -26,7 +26,7 @@ public class ComponentData {
      * The type is immutable and is specified when the component is created.
      * @return kind of value expected by the caller
      */
-    private final Class<?> type;
+    /*@ spec_public nullable @*/ private final Class<?> type;
 
     /**
      * Defines the lifecycle and instantiation rules for the associated component.
@@ -38,7 +38,7 @@ public class ComponentData {
      * to the component, influencing its behavior within the dependency injection framework.
      * @return extent of the data covered by this request
      */
-    private final Scope scope;
+    /*@ spec_public nullable @*/ private final Scope scope;
 
     /**
      * Defines the constructor the framework will use when instantiating this component.
@@ -70,7 +70,7 @@ public class ComponentData {
      * upon each request.
      * @return object supplying the requested member or service
      */
-    private Object instance;
+    /*@ spec_public nullable @*/ private Object instance;
 
     /**
      * Constructs a new ComponentData instance with the specified type and an initial instance.
@@ -118,13 +118,30 @@ public class ComponentData {
 
     /**
      * Sets the instance for this component if it is configured with a {@code SINGLETON} scope.
-     * This method ensures that the instance is only set once for a {@code SINGLETON} component.
-     * If an instance has already been set, it throws an {@link IllegalStateException}.
+     * An empty singleton accepts the supplied reference. Passing {@code null} leaves it empty.
+     * If a non-null instance has already been set, this method rejects reassignment.
      *
      * @param instance the object instance to associate with this component
      * @throws IllegalStateException if an instance has already been set for this {@code SINGLETON} component
      */
-    public void setInstance(Object instance) {
+    /*@ public normal_behavior
+      @ requires scope != Scope.SINGLETON;
+      @ assignable \nothing;
+      @ ensures this.instance == \old(this.instance);
+      @ also
+      @ public normal_behavior
+      @ requires scope == Scope.SINGLETON && this.instance == null;
+      @ assignable this.instance;
+      @ ensures this.instance == \old(instance);
+      @ also
+      @ public exceptional_behavior
+      @ requires scope == Scope.SINGLETON && this.instance != null;
+      @ assignable \nothing;
+      @ signals_only IllegalStateException, NullPointerException;
+      @ signals (Exception e) this.instance == \old(this.instance)
+      @     && (type == null ? e instanceof NullPointerException : e instanceof IllegalStateException);
+      @*/
+    public void setInstance(/*@ nullable @*/ Object instance) {
         if (scope != Scope.SINGLETON) {
             return;
         }
